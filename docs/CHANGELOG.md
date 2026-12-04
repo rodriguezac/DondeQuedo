@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Página principal — 2026-12-04
+
+- Inicio editorial con collage original, tipografía grande, azul eléctrico, naranja y amarillo.
+- Explicación del proyecto, pasos, preguntas frecuentes y reportes recientes desde la API.
+- Catálogo conservado en `/app`, con enlaces directos a registro de pérdida, hallazgo y detalle de objeto.
+- Verificación de rutas, navegación y diseño en escritorio y móvil.
+
+
 ## Cambio de nombre — 2026-12-04
 
 - Nombre público actualizado a **DóndeQuedó**: cabecera, pie, título de pestaña y documentación.

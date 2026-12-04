@@ -32,7 +32,7 @@ class DemoTests(unittest.TestCase):
             with error:
                 return error.code, error.read()
     def test_page_and_assets_served(self):
-        for path in ['/', '/styles.css', '/app.js']:
+        for path in ['/', '/app', '/styles.css', '/app.js', '/home.css', '/home.js', '/assets/hero-objects.png']:
             with self.subTest(path=path):
                 status, content = self.request(path)
                 self.assertEqual(status, 200)

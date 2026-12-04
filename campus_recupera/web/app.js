@@ -93,7 +93,8 @@ $('#role').addEventListener('change', async event => {
   all('dialog[open]').forEach(dialog => dialog.close());
   renderClaims(); setView(state.view); await load();
 });
-$('#new-report').addEventListener('click', () => { $('#report-form').reset(); $('#report-error').textContent = ''; $('#event-date').value = localDate(); $('#event-date').max = localDate(); $('#report-dialog').showModal(); });
+function openReport(kind = 'lost') { $('#report-form').reset(); $('#report-form').elements.kind.value = kind; $('#report-error').textContent = ''; $('#event-date').value = localDate(); $('#event-date').max = localDate(); $('#report-dialog').showModal(); }
+$('#new-report').addEventListener('click', () => openReport());
 document.addEventListener('click', async event => {
   const close = event.target.closest('.close-dialog');
   if (close) {close.closest('dialog').close(); return;}
@@ -133,4 +134,8 @@ submit($('#return-form'),'#return-error',async () => {
   $('#return-dialog').close();await load();toast('Devolución registrada. Otro objeto de vuelta a casa.');
 });
 $('#reports-grid').innerHTML=empty('Cargando reportes','Un momento, estamos consultando los objetos del campus.');
-load();
+load().then(() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('report') === 'lost' || params.get('report') === 'found') openReport(params.get('report'));
+  else if (params.has('object')) showDetail(params.get('object'));
+});

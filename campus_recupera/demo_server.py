@@ -54,7 +54,11 @@ def make_demo_handler(service):
                 if self.headers.get('Sec-Fetch-Site') == 'cross-site':
                     return self.respond(403, {'error': 'Origen no permitido'})
             path = urlsplit(self.path).path
-            files = {'/': ('index.html','text/html; charset=utf-8'),
+            files = {'/': ('home.html','text/html; charset=utf-8'),
+                     '/app': ('index.html','text/html; charset=utf-8'),
+                     '/home.css': ('home.css','text/css; charset=utf-8'),
+                     '/home.js': ('home.js','text/javascript; charset=utf-8'),
+                     '/assets/hero-objects.png': ('assets/hero-objects.png','image/png'),
                      '/app.js': ('app.js','text/javascript; charset=utf-8'),
                      '/styles.css': ('styles.css','text/css; charset=utf-8')}
             if self.command == 'GET' and path in files:

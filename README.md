@@ -12,7 +12,7 @@ Segunda iteración: aplicación web local con catálogo, búsqueda y filtros, re
 python3 -m campus_recupera.demo_server
 ```
 
-Abre `http://127.0.0.1:8765/`. No necesitas configurar tokens para esta demo: usa el selector «Perfil de demo» para probar estudiante, persona que encuentra un objeto y personal responsable. Solo escucha en loopback y no debe publicarse este servidor.
+Abre `http://127.0.0.1:8765/` para la página principal: hero, explicación, pasos, reportes recientes y preguntas frecuentes. El catálogo y la aplicación están en `http://127.0.0.1:8765/app`. Los botones «Perdí algo» y «Encontré algo» abren el formulario con el tipo correcto. No necesitas configurar tokens para esta demo: usa el selector «Perfil de demo» para probar estudiante, persona que encuentra un objeto y personal responsable. Solo escucha en loopback y no debe publicarse este servidor.
 
 Se crean seis reportes ficticios y una reclamación al arrancar por primera vez. Los cambios se conservan en `var/demo-web.sqlite3`, separado de la base de la API. Las ilustraciones representan categorías y no son fotografías. Puedes cambiar puerto con `CAMPUS_DEMO_PORT` y ruta de base con `CAMPUS_DEMO_DATABASE`.
 

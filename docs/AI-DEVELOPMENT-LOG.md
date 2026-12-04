@@ -47,3 +47,15 @@ Fecha y issue; agente real y rol; entrada y objetivo; archivos/salidas; herramie
 ## Registro 003 — 4 de diciembre de 2026
 
 La estudiante eligió **DóndeQuedó** como nuevo nombre y solicitó únicamente ese cambio. Se actualizaron marca visible, monograma, título de pestaña, README, nombre del proyecto en metadatos y mensajes de inicio. Se conservaron rutas internas y datos. Verificación: HTML servido por la demo con nombre nuevo. Sin cambios de reglas ni funciones.
+
+## Registro 004 — 4 de diciembre de 2026
+
+**Solicitud:** añadir página principal con hero e información del proyecto usando siete referencias visuales aportadas por la estudiante: minimalismo con acentos maximalistas y atractivo Gen Z.
+
+**Trabajo:** inicio editorial en `/` y aplicación en `/app`; titular grande con serif cursiva, collage fotográfico original transparente, figuras geométricas, colores azul eléctrico/naranja/amarillo, explicación del problema, pasos, reportes recientes desde la API y preguntas frecuentes desplegables. Enlaces directos a pérdida, hallazgo y detalle; enlace de vuelta al inicio desde la aplicación.
+
+**Herramientas:** Sites en flujo local, image_gen integrada para el collage, Python y JavaScript para implementación, navegador para verificar. Prompt, procedencia y archivo del recurso registrados en `docs/DESIGN.md`. Las imágenes de referencia se usaron como inspiración, no se publicaron como recursos de la web.
+
+**Validación real:** 21 pruebas aprobadas, incluidas las nuevas rutas en la prueba existente de recursos. `node --check` correcto para ambos scripts. Navegador: «Perdí algo» abrió formulario con `lost`; «Encontré algo» con `found`; un reporte de la portada abrió su detalle; la pregunta de privacidad desplegó su respuesta. Se revisaron anchos de 390 y 1440 píxeles; se corrigió el desbordamiento de los elementos decorativos. Sin errores/advertencias de consola observados. Capturas `../DondeQuedo_Inicio.jpg` y `../DondeQuedo_Inicio_Movil.jpg` desde la raíz del repositorio. Se restableció el tamaño del panel y se dejó el inicio abierto.
+
+**Límites:** la portada no completa IA generativa, MCP, autenticación real ni fotografías de reportes. La imagen generada ilustra el hero y no representa reportes reales. Sin despliegue remoto ni datos publicados. Se mantiene la demo en loopback.
