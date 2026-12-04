@@ -1,0 +1,29 @@
+# Agentes para acelerar el ciclo DevSoft
+
+## Estado de ejecución
+
+Esta iteración fue elaborada por un único agente Codex con supervisión del usuario. Los siguientes son roles planificados para trabajo multiagente real; no se afirma que ya hayan sido ejecutados como agentes independientes. Cambiar de instrucciones dentro del mismo chat no se contará como evidencia de colaboración multiagente.
+
+## Dirección y coordinación
+
+La estudiante dirige el proyecto: define alcance, valida entregables y conserva las decisiones. El coordinador asigna una tarea acotada por issue, comunica dependencias, integra cambios y registra resultados. Los agentes no envían mensajes al profesor ni entregan el trabajo por iniciativa propia.
+
+## Roles y contratos de trabajo
+
+- **Analista de producto:** recibe tema, outcome y consigna. Produce historias con criterios de aceptación, prioridades y preguntas abiertas. No decide detalles no confirmados de los laboratorios. Entrega a arquitectura y QA.
+- **Arquitecto:** recibe historias y restricciones. Produce decisiones de arquitectura, modelo de datos, contrato API y diseño de MCP. Distingue estado actual y objetivo. Entrega a desarrollo y revisión.
+- **Diseñador UX/UI:** recibe usuarios, flujos y permisos. Produce pantallas de reporte, coincidencia, reclamación y revisión, con estados de carga, error y vacío. No expone datos de contacto o pruebas de propiedad en vistas públicas.
+- **Desarrollador:** recibe un issue y criterios. Implementa código en rama de funcionalidad, aporta pruebas y un resumen del cambio. No marca como implementada una llamada a IA simulada.
+- **Revisor de código:** recibe diff y criterios. Revisa permisos, privacidad, fallos de estado, concurrencia y errores. Reporta hallazgos accionables con ubicación y gravedad. Idealmente agente independiente del autor.
+- **QA:** recibe historias y aplicación. Ejecuta pruebas unitarias, integración y flujos negativos; registra comando, resultado y limitaciones. Puede devolver el trabajo a desarrollo.
+- **Documentación y demo:** recibe cambios y evidencia verificada. Actualiza README, changelog y AI Development Log; prepara guion de 4 minutos y hasta 5 diapositivas. No inventa métricas de velocidad ni pruebas ejecutadas.
+
+## Secuencia de colaboración prevista
+
+Dirección → análisis → arquitectura y UX → desarrollo → revisión → QA → documentación → validación de la estudiante. Las devoluciones de revisión y QA abren correcciones y nuevas comprobaciones. Solo tareas independientes podrán ejecutarse en paralelo.
+
+Cada ejecución deberá registrar: issue, rol, agente/sesión real, entrada, salida o archivos, herramientas usadas, decisiones, duración medida si existe, intervención humana y validación. El autor de commits identifica al agente; la estudiante solo firma sus propios cambios.
+
+## Cómo evaluar aceleración sin sacrificar calidad
+
+Registrar tiempos realmente observados por tarea, trabajo rehecho, defectos detectados, fallos escapados y criterios aprobados. Comparar solo tareas comparables; si no existe línea base humana, declarar que no puede cuantificarse un porcentaje de mejora. Se puede demostrar apoyo de IA con trazabilidad sin inventar ahorros.

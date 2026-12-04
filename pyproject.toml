@@ -1,0 +1,6 @@
+[project]
+name = "campus-recupera"
+version = "0.1.0"
+description = "Gestión universitaria de objetos perdidos y encontrados"
+requires-python = ">=3.11"
+dependencies = []
