@@ -97,7 +97,7 @@ def main():
     database.parent.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('CAMPUS_PORT', '8765'))),
                                 make_handler(Service(database), tokens))
-    print(f'CampusRecupera API local: http://127.0.0.1:{server.server_port} (Ctrl+C para detener)')
+    print(f'DóndeQuedó API local: http://127.0.0.1:{server.server_port} (Ctrl+C para detener)')
     try:
         server.serve_forever()
     except KeyboardInterrupt:

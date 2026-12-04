@@ -87,7 +87,7 @@ def main():
     service = Service(db)
     seed(service)
     server = ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('CAMPUS_DEMO_PORT', '8765'))), make_demo_handler(service))
-    print(f'CampusRecupera — demo web: http://127.0.0.1:{server.server_port}', flush=True)
+    print(f'DóndeQuedó — demo web: http://127.0.0.1:{server.server_port}', flush=True)
     print('Solo local. Datos ficticios, perfiles simulados, IA pendiente.', flush=True)
     try:
         server.serve_forever()

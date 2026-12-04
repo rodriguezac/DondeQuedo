@@ -42,3 +42,8 @@ Fecha y issue; agente real y rol; entrada y objetivo; archivos/salidas; herramie
 **Incidencia de comprobación:** un selector de etiqueta exacta no encontró la categoría; se inspeccionó el DOM y se continuó con el combobox por su nombre accesible. No requirió cambios de comportamiento del producto.
 
 **Límites actuales:** IA generativa, agentes independientes, fotografías, MCP, correo, autenticación real y despliegue siguen pendientes. Se comprobó la interfaz en el tamaño disponible del panel, no una matriz completa de dispositivos. No se inventan porcentajes de aceleración ni aprobación de terceros.
+
+
+## Registro 003 — 4 de diciembre de 2026
+
+La estudiante eligió **DóndeQuedó** como nuevo nombre y solicitó únicamente ese cambio. Se actualizaron marca visible, monograma, título de pestaña, README, nombre del proyecto en metadatos y mensajes de inicio. Se conservaron rutas internas y datos. Verificación: HTML servido por la demo con nombre nuevo. Sin cambios de reglas ni funciones.

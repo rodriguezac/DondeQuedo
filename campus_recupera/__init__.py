@@ -1,1 +1,1 @@
-"""CampusRecupera: primera iteración del dominio y API local."""
+"""DóndeQuedó: primera iteración del dominio y API local."""

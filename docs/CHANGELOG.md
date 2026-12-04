@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## Cambio de nombre — 2026-12-04
+
+- Nombre público actualizado a **DóndeQuedó**: cabecera, pie, título de pestaña y documentación.
+- Se conserva la estructura interna y los datos existentes. Sin cambios funcionales.
+
 ## 0.2.0 — 2026-12-04
 
 - Demo web local con catálogo ilustrado, búsqueda, filtros y formulario de reportes.

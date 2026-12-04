@@ -1,5 +1,5 @@
 [project]
-name = "campus-recupera"
+name = "donde-quedo"
 version = "0.2.0"
 description = "Gestión universitaria de objetos perdidos y encontrados"
 requires-python = ">=3.11"
