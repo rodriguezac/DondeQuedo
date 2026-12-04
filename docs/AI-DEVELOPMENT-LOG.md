@@ -59,3 +59,12 @@ La estudiante eligió **DóndeQuedó** como nuevo nombre y solicitó únicamente
 **Validación real:** 21 pruebas aprobadas, incluidas las nuevas rutas en la prueba existente de recursos. `node --check` correcto para ambos scripts. Navegador: «Perdí algo» abrió formulario con `lost`; «Encontré algo» con `found`; un reporte de la portada abrió su detalle; la pregunta de privacidad desplegó su respuesta. Se revisaron anchos de 390 y 1440 píxeles; se corrigió el desbordamiento de los elementos decorativos. Sin errores/advertencias de consola observados. Capturas `../DondeQuedo_Inicio.jpg` y `../DondeQuedo_Inicio_Movil.jpg` desde la raíz del repositorio. Se restableció el tamaño del panel y se dejó el inicio abierto.
 
 **Límites:** la portada no completa IA generativa, MCP, autenticación real ni fotografías de reportes. La imagen generada ilustra el hero y no representa reportes reales. Sin despliegue remoto ni datos publicados. Se mantiene la demo en loopback.
+
+
+## Registro 005 — 4 de diciembre de 2026
+
+**Solicitud:** aplicar el mismo estilo de la página principal a los otros perfiles.
+
+**Trabajo:** se reemplazó el estilo verde anterior por la identidad editorial de la portada en todas las vistas internas. Marca y navegación unificadas; títulos con serif cursiva, fondo blanco, azul/naranja/amarillo; catálogo, filtros, tarjetas, formularios, reclamaciones, información, estados y panel del responsable. Reutilización del collage original. Textos adaptados al rol y hallazgo preseleccionado al reportar desde comunidad. No se modificaron datos ni permisos del backend.
+
+**Verificación:** `node --check` correcto y 21 pruebas automatizadas aprobadas. Navegador: estudiante con su catálogo; comunidad con formulario de hallazgo y su bandeja vacía; responsable con evidencia, estados y botones de revisión; página informativa y formulario comprobados en móvil. Anchos revisados de 390 y 1440 sin desbordamiento horizontal; sin errores/advertencias de consola. No se aprobaron, rechazaron ni devolvieron objetos durante esta comprobación visual. Se restableció el tamaño del panel y quedó abierto el perfil responsable.

@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Estilo unificado de perfiles — 2026-12-04
+
+- Estudiante, comunidad y responsable comparten marca, navegación horizontal, fondo blanco, azul eléctrico, naranja y amarillo.
+- Reportes, reclamaciones, panel de revisión, información, formularios y estados actualizados al estilo de la portada.
+- Mensajes adaptados al perfil y formulario de hallazgo preseleccionado para comunidad.
+- Verificación de las tres identidades, vistas y formulario en navegador; 21 pruebas aprobadas.
+
+
 ## Página principal — 2026-12-04
 
 - Inicio editorial con collage original, tipografía grande, azul eléctrico, naranja y amarillo.

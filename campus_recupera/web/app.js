@@ -16,11 +16,11 @@ async function api(path, options = {}, role = state.role) {
   return body;
 }
 const shapes = {
-  bottle: '<ellipse cx="85" cy="137" rx="36" ry="5" fill="#c8d6dd"/><rect x="62" y="32" width="46" height="104" rx="17" fill="#7099b1" stroke="#41697e" stroke-width="2"/><path d="M71 32V21h28v11" fill="#354e5a" stroke="#354e5a" stroke-width="2"/><rect x="68" y="16" width="34" height="9" rx="3" fill="#3e5662"/><path d="M72 52v55" stroke="#a7c3d2" stroke-width="4"/><path d="M63 45h44M63 120h44" stroke="#557e94" stroke-width="2"/>',
-  headphones: '<ellipse cx="87" cy="134" rx="47" ry="5" fill="#c8c7d3"/><rect x="39" y="66" width="94" height="63" rx="24" fill="#454753" stroke="#2e303b" stroke-width="2"/><path d="M39 87h94" stroke="#242833" stroke-width="2"/><rect x="76" y="109" width="19" height="3" rx="1" fill="#a2b1a6"/><path d="M58 60V42c0-13 18-13 18 0v21M102 60V42c0-13 18-13 18 0v21" fill="#616270" stroke="#30323e" stroke-width="3"/><circle cx="67" cy="38" r="8" fill="#3f414d"/><circle cx="111" cy="38" r="8" fill="#3f414d"/>',
-  book: '<ellipse cx="86" cy="139" rx="43" ry="5" fill="#cdd7be"/><path d="M46 28h76v110H46z" fill="#8fa879" stroke="#5f7850" stroke-width="2"/><path d="M56 28v110M61 134h61" stroke="#5f7850" stroke-width="2"/><rect x="68" y="49" width="42" height="28" rx="2" fill="#e2e9cb"/><path d="M77 59h23M77 66h17" stroke="#96aa7e" stroke-width="2"/><path d="M115 30v24l-7-5-7 5V30" fill="#d2a27a"/><path d="M41 39h10M41 51h10M41 63h10M41 75h10M41 87h10M41 99h10M41 111h10M41 123h10" stroke="#51644d" stroke-width="2"/>',
-  keys: '<ellipse cx="85" cy="135" rx="47" ry="5" fill="#dcd3bd"/><circle cx="81" cy="48" r="25" fill="none" stroke="#9d9b91" stroke-width="6"/><path d="m68 67-22 51 12 6 5-11 8 3 5-11-8-4 12-28" fill="#c9c4ab" stroke="#8d8977" stroke-width="2"/><path d="m91 68 13 51 15-4-2-11-8 1-2-9 8-3-8-28" fill="#c8b779" stroke="#988652" stroke-width="2"/><path d="M77 75h29v39H77z" fill="#b96e5b" stroke="#985348" stroke-width="2"/><circle cx="92" cy="83" r="3" fill="#e4bdaa"/>',
-  bag: '<ellipse cx="86" cy="138" rx="47" ry="5" fill="#cfcac2"/><path d="M53 52c0-32 66-32 66 0v78H53z" fill="#959c98" stroke="#616e66" stroke-width="2"/><path d="M71 30v-9h30v9" fill="none" stroke="#66736c" stroke-width="5"/><rect x="62" y="76" width="48" height="43" rx="8" fill="#a9b2a9" stroke="#69766a" stroke-width="2"/><path d="M69 88h34M61 53c0-20 49-20 49 0" fill="none" stroke="#657569" stroke-width="2"/><path d="M44 70h10v54H44zM118 70h10v54h-10z" fill="#6f8178"/><path d="M86 89v8" stroke="#e3ded1" stroke-width="3"/>',
+  bottle: '<ellipse cx="85" cy="137" rx="36" ry="5" fill="#c8d6dd"/><rect x="62" y="32" width="46" height="104" rx="17" fill="#4569f5" stroke="#173bbf" stroke-width="2"/><path d="M71 32V21h28v11" fill="#161615" stroke="#161615" stroke-width="2"/><rect x="68" y="16" width="34" height="9" rx="3" fill="#343430"/><path d="M72 52v55" stroke="#b4c4ff" stroke-width="4"/><path d="M63 45h44M63 120h44" stroke="#244cf0" stroke-width="2"/>',
+  headphones: '<ellipse cx="87" cy="134" rx="47" ry="5" fill="#c8c7d3"/><rect x="39" y="66" width="94" height="63" rx="24" fill="#ee9dc1" stroke="#a5517c" stroke-width="2"/><path d="M39 87h94" stroke="#b96090" stroke-width="2"/><rect x="76" y="109" width="19" height="3" rx="1" fill="#fff5fd"/><path d="M58 60V42c0-13 18-13 18 0v21M102 60V42c0-13 18-13 18 0v21" fill="#f2abc9" stroke="#a5517c" stroke-width="3"/><circle cx="67" cy="38" r="8" fill="#cd77a1"/><circle cx="111" cy="38" r="8" fill="#cd77a1"/>',
+  book: '<ellipse cx="86" cy="139" rx="43" ry="5" fill="#cdd7be"/><path d="M46 28h76v110H46z" fill="#f57359" stroke="#a43f2a" stroke-width="2"/><path d="M56 28v110M61 134h61" stroke="#a43f2a" stroke-width="2"/><rect x="68" y="49" width="42" height="28" rx="2" fill="#fff8dd"/><path d="M77 59h23M77 66h17" stroke="#a45d46" stroke-width="2"/><path d="M115 30v24l-7-5-7 5V30" fill="#244cf0"/><path d="M41 39h10M41 51h10M41 63h10M41 75h10M41 87h10M41 99h10M41 111h10M41 123h10" stroke="#33332c" stroke-width="2"/>',
+  keys: '<ellipse cx="85" cy="135" rx="47" ry="5" fill="#dcd3bd"/><circle cx="81" cy="48" r="25" fill="none" stroke="#9d9b91" stroke-width="6"/><path d="m68 67-22 51 12 6 5-11 8 3 5-11-8-4 12-28" fill="#c9c4ab" stroke="#8d8977" stroke-width="2"/><path d="m91 68 13 51 15-4-2-11-8 1-2-9 8-3-8-28" fill="#c8b779" stroke="#988652" stroke-width="2"/><path d="M77 75h29v39H77z" fill="#ff6c25" stroke="#bd4816" stroke-width="2"/><circle cx="92" cy="83" r="3" fill="#ffe2bd"/>',
+  bag: '<ellipse cx="86" cy="138" rx="47" ry="5" fill="#cfcac2"/><path d="M53 52c0-32 66-32 66 0v78H53z" fill="#6a76c9" stroke="#35458b" stroke-width="2"/><path d="M71 30v-9h30v9" fill="none" stroke="#35458b" stroke-width="5"/><rect x="62" y="76" width="48" height="43" rx="8" fill="#9ca3ed" stroke="#505caa" stroke-width="2"/><path d="M69 88h34M61 53c0-20 49-20 49 0" fill="none" stroke="#35458b" stroke-width="2"/><path d="M44 70h10v54H44zM118 70h10v54h-10z" fill="#505caa"/><path d="M86 89v8" stroke="#e3ded1" stroke-width="3"/>',
   other: '<path d="m35 56 50-26 50 26-50 26z" fill="#c5d4bd" stroke="#69806a" stroke-width="2"/><path d="M35 56v63l50 25V82z" fill="#a7bda0" stroke="#69806a" stroke-width="2"/><path d="M85 82v62l50-25V56z" fill="#8faa87" stroke="#69806a" stroke-width="2"/><path d="m60 43 48 25v28l-14 7V75L47 49" fill="#e7e0c3"/>',
 };
 function illustration(category, extra = '') {
@@ -46,9 +46,25 @@ function renderReports() {
   $('#result-count').textContent = `${reports.length} ${reports.length === 1 ? 'reporte' : 'reportes'}`;
   $('#reports-grid').innerHTML = reports.length ? reports.map(report => `<button class="report-card" data-report="${escapeHTML(report.id)}" aria-label="Ver ${escapeHTML(report.title)}">${illustration(report.category).replace('</div>', `<span class="object-kind ${report.kind === 'lost' ? 'lost' : ''}">${report.kind === 'lost' ? 'Perdido' : 'Encontrado'}</span></div>`)}<div class="card-body"><div class="card-category">${escapeHTML(report.category)}</div><h3 class="card-title">${escapeHTML(report.title)}</h3><p class="card-description">${escapeHTML(report.description)}</p><div class="card-meta"><span>${escapeHTML(report.location)}</span><time datetime="${escapeHTML(report.event_date)}">${dateLabel(report.event_date)}</time></div></div>${report.status === 'returned' ? '<span class="card-returned">Devuelto a su propietario</span>' : ''}</button>`).join('') : empty('No hay reportes con esos filtros','Prueba otra palabra, lugar o categoría.');
 }
+
+function renderProfile() {
+  const profiles = {
+    student: {title: 'Sigue <em>la pista.</em>', description: 'Tu próximo reencuentro puede estar en estos reportes.', hero: 'Lo perdiste.<br><em>No lo des por perdido.</em>', copy: 'Una botella, unos audífonos, un cuaderno con mil apuntes. Quizás alguien ya encontró lo que buscas.', action: 'Registrar un objeto'},
+    finder: {title: 'Alguien <em>lo busca.</em>', description: 'Lo que encontraste puede ser justo lo que alguien extraña.', hero: 'Un hallazgo.<br><em>Una buena noticia.</em>', copy: 'No sabes de quién es, pero puedes ayudar a que vuelva. Comparte el hallazgo y conecta las pistas.', action: 'Registrar un hallazgo'},
+    custodian: {title: 'Cada objeto,<br><em>de vuelta.</em>', description: 'Revisa las solicitudes y acompaña el último paso del reencuentro.', hero: 'La comunidad conecta.<br><em>Tú cierras la historia.</em>', copy: 'Cada entrega empieza con una buena revisión. Consulta la evidencia privada y registra la devolución en el panel del responsable.', action: 'Registrar un objeto'}
+  };
+  const profile = profiles[state.role];
+  $('#reports-heading').innerHTML = profile.title;
+  $('#reports-subtitle').textContent = profile.description;
+  $('#profile-hero-heading').innerHTML = profile.hero;
+  $('#profile-hero-description').textContent = profile.copy;
+  $('#new-report-label').textContent = profile.action;
+  document.body.dataset.profile = state.role;
+}
+
 function renderClaims() {
   $('#claims-nav-label').textContent = isStaff() ? 'Panel del responsable' : 'Mis reclamaciones';
-  $('#claims-heading').textContent = isStaff() ? 'Cada entrega, verificada.' : 'Mis reclamaciones';
+  $('#claims-heading').innerHTML = isStaff() ? 'Entregas <em>con cuidado.</em>' : 'Tus <em>reencuentros.</em>';
   $('#claims-subtitle').textContent = isStaff() ? 'Revisa la evidencia y acompaña el último paso del reencuentro.' : 'Consulta el estado de tu solicitud y sus próximos pasos.';
   $('#claims-guidance').textContent = isStaff() ? 'La aprobación confirma la revisión. Registra la devolución solo después de verificar y entregar el objeto.' : 'Tus detalles de propiedad son privados. El personal responsable revisará tu solicitud antes de coordinar la entrega.';
   $('#claims-list').innerHTML = state.claims.length ? state.claims.map(claim => `<article class="claim-row"><div class="claim-row-head"><div><h2>${escapeHTML(claim.report_title)}</h2><span class="muted">${escapeHTML(claim.report_location)}</span></div><span class="status ${escapeHTML(claim.status)}">${statusNames[claim.status]}</span></div><div class="claim-evidence"><strong>EVIDENCIA PRIVADA</strong>${escapeHTML(claim.evidence)}</div><div class="muted">Solicitud ${escapeHTML(claim.id.slice(0,8))} · ${new Intl.DateTimeFormat('es-PA',{timeZone:'America/Panama',day:'numeric',month:'short'}).format(new Date(claim.created_at))}</div>${isStaff() && claim.status === 'pending' ? `<div class="claim-actions"><button class="button primary" data-review="${claim.id}" data-decision="approved">Aprobar reclamación</button><button class="button secondary" data-review="${claim.id}" data-decision="rejected">No aprobar</button></div>` : ''}${isStaff() && claim.status === 'approved' ? `<div class="claim-actions"><button class="button primary" data-return="${claim.id}">Registrar devolución</button></div>` : ''}${!isStaff() && claim.status === 'approved' ? '<p class="form-note">Tu solicitud fue aprobada. Coordina la entrega con el personal responsable.</p>' : ''}</article>`).join('') : empty(isStaff() ? 'No hay solicitudes por revisar' : 'Todavía no tienes reclamaciones', isStaff() ? 'Las nuevas solicitudes aparecerán aquí.' : 'Si encuentras tu objeto entre los reportes, abre su detalle para reclamarlo.');
@@ -91,10 +107,10 @@ $('#role').addEventListener('change', async event => {
   state.role = event.target.value;
   state.claims = []; state.selected = null;
   all('dialog[open]').forEach(dialog => dialog.close());
-  renderClaims(); setView(state.view); await load();
+  renderProfile(); renderClaims(); setView(state.view); await load();
 });
 function openReport(kind = 'lost') { $('#report-form').reset(); $('#report-form').elements.kind.value = kind; $('#report-error').textContent = ''; $('#event-date').value = localDate(); $('#event-date').max = localDate(); $('#report-dialog').showModal(); }
-$('#new-report').addEventListener('click', () => openReport());
+$('#new-report').addEventListener('click', () => openReport(state.role === 'finder' ? 'found' : 'lost'));
 document.addEventListener('click', async event => {
   const close = event.target.closest('.close-dialog');
   if (close) {close.closest('dialog').close(); return;}
@@ -133,6 +149,7 @@ submit($('#return-form'),'#return-error',async () => {
   await api(`/api/claims/${state.returnId}/return`,{method:'POST'});
   $('#return-dialog').close();await load();toast('Devolución registrada. Otro objeto de vuelta a casa.');
 });
+renderProfile();
 $('#reports-grid').innerHTML=empty('Cargando reportes','Un momento, estamos consultando los objetos del campus.');
 load().then(() => {
   const params = new URLSearchParams(window.location.search);
