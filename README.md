@@ -4,7 +4,19 @@ Aplicación universitaria de objetos perdidos y encontrados. Proyecto final DSaI
 
 ## Estado real — 4 de diciembre de 2026
 
-Primera iteración: backend local ejecutable, persistencia SQLite, API HTTP, reglas de reclamación/devolución y 16 pruebas automatizadas. Todavía no es una aplicación web completa: interfaz, fotografías, IA generativa, coordinación multiagente en ejecución, MCP, correo e identidad real están pendientes. No se han utilizado varios agentes independientes en esta iteración; sus roles y contratos están definidos para el siguiente trabajo.
+Segunda iteración: aplicación web local con catálogo, búsqueda y filtros, registro de reportes, reclamaciones privadas y panel del responsable para revisar y registrar devoluciones. Backend con SQLite y 21 pruebas automatizadas. IA generativa, fotografías, coordinación multiagente en ejecución, MCP, correo e identidad real siguen pendientes. Los roles de demo son simulados; no equivalen a autenticación real.
+
+## Ver la demo web
+
+```sh
+python3 -m campus_recupera.demo_server
+```
+
+Abre `http://127.0.0.1:8765/`. No necesitas configurar tokens para esta demo: usa el selector «Perfil de demo» para probar estudiante, persona que encuentra un objeto y personal responsable. Solo escucha en loopback y no debe publicarse este servidor.
+
+Se crean seis reportes ficticios y una reclamación al arrancar por primera vez. Los cambios se conservan en `var/demo-web.sqlite3`, separado de la base de la API. Las ilustraciones representan categorías y no son fotografías. Puedes cambiar puerto con `CAMPUS_DEMO_PORT` y ruta de base con `CAMPUS_DEMO_DATABASE`.
+
+Recorrido: abre un objeto encontrado, presenta una reclamación, cambia a personal responsable, aprueba y registra devolución. En el perfil estudiante se muestra el estado actualizado.
 
 ## Ejecutar
 

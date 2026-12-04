@@ -11,7 +11,7 @@ Estos registros viven en el repositorio; todavía no son issues publicados en Gi
 ## Próximos — prioridad P0
 
 - **CR-004 · Coordinación DevSoft multiagente.** Ejecutar tareas acotadas con agentes independientes y conservar intercambios, hallazgos y resultados. Roles y criterios en `docs/agents/ROLES.md`.
-- **CR-005 · Interfaz web y navegación.** Reportes, filtros, detalle, coincidencias, reclamación y bandeja del responsable. Accesibilidad, móvil y estados de error.
+- **CR-005 · Interfaz web y navegación · PARCIAL.** Implementados catálogo, búsqueda, filtros, detalle, registro, reclamación y bandeja del responsable en demo local. Pendientes coincidencias, fotos, sesiones reales y una revisión completa de accesibilidad y dispositivos.
 - **CR-006 · Identidad real y permisos.** Sustituir actores de demostración, sesiones, roles y acceso institucional; impedir asignación de privilegios por el cliente.
 - **CR-007 · Fotografías privadas.** Subida, formato/tamaño, referencias, permisos y entrega controlada al análisis multimodal. Criterio CA-07.
 - **CR-008 · MCP.** Implementar herramientas reales de consulta de candidatos con permisos, esquemas y pruebas; verificar especificación oficial.

@@ -143,6 +143,16 @@ class Service:
             self.audit(db, actor, 'claim.created', claim_id)
         return self.get_claim(actor, claim_id)
 
+    def list_claims(self, actor):
+        query = """SELECT c.*,r.title AS report_title,r.location AS report_location
+                   FROM claims c JOIN reports r ON r.id=c.report_id"""
+        params = []
+        if actor.get('role') != 'custodian':
+            query += ' WHERE c.claimant_id=?'
+            params.append(actor['id'])
+        with self.connection() as db:
+            return [dict(row) for row in db.execute(query+' ORDER BY c.created_at DESC LIMIT 100', params)]
+
     def get_claim(self, actor, claim_id):
         with self.connection() as db:
             row = db.execute('SELECT * FROM claims WHERE id=?', (claim_id,)).fetchone()

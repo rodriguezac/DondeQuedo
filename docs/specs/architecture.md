@@ -6,9 +6,9 @@ Se conserva el diagrama previo en `architecture-original.png` y `architecture-or
 
 ## Implementación actual
 
-Cliente de API local → API Python en loopback → servicio de dominio → SQLite.
+Navegador → HTML/CSS/JS local → adaptador de demostración → API Python en loopback → servicio de dominio → SQLite. La API con tokens de desarrollo sigue disponible por separado.
 
-Las identidades son tres actores de demostración con tokens en entorno. La API verifica permisos; el servicio aplica reglas y transacciones. El modelo de IA no está conectado. No existe interfaz web todavía. Esta primera iteración verifica el proceso de reclamación antes de integrar agentes.
+Las identidades son tres actores de demostración con tokens en entorno. La API verifica permisos; el servicio aplica reglas y transacciones. El modelo de IA no está conectado. La interfaz web permite catálogo, filtros, registro, reclamación y revisión por responsable. Esta primera iteración verifica el proceso de reclamación antes de integrar agentes.
 
 ## Objetivo del MVP
 

@@ -9,6 +9,7 @@ Base: `http://127.0.0.1:8765`. JSON UTF-8, máximo 32 KiB por petición JSON. Ru
 - `GET /api/reports?kind=found&category=Botellas`: lista de hasta 100 reportes, más recientes primero. Responde `{ "items": [...] }`. Filtros opcionales.
 - `GET /api/reports/{id}`: reporte visible para miembros, sin identidad interna del reportante.
 - `POST /api/reports/{id}/claims`: campo `evidence` privado. Crea reclamación pendiente; responde 201.
+- `GET /api/claims`: lista hasta 100 reclamaciones propias; el responsable ve todas. Incluye título y ubicación del reporte.
 - `GET /api/claims/{id}`: reclamante o responsable.
 - `POST /api/claims/{id}/review`: solo responsable. Campo `decision`: `approved` o `rejected`.
 - `POST /api/claims/{id}/return`: solo responsable, sin cuerpo; registra devolución de una reclamación aprobada.
@@ -21,4 +22,8 @@ Un reporte devuelve `id`, `kind`, `title`, `description`, `category`, `location`
 
 ## Pendientes
 
-Paginación completa, lista de reclamaciones del usuario y bandeja del personal, OpenAPI, fotografías, coincidencias de IA, notificaciones, autenticación real y protección para despliegue. Esta API no ofrece operaciones MCP todavía.
+Paginación completa, OpenAPI, fotografías, coincidencias de IA, notificaciones, autenticación real y protección para despliegue. Esta API no ofrece operaciones MCP todavía.
+
+## Adaptador de demo web
+
+`demo_server.py` sirve HTML, CSS y JS y reutiliza esta API. El encabezado `X-Demo-Role` selecciona exclusivamente uno de tres actores ficticios. Este adaptador de demostración no es autenticación y no se utiliza en `server.py`. Comprueba Host y origen de escrituras, y solo escucha en loopback. No habilita CORS.

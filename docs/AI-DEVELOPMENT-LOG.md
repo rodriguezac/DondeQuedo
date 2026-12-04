@@ -27,3 +27,18 @@
 ## Formato para próximas ejecuciones
 
 Fecha y issue; agente real y rol; entrada y objetivo; archivos/salidas; herramientas; decisiones; validación y resultados; fallos/correcciones; intervención humana; tiempo medido si existe; límites y próximo paso. Registrar por separado autor, revisor y QA cuando sean agentes independientes.
+
+
+## Registro 002 — 4 de diciembre de 2026
+
+**Solicitud humana:** levantar la demo para verla y aclaración de que debe ser una página web.
+
+**Ejecutor:** un agente Codex. Se aplicó el flujo Sites en modo local para preparar y comprobar la interfaz. No se desplegó ni creó un Site remoto.
+
+**Implementación:** HTML/CSS/JavaScript sin dependencias ni recursos externos; catálogo con ilustraciones de categoría, búsqueda y filtros; formulario de reportes; reclamación con evidencia privada; panel responsable con aprobación, rechazo y confirmación de devolución. Nuevo listado de reclamaciones por actor. Adaptador demo separado de la API con tokens; tres identidades simuladas. Datos ficticios persistidos en base de demo, excluida de Git.
+
+**Validación:** 21 pruebas automatizadas aprobadas; `node --check` correcto. Navegador: se reclamaron los audífonos con evidencia ficticia, se cambió al perfil responsable, se aprobó y registró devolución; estado final `returned`. Se publicó un reporte ficticio de paraguas y se encontró por búsqueda. Se regresó a inicio y se dejó la pestaña abierta. Sin errores o advertencias de consola observados. Captura: `../CampusRecupera_Demo.jpg` desde la raíz del repositorio.
+
+**Incidencia de comprobación:** un selector de etiqueta exacta no encontró la categoría; se inspeccionó el DOM y se continuó con el combobox por su nombre accesible. No requirió cambios de comportamiento del producto.
+
+**Límites actuales:** IA generativa, agentes independientes, fotografías, MCP, correo, autenticación real y despliegue siguen pendientes. Se comprobó la interfaz en el tamaño disponible del panel, no una matriz completa de dispositivos. No se inventan porcentajes de aceleración ni aprobación de terceros.

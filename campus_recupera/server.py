@@ -54,6 +54,8 @@ def make_handler(service, tokens):
                             qs.get('kind', [None])[0], qs.get('category', [None])[0])})
                     if self.command == 'POST':
                         return self.respond(201, service.create_report(actor, self.body()))
+                if self.command == 'GET' and url.path == '/api/claims':
+                    return self.respond(200, {'items': service.list_claims(actor)})
                 match = re.fullmatch(r'/api/reports/([a-f0-9]{32})(/claims)?', url.path)
                 if match:
                     report_id, suffix = match.groups()
