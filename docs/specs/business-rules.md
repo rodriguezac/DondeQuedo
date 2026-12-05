@@ -2,7 +2,7 @@
 
 ## Implementadas en iteración 1
 
-- BR-01. Un reporte es `lost` o `found`; exige título, descripción, categoría, lugar y fecha válida sin futuro según America/Panama.
+- BR-01. Un reporte es `lost` o `found`; exige título, descripción, categoría, lugar y fecha válida sin futuro según America/Panama, con formato ASCII YYYY-MM-DD y calendario válido.
 - BR-02. Los reportes visibles para miembros no exponen la identidad interna del reportante ni las evidencias privadas.
 - BR-03. Solo se reclaman reportes encontrados y abiertos. Quien registró el hallazgo no puede reclamarlo.
 - BR-04. Cada persona tiene como máximo una reclamación activa por objeto.
@@ -10,7 +10,7 @@
 - BR-06. Solo el personal responsable revisa. No puede aprobar ni rechazar su propia reclamación.
 - BR-07. Un objeto admite como máximo una reclamación aprobada o devuelta. El control es transaccional incluso con solicitudes concurrentes.
 - BR-08. Una devolución requiere aprobación previa y actuación del personal responsable; el reclamante no autoriza su propia devolución.
-- BR-09. Al devolver, se cierra el reporte encontrado, se rechazan otras reclamaciones pendientes y se registra el evento en auditoría dentro de una misma transacción.
+- BR-09. Al devolver, se cierra el reporte encontrado, se rechazan otras reclamaciones pendientes y se registra el evento de devolución y un evento claim.rejected_on_return por cada rechazo automático, todo dentro de la misma transacción. Ningún evento contiene la evidencia privada; un fallo de auditoría revierte los estados y todos los eventos de esa operación.
 - BR-10. Una reclamación revisada no vuelve a revisarse ni se devuelve dos veces.
 
 ## Criterios verificados

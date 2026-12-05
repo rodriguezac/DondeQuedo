@@ -37,3 +37,7 @@ La guía pondera 40% repositorio/issues/commits/specs/aplicación/temas aplicado
 ## Pendiente de información
 
 Revisar el contenido concreto de los 16 laboratorios para relacionarlo con el proyecto; no se inventará cobertura del curso. No se ha enviado nada al profesor, adjuntado archivos ni pulsado «Entregar».
+
+## Actualización — 5 de diciembre de 2026
+
+La revisión de las 16 guías se completó y está trazada en `docs/course/LABORATORIOS.md`, con fuentes en SOURCES.md. Se ejecutó la primera ronda real de agentes DevSoft con informes independientes; ello no da por integrados IA del producto, MCP, cloud o CI. No se ha enviado ni entregado el proyecto en Teams desde esta tarea.

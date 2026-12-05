@@ -2,7 +2,9 @@
 
 ## Estado de ejecución
 
-Esta iteración fue elaborada por un único agente Codex con supervisión del usuario. Los siguientes son roles planificados para trabajo multiagente real; no se afirma que ya hayan sido ejecutados como agentes independientes. Cambiar de instrucciones dentro del mismo chat no se contará como evidencia de colaboración multiagente.
+Hasta el 4 de diciembre las iteraciones fueron elaboradas por un único agente Codex con supervisión del usuario. El 5 de diciembre se ejecutó la primera ronda real con cuatro agentes independientes: `/root/analisis`, `/root/desarrollo`, `/root/revision` y `/root/qa`, coordinados por `/root`. Los informes y traspasos están en [TRACEABILITY.md](runs/2026-12-05/TRACEABILITY.md).
+
+La ronda completó validación estricta de fecha y auditoría individual de rechazos automáticos. Baseline de 21 pruebas; resultado final de 25 aprobado por revisión y QA separados. No se presenta este trabajo local como agente cloud ni como agentes generativos ya integrados al producto. Cambiar de instrucciones dentro de un mismo chat no se contabiliza como agente independiente.
 
 ## Dirección y coordinación
 

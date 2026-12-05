@@ -10,4 +10,8 @@ Relaciones: un reporte tiene cero o muchas reclamaciones. Cada reclamación corr
 
 Restricciones: CHECK para tipos y estados, índice único parcial por reporte para reclamaciones aprobadas/devueltas e índice único parcial por reporte y persona para reclamaciones activas. Las transiciones críticas usan `BEGIN IMMEDIATE` y se confirman o revierten completas.
 
-Evolución prevista: usuarios institucionales, fotografías con referencias privadas, coincidencias y su evidencia no sensible, relación reporte perdido-encontrado, ejecuciones de agentes, versiones de prompts, notificaciones y registro de cada rechazo automático por cierre del caso.
+Evolución prevista: usuarios institucionales, fotografías con referencias privadas, coincidencias y su evidencia no sensible, relación reporte perdido-encontrado, ejecuciones de agentes, versiones de prompts y notificaciones.
+
+## Auditoría individual de cierre — 2026-12-05
+
+La devolución registra object.returned y un claim.rejected_on_return por cada reclamación pendiente rechazada del mismo reporte. El entity_id del segundo es el ID de la reclamación, con actor responsable y fecha, sin evidencia privada. Se confirma en la misma transacción de estados; un fallo revierte toda la operación. No requirió migración del esquema.

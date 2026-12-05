@@ -68,3 +68,45 @@ La estudiante eligió **DóndeQuedó** como nuevo nombre y solicitó únicamente
 **Trabajo:** se reemplazó el estilo verde anterior por la identidad editorial de la portada en todas las vistas internas. Marca y navegación unificadas; títulos con serif cursiva, fondo blanco, azul/naranja/amarillo; catálogo, filtros, tarjetas, formularios, reclamaciones, información, estados y panel del responsable. Reutilización del collage original. Textos adaptados al rol y hallazgo preseleccionado al reportar desde comunidad. No se modificaron datos ni permisos del backend.
 
 **Verificación:** `node --check` correcto y 21 pruebas automatizadas aprobadas. Navegador: estudiante con su catálogo; comunidad con formulario de hallazgo y su bandeja vacía; responsable con evidencia, estados y botones de revisión; página informativa y formulario comprobados en móvil. Anchos revisados de 390 y 1440 sin desbordamiento horizontal; sin errores/advertencias de consola. No se aprobaron, rechazaron ni devolvieron objetos durante esta comprobación visual. Se restableció el tamaño del panel y quedó abierto el perfil responsable.
+
+## Registro 006 — 5 de diciembre de 2026 — laboratorios y primera ronda multiagente real
+
+### Solicitud y decisiones humanas verificadas
+
+La estudiante pidió completar los tres primeros pendientes: revisar los 16 laboratorios, ejecutar agentes con roles separados de análisis/desarrollo/revisión/QA y registrar aportes y decisiones. Aclaró que los laboratorios estaban abiertos en Teams. Se mantuvieron sus decisiones previas: tema de objetos perdidos/encontrados, nombre DóndeQuedó y estilo visual consistente. No se registran aprobaciones de código, comandos, commits o entrega final que ella no haya dado.
+
+### Lectura de fuentes del curso
+
+El coordinador recuperó las guías docentes de Teams y aprovechó copias existentes de seis laboratorios. La copia nueva del Lab16 coincidió por hash con la disponible. Se conservaron **16 PDFs, 112 páginas**, con inventario y SHA-256 en `docs/course/sources-manifest.json`. Solo las guías docentes se incorporan como fuentes: no se incluyen calificaciones o entregas personales de la estudiante. Durante la navegación se descargó incidentalmente un adjunto personal de reflexión del Lab4 al estar colapsados sus recursos; no se utilizó ni incorporó al análisis, y se corrigió la selección para tomar solo «Reference materials».
+
+/root leyó íntegramente las guías 1 y 2. /root/analisis leyó íntegramente las otras catorce a partir del texto extraído por página; cuatro notas conservan esa lectura y sus límites. /root consolidó el [mapa de aplicación](course/LABORATORIOS.md). Revisar fuentes y elegir conceptos no equivale a ejecutar los 16 ejercicios ni a instalar todas sus herramientas.
+
+### Agentes y aportes reales
+
+- **/root/analisis — análisis:** inspeccionó requisitos y código, propuso auditoría por rechazo automático y definió AN-CA-01…08. También analizó las catorce guías asignadas con referencias por página. Informe de ronda `agents/runs/2026-12-05/analysis.md` y notas en `course/notes/`.
+- **/root/revision — revisión:** reprodujo R-01 (fechas compactas/de semana fuera del contrato) y R-02 (enlace profundo de un objeto fuera del listado inicial de 100). Tras desarrollo revisó el diff y ejecutó 25 pruebas. Informes `review-initial.md` y `review-final.md` en la carpeta de la ronda.
+- **/root/qa — QA:** ejecutó baseline independiente de 21 pruebas y validación final de 25, comprobó criterios y hashes del código y sintaxis de los dos scripts JS. Informes `qa-baseline.md` y `qa-final.md`. Su revisión documental de fuentes se registra aparte cuando termina.
+- **/root/desarrollo — desarrollo:** implementó fecha ASCII estricta YYYY-MM-DD y un evento claim.rejected_on_return por cada pendiente rechazada automáticamente. Añadió cuatro pruebas de regresión y ejecutó 25. Informe `development.md`.
+- **/root — coordinación e integración:** acceso de lectura a Teams, recuperación de fuentes, selección del alcance técnico, encargos por rol, contraste de informes, mapa, actualización documental y commits locales. Los agentes escribieron informes separados; solo desarrollo modificó los tres archivos de código/pruebas asignados.
+
+### Decisiones técnicas, correcciones y alcance
+
+Se eligió una mejora pequeña para demostrar el ciclo con resultados: resolver R-01 y completar la auditoría que análisis detectó. La fecha conserva calendario y no futuro; el evento automático conserva actor/ID/acción/fecha, excluye evidencia privada y se integra en la misma transacción. Si falla la segunda escritura de auditoría, la prueba demuestra rollback completo de reports, claims y audit. R-02 se dejó expresamente fuera de alcance y se abrió como CR-020; no se afirma corregido.
+
+Esta elección técnica corresponde al coordinador dentro de la autorización de la estudiante. Las aprobaciones del revisor y QA son **aprobaciones técnicas de esos agentes**, no aceptación humana final.
+
+### Resultados observados
+
+Baseline QA: **21 pruebas OK**, 3.235 s reportados por unittest. Desarrollo: **25 OK**, 3.268 s. Segunda revisión independiente: **25 OK**, 3.264 s. QA final: **25 OK**, 3.325 s. Los informes guardan comandos y alcance; no se repiten como si fueran cuatro baterías distintas ni se suman para inflar el número de casos. Sintaxis de app.js y home.js correcta y diff sin incidencias de formato. Las pruebas usaron bases temporales, sin modificar la demo persistente.
+
+La [trazabilidad](agents/runs/2026-12-05/TRACEABILITY.md) relaciona criterios, implementación, pruebas, traspasos y límites. No se conservó una ejecución roja previa de los nuevos tests: no se afirma TDD rojo/verde. Los tiempos son del runner; no se midió una línea base humana ni un porcentaje de aceleración del trabajo.
+
+### Lo que esta ronda no completa
+
+No integra IA generativa ni agentes dentro del producto, servidor MCP propio, skill propia portable, fotografías, autenticación real, correo, n8n, modelo Ollama offline, agente cloud, PR remoto, CI/artefacto o despliegue. El mapa distingue aplicado/parcial/propuesto. No se enviaron mensajes al profesor, no se hizo entrega en Teams y no se creó repositorio remoto.
+
+### Cierre documental e integración de la ronda
+
+QA contrastó 16 fuentes y 112 páginas reales, sus 16 hashes, texto no vacío en cada página y 44 destinos de enlaces locales sin roturas. Revisó que el mapa y los estados no declaren implementadas las integraciones pendientes y que README, roles, backlog y este registro sean coherentes. Evidencia en `agents/runs/2026-12-05/course-qa.md`.
+
+La integración local quedó en la rama `feat/labs-multiagent-evidence`; commits de criterios/baseline, implementación y revisión/QA registrados en `agents/runs/2026-12-05/INTEGRATION.md`. El coordinador ejecutó los commits con identidad de agente. Confirmó que los hashes de código/pruebas coinciden con los validados por QA y reinició la demo propia para cargar la corrección; salud `ok`, IA de producto todavía deshabilitada. No hubo merge a main ni publicación remota.

@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Revisión de curso y primera ronda multiagente — 2026-12-05
+
+- Revisión de 16 guías, 112 páginas, con fuentes, hashes y aplicación de conceptos.
+- Ejecución separada de análisis, desarrollo, revisión y QA con informes y trazabilidad.
+- Fecha de reporte estricta YYYY-MM-DD; auditoría individual de rechazos automáticos sin evidencia privada y con rollback transaccional.
+- 25 pruebas aprobadas por desarrollo, revisión y QA independientes; 21 en baseline.
+- Enlace profundo fuera de los primeros 100 reportes registrado como pendiente R-02/CR-020.
+
+
 ## Estilo unificado de perfiles — 2026-12-04
 
 - Estudiante, comunidad y responsable comparten marca, navegación horizontal, fondo blanco, azul eléctrico, naranja y amarillo.

@@ -5,7 +5,7 @@ Base: `http://127.0.0.1:8765`. JSON UTF-8, máximo 32 KiB por petición JSON. Ru
 ## Rutas implementadas
 
 - `GET /health`: público, devuelve `status`, `iteration`, `ai_enabled: false`.
-- `POST /api/reports`: miembro o responsable. Campos `kind` (`lost`/`found`), `title`, `description`, `category`, `location`, `event_date` (`YYYY-MM-DD`). Responde 201.
+- `POST /api/reports`: miembro o responsable. Campos `kind` (`lost`/`found`), `title`, `description`, `category`, `location`, `event_date` (formato ASCII exacto `YYYY-MM-DD`, fecha de calendario válida y no futura según America/Panama; se conserva la limpieza previa de espacios exteriores). Responde 201.
 - `GET /api/reports?kind=found&category=Botellas`: lista de hasta 100 reportes, más recientes primero. Responde `{ "items": [...] }`. Filtros opcionales.
 - `GET /api/reports/{id}`: reporte visible para miembros, sin identidad interna del reportante.
 - `POST /api/reports/{id}/claims`: campo `evidence` privado. Crea reclamación pendiente; responde 201.

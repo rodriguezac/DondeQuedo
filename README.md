@@ -2,9 +2,9 @@
 
 Aplicación universitaria de objetos perdidos y encontrados. Proyecto final DSaIA-242: IA generativa y multiagentes para acelerar el ciclo de desarrollo de software.
 
-## Estado real — 4 de diciembre de 2026
+## Estado real — 5 de diciembre de 2026
 
-Segunda iteración: aplicación web local con catálogo, búsqueda y filtros, registro de reportes, reclamaciones privadas y panel del responsable para revisar y registrar devoluciones. Backend con SQLite y 21 pruebas automatizadas. IA generativa, fotografías, coordinación multiagente en ejecución, MCP, correo e identidad real siguen pendientes. Los roles de demo son simulados; no equivalen a autenticación real.
+Aplicación web local con catálogo, búsqueda y filtros, registro de reportes, reclamaciones privadas y panel del responsable para revisar y registrar devoluciones. Backend con SQLite y 25 pruebas automatizadas. Se revisaron las 16 guías del curso y se ejecutó una primera ronda real de cuatro agentes separados de análisis, desarrollo, revisión y QA. IA generativa y agentes dentro del producto, fotografías, MCP propio, correo e identidad real siguen pendientes. Los roles de demo son simulados; no equivalen a autenticación real.
 
 ## Ver la demo web
 
@@ -54,6 +54,10 @@ curl http://127.0.0.1:8765/api/reports \
 ```
 
 ## Documentación
+
+- `docs/course/LABORATORIOS.md`: revisión completa y aplicación de conceptos de las 16 guías; no equivale a ejecutar las 16 prácticas.
+- `docs/course/SOURCES.md`: catálogo de 16 fuentes y 112 páginas, con copias y hashes.
+- `docs/agents/runs/2026-12-05/TRACEABILITY.md`: primera ronda multiagente real, criterios, cambios, revisión y QA.
 
 - `docs/CONSIGNA.md`: requisitos leídos directamente en Teams y diferencia de fechas.
 - `docs/specs/outcome.md`: problema, usuarios, outcome y métricas.

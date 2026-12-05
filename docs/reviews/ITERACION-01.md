@@ -20,3 +20,7 @@ No hay autenticación de producción, interfaz, archivos, modelo generativo, MCP
 ## Validación
 
 Ejecutar `python3 -m unittest discover -s tests -v`. Se registrará el resultado final verificado en el AI Development Log. No hay pruebas de interfaz o LLM porque aún no existen esos componentes.
+
+## Actualización posterior — 2026-12-05
+
+Se conserva arriba la autorrevisión histórica de la iteración1. La auditoría individual de rechazos automáticos ya se corrigió y obtuvo revisión y QA independientes en `docs/agents/runs/2026-12-05/`. Esa revisión acotada no declara completo el proyecto ni reemplaza una revisión integral futura.
