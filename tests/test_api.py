@@ -52,5 +52,19 @@ class APITests(unittest.TestCase):
         for body in [b'{', b'[]', b'null']:
             with self.subTest(body=body):
                 self.assertEqual(self.request('/api/reports', body)[0], 400)
+    def test_report_date_contract_rejects_noncanonical_and_impossible_dates(self):
+        payload = {'kind': 'lost', 'title': 'Fecha de prueba', 'description': 'Reporte ficticio',
+                   'location': 'Aula', 'event_date': '2026-01-01', 'category': 'Libros'}
+        before = self.request('/api/reports')[1]['items']
+        for event_date in ['20260101', '2026-W01-1', '２０２６-01-01', '2026-02-30']:
+            with self.subTest(event_date=event_date):
+                status, body = self.request('/api/reports',
+                    json.dumps(payload | {'event_date': event_date}).encode())
+                self.assertEqual(status, 400)
+                self.assertEqual(body, {'error': 'event_date debe tener formato YYYY-MM-DD'})
+        self.assertEqual(self.request('/api/reports')[1]['items'], before)
+        status, report = self.request('/api/reports', json.dumps(payload).encode())
+        self.assertEqual(status, 201)
+        self.assertEqual(report['event_date'], '2026-01-01')
     def test_unknown_route(self):
         self.assertEqual(self.request('/api/unknown')[0], 404)

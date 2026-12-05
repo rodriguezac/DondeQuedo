@@ -1,3 +1,5 @@
+import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,6 +32,20 @@ class DomainTests(unittest.TestCase):
                        {'kind': 'other'}, {'description': ' '}, {'title': 123}]:
             with self.subTest(change=change), self.assertRaises(DomainError):
                 self.service.create_report(STUDENT, self.payload() | change)
+    def test_report_date_requires_canonical_calendar_format_without_writes(self):
+        with self.service.connection() as db:
+            audit_before = db.execute('SELECT count(*) FROM audit').fetchone()[0]
+        reports_before = self.service.list_reports()
+        for event_date in ['20260101', '2026-W01-1', '2026-1-01',
+                           '２０２６-01-01', '2026-02-30']:
+            with self.subTest(event_date=event_date), self.assertRaises(DomainError) as error:
+                self.service.create_report(STUDENT, self.payload() | {'event_date': event_date})
+            self.assertEqual(error.exception.status, 400)
+        self.assertEqual(self.service.list_reports(), reports_before)
+        with self.service.connection() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM audit').fetchone()[0], audit_before)
+        report = self.service.create_report(STUDENT, self.payload() | {'event_date': '2024-02-29'})
+        self.assertEqual(report['event_date'], '2024-02-29')
     def test_evidence_visible_only_to_claimant_and_staff(self):
         claim = self.claim()
         self.assertEqual(self.service.get_claim(STAFF, claim['id'])['evidence'], claim['evidence'])
@@ -90,3 +106,62 @@ class DomainTests(unittest.TestCase):
         self.service.review_claim(STAFF, claim['id'], 'rejected')
         with self.assertRaises(DomainError):
             self.service.review_claim(STAFF, claim['id'], 'approved')
+
+    def test_return_audits_only_automatic_rejections_without_private_evidence(self):
+        chosen = self.claim()
+        pending = [self.claim(OTHER), self.claim({'id': 'third', 'role': 'member'})]
+        rejected = self.claim({'id': 'rejected', 'role': 'member'})
+        self.service.review_claim(STAFF, rejected['id'], 'rejected')
+        unrelated_report = self.service.create_report(FINDER, self.payload())
+        unrelated = self.service.create_claim(OTHER, unrelated_report['id'],
+                                              {'evidence': 'PRIVATE-UNRELATED-EVIDENCE'})
+        self.service.review_claim(STAFF, chosen['id'], 'approved')
+        self.service.return_object(STAFF, chosen['id'])
+
+        with self.service.connection() as db:
+            events = [dict(row) for row in db.execute(
+                "SELECT * FROM audit WHERE action='claim.rejected_on_return' ORDER BY entity_id")]
+            audit_after_return = [tuple(row) for row in db.execute('SELECT * FROM audit ORDER BY id')]
+        self.assertEqual({event['entity_id'] for event in events}, {claim['id'] for claim in pending})
+        self.assertEqual(len(events), 2)
+        self.assertTrue(all(event['actor_id'] == STAFF['id'] for event in events))
+        self.assertTrue(all(event['created_at'] for event in events))
+        self.assertNotIn('Iniciales AR bajo la base', json.dumps(events))
+        self.assertNotIn('PRIVATE-UNRELATED-EVIDENCE', json.dumps(events))
+        for claim in pending:
+            result = self.service.get_claim(STAFF, claim['id'])
+            self.assertEqual(result['status'], 'rejected')
+            self.assertEqual(result['reviewed_by'], STAFF['id'])
+        self.assertEqual(self.service.get_claim(STAFF, unrelated['id'])['status'], 'pending')
+        self.assertEqual(self.service.get_claim(STAFF, rejected['id'])['status'], 'rejected')
+        self.assertEqual(self.service.get_claim(STAFF, chosen['id'])['status'], 'returned')
+        with self.assertRaises(DomainError):
+            self.service.return_object(STAFF, chosen['id'])
+        with self.service.connection() as db:
+            self.assertEqual([tuple(row) for row in db.execute('SELECT * FROM audit ORDER BY id')],
+                             audit_after_return)
+
+    def test_return_rolls_back_states_and_audit_if_automatic_rejection_audit_fails(self):
+        chosen = self.claim()
+        self.claim(OTHER)
+        self.claim({'id': 'third', 'role': 'member'})
+        self.service.review_claim(STAFF, chosen['id'], 'approved')
+        with self.service.connection() as db:
+            db.executescript("""
+                CREATE TRIGGER fail_second_automatic_rejection_audit
+                BEFORE INSERT ON audit
+                WHEN NEW.action='claim.rejected_on_return' AND EXISTS (
+                    SELECT 1 FROM audit WHERE action='claim.rejected_on_return'
+                )
+                BEGIN
+                    SELECT RAISE(ABORT, 'simulated audit storage failure');
+                END;
+            """)
+            before = {table: [tuple(row) for row in db.execute(f'SELECT * FROM {table} ORDER BY id')]
+                      for table in ['reports', 'claims', 'audit']}
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'simulated audit storage failure'):
+            self.service.return_object(STAFF, chosen['id'])
+        with self.service.connection() as db:
+            after = {table: [tuple(row) for row in db.execute(f'SELECT * FROM {table} ORDER BY id')]
+                     for table in ['reports', 'claims', 'audit']}
+        self.assertEqual(after, before)

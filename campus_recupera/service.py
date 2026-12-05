@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
@@ -84,6 +85,8 @@ class Service:
         fields = {key: required(data, key, limit) for key, limit in
                   [('title', 120), ('description', 2000), ('category', 80),
                    ('location', 200), ('event_date', 10)]}
+        if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', fields['event_date']):
+            raise DomainError('event_date debe tener formato YYYY-MM-DD')
         try:
             event_date = date.fromisoformat(fields['event_date'])
         except ValueError:
@@ -195,9 +198,14 @@ class Service:
                 raise DomainError('La devolución requiere una reclamación aprobada', 409)
             if claim['claimant_id'] == actor['id']:
                 raise DomainError('No puedes autorizar tu propia devolución', 403)
+            pending_claims = db.execute(
+                "SELECT id FROM claims WHERE report_id=? AND status='pending' ORDER BY id",
+                (claim['report_id'],)).fetchall()
             db.execute("UPDATE claims SET status='returned' WHERE id=?", (claim_id,))
             db.execute("UPDATE reports SET status='returned' WHERE id=?", (claim['report_id'],))
             db.execute("UPDATE claims SET status='rejected',reviewed_by=? WHERE report_id=? AND status='pending'",
                        (actor['id'], claim['report_id']))
+            for pending_claim in pending_claims:
+                self.audit(db, actor, 'claim.rejected_on_return', pending_claim['id'])
             self.audit(db, actor, 'object.returned', claim_id)
         return self.get_claim(actor, claim_id)
