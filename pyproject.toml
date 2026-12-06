@@ -1,6 +1,9 @@
 [project]
 name = "donde-quedo"
-version = "0.3.0"
+version = "0.4.0"
 description = "Gestión universitaria de objetos perdidos y encontrados"
 requires-python = ">=3.11"
-dependencies = ["mcp>=1.26,<2", "Pillow>=12,<13", "argon2-cffi>=25,<26"]
+dependencies = ["mcp>=1.26,<2", "Pillow>=12,<13", "argon2-cffi>=25,<26", "requests-oauthlib>=2,<3", "PyJWT[crypto]>=2.10,<3"]
+
+[project.optional-dependencies]
+dev = ["PyYAML>=6,<7"]

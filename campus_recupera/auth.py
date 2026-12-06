@@ -1,4 +1,4 @@
-"""Cuentas y sesiones locales reales; no implementa verificación de correo."""
+"""Cuentas, sesiones y tokens de un solo uso para verificación/recuperación."""
 import hashlib
 import re
 import secrets
@@ -15,10 +15,19 @@ SESSION_TTL_SECONDS = 12 * 60 * 60
 LOGIN_WINDOW_SECONDS = 15 * 60
 EMAIL_ATTEMPTS = 5
 CLIENT_ATTEMPTS = 30
+VERIFY_TTL_SECONDS = 60 * 60
+RESET_TTL_SECONDS = 30 * 60
+REQUEST_WINDOW_SECONDS = 15 * 60
+REQUEST_ACCOUNT_ATTEMPTS = 3
+REQUEST_CLIENT_ATTEMPTS = 10
+REQUEST_RESPONSE_SECONDS = 0.1
+VERIFY_REQUEST_MESSAGE = 'Si tu correo necesita verificarse, recibirás las instrucciones para confirmarlo.'
+RESET_REQUEST_MESSAGE = 'Si existe una cuenta con ese correo, recibirás las instrucciones para recuperar el acceso.'
+ACTION_TOKEN_ERROR = 'El enlace no es válido o ha caducado. Solicita uno nuevo.'
 
 
 def digest(value):
-    return hashlib.sha256(value.encode('utf-8')).hexdigest()
+    return hashlib.sha256(value.encode('utf-8',errors='surrogatepass')).hexdigest()
 
 
 class AuthStore:
@@ -47,6 +56,18 @@ class AuthStore:
                     key_hash TEXT PRIMARY KEY, attempts INTEGER NOT NULL,
                     window_start REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS auth_tokens (
+                    token_hash TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    email TEXT NOT NULL,
+                    purpose TEXT NOT NULL CHECK(purpose IN ('verify','reset')),
+                    created_at REAL NOT NULL, expires_at REAL NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS auth_tokens_user ON auth_tokens(user_id,purpose);
+                CREATE TABLE IF NOT EXISTS auth_request_limits (
+                    key_hash TEXT PRIMARY KEY, attempts INTEGER NOT NULL,
+                    window_start REAL NOT NULL
+                );
             ''')
 
     @staticmethod
@@ -59,7 +80,12 @@ class AuthStore:
         if not isinstance(value, str):
             raise DomainError('Correo electrónico inválido')
         email = value.strip().casefold()
-        if len(email) > 254 or not email.isascii() or not re.fullmatch(r'[^@\s]{1,64}@[^@\s]+\.[^@\s]+', email):
+        if len(email) > 254 or not email.isascii() or email.count('@') != 1:
+            raise DomainError('Correo electrónico inválido')
+        local, domain = email.split('@')
+        if (not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}", local)
+                or local.startswith('.') or local.endswith('.') or '..' in local
+                or not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+', domain)):
             raise DomainError('Correo electrónico inválido')
         if any(ord(char) < 33 or ord(char) == 127 for char in email):
             raise DomainError('Correo electrónico inválido')
@@ -69,6 +95,8 @@ class AuthStore:
     def _password(value):
         if not isinstance(value, str) or not 12 <= len(value) <= 128 or not value.strip():
             raise DomainError('La contraseña debe tener entre 12 y 128 caracteres')
+        if not any(c.isupper() for c in value) or not re.search(r'[0-9]',value):
+            raise DomainError('Incluye al menos una letra mayúscula y un número en la contraseña')
         try:
             value.encode('utf-8')
         except UnicodeError:
@@ -191,3 +219,129 @@ class AuthStore:
         if row is None:
             raise DomainError('Usuario no encontrado', 404)
         return self._public(row)
+
+    def _consume_account_request(self, purpose, email, client_id):
+        now = time.time()
+        client = client_id if isinstance(client_id, str) else ''
+        prefix = 'request:'+purpose+':'
+        keys = [(digest(prefix+'email:'+email), REQUEST_ACCOUNT_ATTEMPTS),
+                (digest(prefix+'client:'+client[:256]), REQUEST_CLIENT_ATTEMPTS)]
+        allowed = True
+        with self.service.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('DELETE FROM auth_request_limits WHERE window_start<=?',
+                       (now-REQUEST_WINDOW_SECONDS,))
+            for key, limit in keys:
+                row = db.execute('SELECT attempts FROM auth_request_limits WHERE key_hash=?', (key,)).fetchone()
+                if row and row['attempts'] >= limit:
+                    allowed = False
+            if allowed:
+                for key, _ in keys:
+                    db.execute('''INSERT INTO auth_request_limits(key_hash,attempts,window_start)
+                        VALUES(?,1,?) ON CONFLICT(key_hash) DO UPDATE SET attempts=attempts+1''', (key, now))
+        return allowed
+
+    @staticmethod
+    def _finish_public_request(started):
+        remaining = REQUEST_RESPONSE_SECONDS-(time.monotonic()-started)
+        if remaining > 0:
+            time.sleep(remaining)
+
+    def _issue_action_token(self, user, purpose, token):
+        now = time.time()
+        ttl = VERIFY_TTL_SECONDS if purpose == 'verify' else RESET_TTL_SECONDS
+        with self.service.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('DELETE FROM auth_tokens WHERE expires_at<=?', (now,))
+            db.execute('''INSERT INTO auth_tokens(token_hash,user_id,email,purpose,created_at,expires_at)
+                VALUES(?,?,?,?,?,?)''', (digest(token), user['id'], user['email'], purpose, now, now+ttl))
+
+    def _discard_action_token(self, token):
+        with self.service.connection() as db:
+            db.execute('DELETE FROM auth_tokens WHERE token_hash=?', (digest(token),))
+
+    def request_email_verification(self, actor, mailer, client_id=''):
+        started = time.monotonic()
+        try:
+            if not isinstance(actor, dict) or not isinstance(actor.get('id'), str):
+                raise DomainError('Inicia sesión para continuar', 401)
+            with self.service.connection() as db:
+                user = db.execute('SELECT * FROM users WHERE id=?', (actor['id'],)).fetchone()
+            if user is None:
+                raise DomainError('Inicia sesión para continuar', 401)
+            allowed = self._consume_account_request('verify', user['email'], client_id)
+            token = secrets.token_urlsafe(32)
+            if allowed and not user['email_verified']:
+                self._issue_action_token(user, 'verify', token)
+                try:
+                    mailer.send_verification(user['email'], user['name'], token)
+                except Exception:
+                    self._discard_action_token(token)
+            return {'ok': True, 'message': VERIFY_REQUEST_MESSAGE}
+        finally:
+            self._finish_public_request(started)
+
+    def request_password_reset(self, email, mailer, client_id=''):
+        started = time.monotonic()
+        try:
+            raw = email.strip().casefold()[:254] if isinstance(email, str) else ''
+            allowed = self._consume_account_request('reset', raw, client_id)
+            try:
+                normalized = self._email(email)
+            except DomainError:
+                normalized = ''
+            with self.service.connection() as db:
+                user = db.execute('SELECT * FROM users WHERE email=?', (normalized,)).fetchone()
+            token = secrets.token_urlsafe(32)
+            if allowed and user is not None:
+                self._issue_action_token(user, 'reset', token)
+                try:
+                    mailer.send_password_reset(user['email'], user['name'], token)
+                except Exception:
+                    self._discard_action_token(token)
+            return {'ok': True, 'message': RESET_REQUEST_MESSAGE}
+        finally:
+            self._finish_public_request(started)
+
+    @staticmethod
+    def _action_token_hash(token):
+        if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9_-]{43}', token):
+            raise DomainError(ACTION_TOKEN_ERROR)
+        return digest(token)
+
+    def _action_user(self, db, token_hash, purpose):
+        user = db.execute('''SELECT u.* FROM auth_tokens t JOIN users u ON u.id=t.user_id
+            WHERE t.token_hash=? AND t.purpose=? AND t.expires_at>? AND t.email=u.email''',
+            (token_hash, purpose, time.time())).fetchone()
+        if user is None:
+            raise DomainError(ACTION_TOKEN_ERROR)
+        return user
+
+    def confirm_email(self, token):
+        token_hash = self._action_token_hash(token)
+        with self.service.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            user = self._action_user(db, token_hash, 'verify')
+            db.execute('UPDATE users SET email_verified=1 WHERE id=?', (user['id'],))
+            db.execute("DELETE FROM auth_tokens WHERE user_id=? AND purpose='verify'", (user['id'],))
+            self.service.audit(db, {'id': user['id']}, 'email.verified', user['id'])
+            current = db.execute('SELECT * FROM users WHERE id=?', (user['id'],)).fetchone()
+        return {'user': self._public(current)}
+
+    def reset_password(self, token, new_password):
+        token_hash = self._action_token_hash(token)
+        password = self._password(new_password)
+        # Comprobar el token antes del trabajo Argon2; repetir la comprobación bajo
+        # la transacción para que dos consumidores concurrentes no puedan reutilizarlo.
+        with self.service.connection() as db:
+            self._action_user(db, token_hash, 'reset')
+        password_hash = self.hasher.hash(password)
+        with self.service.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            user = self._action_user(db, token_hash, 'reset')
+            db.execute('UPDATE users SET password_hash=? WHERE id=?', (password_hash, user['id']))
+            db.execute('DELETE FROM sessions WHERE user_id=?', (user['id'],))
+            db.execute('DELETE FROM auth_tokens WHERE user_id=?', (user['id'],))
+            db.execute('DELETE FROM login_limits WHERE key_hash=?', (digest('email:'+user['email']),))
+            self.service.audit(db, {'id': user['id']}, 'password.reset', user['id'])
+        return {'ok': True, 'message': 'Contraseña actualizada. Inicia sesión con tu contraseña nueva.'}

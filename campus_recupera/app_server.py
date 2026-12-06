@@ -10,31 +10,48 @@ from urllib.parse import parse_qs, urlsplit
 from .auth import AuthStore
 from .media import MediaStore
 from .matching import MatchingService
+from .notifications import NotificationStore
+from .mailer import Mailer
+from .oauth import OAuthStore
 from .service import DomainError, Service
 
 WEB = Path(__file__).parent / 'web'
 COOKIE = 'dq_session'
 STATIC = {'/': ('home.html','text/html'), '/app': ('index.html','text/html'),
-          '/login': ('auth.html','text/html')}
-for name in ('home.css','home.js','styles.css','app.js','auth.css','auth.js'):
+          '/login': ('auth.html','text/html'),
+          '/forgot-password': ('account.html','text/html'),
+          '/reset-password': ('account.html','text/html'),
+          '/verify-email': ('account.html','text/html')}
+for name in ('home.css','home.js','styles.css','app.js','auth.css','auth.js','account.js','password-ui.js','lifecycle.js','lifecycle.css'):
     STATIC['/'+name] = (name, 'text/css' if name.endswith('.css') else 'text/javascript')
 STATIC['/assets/hero-objects.png'] = ('assets/hero-objects.png','image/png')
 
 
-def make_app_handler(service, auth, media, matching):
+def make_app_handler(service, auth, media, matching, mailer=None, oauth=None):
+    notifications = NotificationStore(service)
     class Handler(BaseHTTPRequestHandler):
         def send(self, status, body, mime='application/json; charset=utf-8', cookie=None):
             raw = json.dumps(body, ensure_ascii=False).encode() if isinstance(body, (dict,list)) else body
             self.send_response(status)
             for k,v in [('Content-Type',mime),('Content-Length',str(len(raw))),
                         ('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),
-                        ('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),
+                        ('Referrer-Policy','no-referrer'),('X-Frame-Options','DENY'),
                         ('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")]:
                 self.send_header(k,v)
             if cookie:
                 self.send_header('Set-Cookie',cookie)
             self.end_headers()
             self.wfile.write(raw)
+
+        def redirect(self, location, cookies=()):
+            self.send_response(302)
+            self.send_header('Location',location)
+            self.send_header('Content-Length','0')
+            self.send_header('Cache-Control','no-store')
+            self.send_header('Referrer-Policy','no-referrer')
+            for value in cookies:
+                self.send_header('Set-Cookie',value)
+            self.end_headers()
 
         def token(self):
             try:
@@ -87,11 +104,55 @@ def make_app_handler(service, auth, media, matching):
                 if self.command == 'GET' and path in STATIC:
                     filename,mime = STATIC[path]
                     return self.send(200,(WEB/filename).read_bytes(),mime+'; charset=utf-8' if mime.startswith('text/') else mime)
+                m = re.fullmatch(r'/api/auth/oauth/(google|microsoft)/(start|callback)',path)
+                if m and self.command == 'GET':
+                    if not oauth:
+                        raise DomainError('Los accesos externos requieren configuración',503)
+                    provider,action=m.groups()
+                    qs=parse_qs(url.query)
+                    actor=None
+                    try:
+                        actor=auth.resolve(self.token())['user']
+                    except DomainError:
+                        pass
+                    if action=='start':
+                        linking=qs.get('link',[''])[0]=='1'
+                        if linking and actor is None:
+                            raise DomainError('Inicia sesión para vincular tu cuenta',401)
+                        result=oauth.begin(provider,actor['id'] if linking else None,self.token() if linking else None)
+                        return self.redirect(result['url'],[f'dq_oauth={result["browser_token"]}; Path=/api/auth/oauth/; HttpOnly; SameSite=Lax; Max-Age=600'])
+                    try:
+                        cookie=SimpleCookie(self.headers.get('Cookie',''))
+                        browser_token=cookie['dq_oauth'].value if 'dq_oauth' in cookie else ''
+                        result=oauth.complete(provider,qs.get('state',[''])[0],browser_token,qs.get('code',[''])[0],actor)
+                        return self.redirect('/app',[f'{COOKIE}={result["token"]}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200','dq_oauth=; Path=/api/auth/oauth/; HttpOnly; SameSite=Lax; Max-Age=0'])
+                    except DomainError:
+                        return self.redirect('/login?oauth_error=1',['dq_oauth=; Path=/api/auth/oauth/; HttpOnly; SameSite=Lax; Max-Age=0'])
+                if self.command == 'GET' and path == '/api/auth/config':
+                    return self.send(200,{'mail':mailer.public_status() if mailer else {'transport':'disabled','external_delivery':False},
+                        'providers':oauth.status() if oauth else {'google':False,'microsoft':False}})
+                if self.command == 'POST' and path in ('/api/auth/forgot-password','/api/auth/reset-password','/api/auth/verify-email'):
+                    data = self.body()
+                    if path.endswith('/reset-password') and data.get('password') != data.get('password_confirmation'):
+                        raise DomainError('Las contraseñas no coinciden')
+                    if path.endswith('/forgot-password'):
+                        if not mailer:
+                            raise DomainError('El servicio de correo no está configurado',503)
+                        return self.send(200,auth.request_password_reset(data.get('email'),mailer,self.client_address[0]))
+                    if path.endswith('/reset-password'):
+                        return self.send(200,auth.reset_password(data.get('token'),data.get('password')),
+                            cookie=f'{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
+                    auth.confirm_email(data.get('token'))
+                    return self.send(200,{'ok':True,'message':'Correo verificado. Ya puedes volver a tu cuenta.'})
                 if self.command == 'POST' and path in ('/api/auth/register','/api/auth/login'):
                     data = self.body()
                     if path.endswith('register'):
+                        if not isinstance(data.get('password_confirmation'),str) or data.get('password') != data['password_confirmation']:
+                            raise DomainError('Las contraseñas no coinciden')
                         auth.register(data)
                     session = auth.login(data.get('email'),data.get('password'),self.client_address[0])
+                    if path.endswith('register') and mailer:
+                        auth.request_email_verification(session['user'],mailer,self.client_address[0])
                     cookie = f'{COOKIE}={session["token"]}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200'
                     return self.send(201 if path.endswith('register') else 200,
                                      {k:session[k] for k in ('user','csrf_token')},cookie=cookie)
@@ -102,6 +163,23 @@ def make_app_handler(service, auth, media, matching):
                     raise DomainError('Sesión inválida; recarga la página',403)
                 if self.command == 'GET' and path == '/api/auth/me':
                     return self.send(200,session)
+                if self.command == 'POST' and path == '/api/auth/request-verification':
+                    if not mailer:
+                        raise DomainError('El servicio de correo no está configurado',503)
+                    return self.send(200,auth.request_email_verification(actor,mailer,self.client_address[0]))
+                if self.command == 'GET' and path == '/api/notifications':
+                    return self.send(200,notifications.list(actor))
+                m = re.fullmatch(r'/api/notifications/([a-f0-9]{32})/read',path)
+                if self.command == 'POST' and m:
+                    return self.send(200,notifications.mark_read(actor,m[1]))
+                if self.command == 'GET' and path == '/api/metrics':
+                    return self.send(200,service.metrics(actor))
+                if self.command == 'POST' and path == '/api/report-links':
+                    data = self.body()
+                    return self.send(201,service.link_reports(actor,data.get('lost_report_id'),data.get('found_report_id')))
+                m = re.fullmatch(r'/api/claims/([a-f0-9]{32})/recovery-candidates',path)
+                if self.command == 'GET' and m:
+                    return self.send(200,{'items':service.recovery_candidates(actor,m[1])})
                 if self.command == 'POST' and path == '/api/auth/logout':
                     auth.logout(self.token())
                     return self.send(200,{'ok':True},cookie=f'{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
@@ -180,7 +258,9 @@ def main():
     auth = AuthStore(service)
     media = MediaStore(service,args.photos)
     matching = MatchingService(service,media)
-    server = ThreadingHTTPServer(('127.0.0.1',args.port),make_app_handler(service,auth,media,matching))
+    mailer = Mailer.from_env(base_urlfallback=f'http://127.0.0.1:{args.port}')
+    oauth = OAuthStore(auth,base_url=mailer.base_url)
+    server = ThreadingHTTPServer(('127.0.0.1',args.port),make_app_handler(service,auth,media,matching,mailer,oauth))
     print(f'DóndeQuedó: http://127.0.0.1:{server.server_port}',flush=True)
     try:
         server.serve_forever()
@@ -189,6 +269,7 @@ def main():
     finally:
         server.server_close()
         matching.close()
+        mailer.close()
 
 if __name__=='__main__':
     main()

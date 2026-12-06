@@ -4,6 +4,9 @@ from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from uuid import uuid4
 from zoneinfo import ZoneInfo
+from statistics import median
+
+from .notifications import NotificationStore
 
 
 class DomainError(Exception):
@@ -52,7 +55,16 @@ class Service:
                     id INTEGER PRIMARY KEY, actor_id TEXT NOT NULL,
                     action TEXT NOT NULL, entity_id TEXT NOT NULL, created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS report_links (
+                    id TEXT PRIMARY KEY,
+                    lost_report_id TEXT NOT NULL UNIQUE REFERENCES reports(id),
+                    found_report_id TEXT NOT NULL UNIQUE REFERENCES reports(id),
+                    claim_id TEXT NOT NULL UNIQUE REFERENCES claims(id),
+                    status TEXT NOT NULL DEFAULT 'linked' CHECK(status IN ('linked','returned')),
+                    linked_by TEXT NOT NULL, created_at TEXT NOT NULL, returned_at TEXT
+                );
             ''')
+            NotificationStore.initialize(db)
 
     @contextmanager
     def connection(self):
@@ -144,11 +156,14 @@ class Service:
             except sqlite3.IntegrityError:
                 raise DomainError('Ya tienes una reclamación activa para este objeto', 409)
             self.audit(db, actor, 'claim.created', claim_id)
+            self._notify_staff_pending(db, claim_id)
         return self.get_claim(actor, claim_id)
 
     def list_claims(self, actor):
-        query = """SELECT c.*,r.title AS report_title,r.location AS report_location
-                   FROM claims c JOIN reports r ON r.id=c.report_id"""
+        query = """SELECT c.*,r.title AS report_title,r.location AS report_location,
+                          l.lost_report_id AS linked_lost_report_id,l.status AS link_status
+                   FROM claims c JOIN reports r ON r.id=c.report_id
+                   LEFT JOIN report_links l ON l.claim_id=c.id"""
         params = []
         if actor.get('role') != 'custodian':
             query += ' WHERE c.claimant_id=?'
@@ -158,7 +173,8 @@ class Service:
 
     def get_claim(self, actor, claim_id):
         with self.connection() as db:
-            row = db.execute('SELECT * FROM claims WHERE id=?', (claim_id,)).fetchone()
+            row = db.execute('''SELECT c.*,l.lost_report_id AS linked_lost_report_id,l.status AS link_status
+                FROM claims c LEFT JOIN report_links l ON l.claim_id=c.id WHERE c.id=?''', (claim_id,)).fetchone()
         if row is None:
             raise DomainError('Reclamación no encontrada', 404)
         if actor.get('role') != 'custodian' and row['claimant_id'] != actor['id']:
@@ -185,7 +201,113 @@ class Service:
             except sqlite3.IntegrityError:
                 raise DomainError('Este objeto ya tiene una reclamación aprobada', 409)
             self.audit(db, actor, 'claim.'+decision, claim_id)
+            self._notify_claimant(db, claim, decision)
         return self.get_claim(actor, claim_id)
+
+    @staticmethod
+    def _staff_context(db, actor):
+        """Comprobar también el rol persistido cuando la aplicación tiene cuentas."""
+        Service.custodian(actor)
+        if NotificationStore._has_users(db):
+            user = db.execute('SELECT role FROM users WHERE id=?', (actor.get('id'),)).fetchone()
+            if user is None or user['role'] != 'custodian':
+                raise DomainError('Solo el personal responsable puede realizar esta acción', 403)
+
+    @staticmethod
+    def _notify_staff_pending(db, claim_id):
+        if not NotificationStore._has_users(db):
+            return
+        for user in db.execute("SELECT id FROM users WHERE role='custodian'").fetchall():
+            NotificationStore.insert_into(db,user['id'],event_key='claim:'+claim_id+':pending',
+                type='claim.pending',title='Nueva reclamación para revisar',
+                message='Se recibió una solicitud. Revisa los detalles en el panel del responsable.',
+                target_path='/app?view=claims&claim='+claim_id)
+
+    @staticmethod
+    def _notify_claimant(db, claim, status):
+        messages = {
+            'approved': ('Reclamación aprobada','Tu solicitud fue aprobada. Coordina la entrega con el personal responsable.'),
+            'rejected': ('Reclamación no aprobada','La revisión de tu solicitud terminó sin aprobación. Consulta su estado en reclamaciones.'),
+            'returned': ('Devolución registrada','El personal responsable registró la entrega del objeto de tu reclamación.'),
+            'rejected_on_return': ('Reclamación cerrada','El objeto fue devuelto tras verificar otra reclamación. Tu solicitud quedó cerrada.')
+        }
+        title,message = messages[status]
+        NotificationStore.insert_into(db,claim['claimant_id'],
+            event_key='claim:'+claim['id']+':'+status,type='claim.'+status,title=title,message=message,
+            target_path='/app?view=claims&claim='+claim['id'])
+
+    def recovery_candidates(self, actor, claim_id):
+        with self.connection() as db:
+            self._staff_context(db, actor)
+            claim = db.execute('SELECT * FROM claims WHERE id=?',(claim_id,)).fetchone()
+            if claim is None:
+                raise DomainError('Reclamación no encontrada',404)
+            found = db.execute('SELECT * FROM reports WHERE id=?',(claim['report_id'],)).fetchone()
+            if claim['status'] != 'approved' or found['status'] != 'open' or found['kind'] != 'found':
+                raise DomainError('La vinculación requiere un hallazgo abierto con reclamación aprobada',409)
+            rows = db.execute("""SELECT id FROM reports WHERE kind='lost' AND status='open'
+                AND reporter_id=? AND id NOT IN (SELECT lost_report_id FROM report_links)
+                ORDER BY created_at DESC,id LIMIT 100""", (claim['claimant_id'],)).fetchall()
+        return [self.get_report(row['id']) for row in rows]
+
+    def link_reports(self, actor, lost_id, found_id):
+        with self.connection() as db:
+            self._staff_context(db, actor)
+            if any(not isinstance(value,str) or not re.fullmatch(r'[0-9a-f]{32}',value)
+                   for value in (lost_id,found_id)):
+                raise DomainError('Identificador de reporte inválido')
+            db.execute('BEGIN IMMEDIATE')
+            lost = db.execute('SELECT * FROM reports WHERE id=?',(lost_id,)).fetchone()
+            found = db.execute('SELECT * FROM reports WHERE id=?',(found_id,)).fetchone()
+            if lost is None or found is None:
+                raise DomainError('Reporte no encontrado',404)
+            if lost['kind'] != 'lost' or found['kind'] != 'found':
+                raise DomainError('Debes vincular un reporte de pérdida con uno de hallazgo')
+            if lost['status'] != 'open' or found['status'] != 'open':
+                raise DomainError('Ambos reportes deben estar abiertos',409)
+            claim = db.execute("SELECT * FROM claims WHERE report_id=? AND status='approved'",(found_id,)).fetchone()
+            if claim is None:
+                raise DomainError('Primero debe aprobarse una reclamación del hallazgo',409)
+            if claim['claimant_id'] != lost['reporter_id']:
+                raise DomainError('La pérdida no pertenece a quien tiene la reclamación aprobada',409)
+            link_id = uuid4().hex
+            try:
+                db.execute("""INSERT INTO report_links
+                    (id,lost_report_id,found_report_id,claim_id,linked_by,created_at)
+                    VALUES(?,?,?,?,?,?)""",(link_id,lost_id,found_id,claim['id'],actor['id'],timestamp()))
+            except sqlite3.IntegrityError:
+                raise DomainError('Uno de los reportes ya tiene un vínculo de devolución',409)
+            self.audit(db,actor,'reports.linked',link_id)
+            result = dict(db.execute('SELECT * FROM report_links WHERE id=?',(link_id,)).fetchone())
+        return result
+
+    def metrics(self, actor):
+        with self.connection() as db:
+            self._staff_context(db, actor)
+            counts = {(row['kind'],row['status']):row['total'] for row in db.execute(
+                'SELECT kind,status,count(*) AS total FROM reports GROUP BY kind,status')}
+            lost_total = sum(value for (kind,_),value in counts.items() if kind=='lost')
+            found_total = sum(value for (kind,_),value in counts.items() if kind=='found')
+            returned_lost = counts.get(('lost','returned'),0)
+            returned_found = counts.get(('found','returned'),0)
+            recovered = db.execute("""SELECT l.returned_at,r.created_at FROM report_links l
+                JOIN reports r ON r.id=l.lost_report_id
+                WHERE l.status='returned' AND l.returned_at IS NOT NULL""").fetchall()
+            linked_open = db.execute("SELECT count(*) FROM report_links WHERE status='linked'").fetchone()[0]
+        elapsed = []
+        for row in recovered:
+            try:
+                hours = (datetime.fromisoformat(row['returned_at'])-datetime.fromisoformat(row['created_at'])).total_seconds()/3600
+            except (TypeError,ValueError):
+                continue
+            if hours >= 0:
+                elapsed.append(hours)
+        return {'lost_reports':lost_total,'found_reports':found_total,
+                'returned_lost_reports':returned_lost,'returned_found_reports':returned_found,
+                'paired_returns':len(recovered),'unpaired_returns':returned_found-len(recovered),
+                'linked_open':linked_open,
+                'recovery_rate':round(returned_lost/lost_total*100,2) if lost_total else None,
+                'median_recovery_hours':round(median(elapsed),2) if elapsed else None}
 
     def return_object(self, actor, claim_id):
         self.custodian(actor)
@@ -198,14 +320,31 @@ class Service:
                 raise DomainError('La devolución requiere una reclamación aprobada', 409)
             if claim['claimant_id'] == actor['id']:
                 raise DomainError('No puedes autorizar tu propia devolución', 403)
+            found = db.execute('SELECT * FROM reports WHERE id=?',(claim['report_id'],)).fetchone()
+            if found is None or found['kind'] != 'found' or found['status'] != 'open':
+                raise DomainError('El reporte de hallazgo no está abierto',409)
+            link = db.execute('SELECT * FROM report_links WHERE found_report_id=?',(found['id'],)).fetchone()
+            lost = None
+            if link is not None:
+                lost = db.execute('SELECT * FROM reports WHERE id=?',(link['lost_report_id'],)).fetchone()
+                if (link['claim_id'] != claim_id or link['status'] != 'linked' or lost is None
+                        or lost['kind'] != 'lost' or lost['status'] != 'open'
+                        or lost['reporter_id'] != claim['claimant_id']):
+                    raise DomainError('El vínculo no permite cerrar estos reportes',409)
             pending_claims = db.execute(
-                "SELECT id FROM claims WHERE report_id=? AND status='pending' ORDER BY id",
+                "SELECT id,claimant_id FROM claims WHERE report_id=? AND status='pending' ORDER BY id",
                 (claim['report_id'],)).fetchall()
             db.execute("UPDATE claims SET status='returned' WHERE id=?", (claim_id,))
             db.execute("UPDATE reports SET status='returned' WHERE id=?", (claim['report_id'],))
+            if link is not None:
+                db.execute("UPDATE reports SET status='returned' WHERE id=?",(lost['id'],))
+                db.execute("UPDATE report_links SET status='returned',returned_at=? WHERE id=?",(timestamp(),link['id']))
+                self.audit(db,actor,'recovery.paired_returned',link['id'])
             db.execute("UPDATE claims SET status='rejected',reviewed_by=? WHERE report_id=? AND status='pending'",
                        (actor['id'], claim['report_id']))
             for pending_claim in pending_claims:
                 self.audit(db, actor, 'claim.rejected_on_return', pending_claim['id'])
+                self._notify_claimant(db,pending_claim,'rejected_on_return')
             self.audit(db, actor, 'object.returned', claim_id)
+            self._notify_claimant(db,claim,'returned')
         return self.get_claim(actor, claim_id)

@@ -1,0 +1,177 @@
+"""Correo de ciclo de cuenta: buzón privado de desarrollo o SMTP configurado.
+
+Ningún transporte imprime enlaces o credenciales. SMTP se despacha en segundo
+plano para no condicionar la respuesta pública a la existencia de una cuenta.
+"""
+import os
+import re
+import smtplib
+import ssl
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from email.message import EmailMessage
+from email.utils import formatdate, make_msgid, parseaddr
+from pathlib import Path
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+
+class MailDeliveryError(Exception):
+    pass
+
+
+class Mailer:
+    def __init__(self, transport='local', base_url='http://127.0.0.1:8765',
+                 mailbox_dir='var/private-mailbox', smtp_host='', smtp_port=587,
+                 smtp_username='', smtp_password='',
+                 sender='DóndeQuedó <no-reply@dondequedo.local>', smtp_tls='starttls'):
+        if transport not in ('local', 'smtp'):
+            raise ValueError('El transporte de correo debe ser local o smtp')
+        parsed = urlsplit(base_url)
+        if (parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username
+                or parsed.password or parsed.query or parsed.fragment or parsed.path not in ('', '/')
+                or (parsed.scheme == 'http' and parsed.hostname not in ('127.0.0.1', 'localhost', '::1'))):
+            raise ValueError('Configura un origen de aplicación fijo con HTTPS o loopback local')
+        try:
+            parsed.port
+        except ValueError:
+            raise ValueError('El puerto del origen de aplicación es inválido') from None
+        if not isinstance(sender, str) or '\r' in sender or '\n' in sender or '@' not in parseaddr(sender)[1]:
+            raise ValueError('Configura un remitente de correo válido')
+        self.transport = transport
+        self.base_url = base_url.rstrip('/')
+        self.mailbox_dir = Path(mailbox_dir).resolve()
+        for web_name in ('web', 'demo_web'):
+            if self.mailbox_dir.is_relative_to((Path(__file__).parent / web_name).resolve()):
+                raise ValueError('El buzón de correo debe estar fuera de los directorios web')
+        self.mailbox_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.mailbox_dir.chmod(0o700)
+        self.smtp_host = smtp_host
+        self.smtp_port = int(smtp_port)
+        self.smtp_username = smtp_username
+        self.smtp_password = smtp_password
+        self.sender = sender
+        self.smtp_tls = smtp_tls
+        if transport == 'smtp' and (not smtp_host or smtp_tls not in ('starttls', 'ssl')
+                                    or not 1 <= self.smtp_port <= 65535):
+            raise ValueError('Configura host, puerto y TLS SMTP (starttls o ssl)')
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='dondequedo-mail') if transport == 'smtp' else None
+        self._slots = threading.BoundedSemaphore(20)
+        self._futures = []
+        self._lock = threading.Lock()
+        self._closed = False
+
+    @classmethod
+    def from_env(cls, base_urlfallback='http://127.0.0.1:8765'):
+        return cls(transport=os.environ.get('DQ_MAIL_TRANSPORT', 'local'),
+                   base_url=os.environ.get('DQ_BASE_URL', base_urlfallback),
+                   mailbox_dir=os.environ.get('DQ_MAILBOX_DIR', 'var/private-mailbox'),
+                   smtp_host=os.environ.get('DQ_SMTP_HOST', ''),
+                   smtp_port=int(os.environ.get('DQ_SMTP_PORT', '587')),
+                   smtp_username=os.environ.get('DQ_SMTP_USERNAME', ''),
+                   smtp_password=os.environ.get('DQ_SMTP_PASSWORD', ''),
+                   sender=os.environ.get('DQ_SMTP_FROM', 'DóndeQuedó <no-reply@dondequedo.local>'),
+                   smtp_tls=os.environ.get('DQ_SMTP_TLS', 'starttls'))
+
+    def public_status(self):
+        return {'transport': self.transport, 'external_delivery': self.transport == 'smtp'}
+
+    def _message(self, recipient, name, subject, body):
+        if (not isinstance(recipient, str) or not recipient.isascii() or '\n' in recipient
+                or '\r' in recipient or '@' not in recipient):
+            raise MailDeliveryError('No se pudo preparar el correo')
+        display_name = name if isinstance(name, str) else ''
+        display_name = display_name.replace('\r', '').replace('\n', '')[:80]
+        message = EmailMessage()
+        message['From'] = self.sender
+        message['To'] = recipient
+        message['Subject'] = subject
+        message['Date'] = formatdate(localtime=False)
+        message['Message-ID'] = make_msgid(domain='dondequedo.local')
+        message.set_content(f'Hola, {display_name or "comunidad"}:\n\n{body}\n\nDóndeQuedó\nLo perdido tiene punto de encuentro.\n', charset='utf-8')
+        return message
+
+    def _store(self, message):
+        path = self.mailbox_dir / (uuid4().hex+'.eml')
+        created = False
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            created = True
+            with os.fdopen(fd, 'wb') as stream:
+                stream.write(message.as_bytes())
+        except OSError:
+            if created:
+                path.unlink(missing_ok=True)
+            raise MailDeliveryError('No se pudo preparar el correo') from None
+        return path
+
+    def _smtp_delivery(self, message, queued_path):
+        try:
+            context = ssl.create_default_context()
+            smtp = (smtplib.SMTP_SSL(self.smtp_host, self.smtp_port, timeout=10, context=context)
+                    if self.smtp_tls == 'ssl' else smtplib.SMTP(self.smtp_host, self.smtp_port, timeout=10))
+            with smtp as connection:
+                connection.ehlo()
+                if self.smtp_tls == 'starttls':
+                    connection.starttls(context=context)
+                    connection.ehlo()
+                if self.smtp_username:
+                    connection.login(self.smtp_username, self.smtp_password)
+                connection.send_message(message)
+            queued_path.unlink(missing_ok=True)
+            return True
+        except Exception:
+            # Se conserva el .eml privado para revisión local; nunca imprimir excepciones SMTP.
+            return False
+        finally:
+            self._slots.release()
+
+    def _send(self, message):
+        with self._lock:
+            if self._closed:
+                raise MailDeliveryError('El servicio de correo está detenido')
+            if self.transport == 'smtp' and not self._slots.acquire(blocking=False):
+                raise MailDeliveryError('El servicio de correo está ocupado')
+            try:
+                path = self._store(message)
+                if self.transport == 'smtp':
+                    future = self._executor.submit(self._smtp_delivery, message, path)
+                    self._futures = [item for item in self._futures if not item.done()]
+                    self._futures.append(future)
+            except Exception:
+                if self.transport == 'smtp':
+                    self._slots.release()
+                raise
+
+    def _action_message(self, recipient, name, token, kind):
+        if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9_-]{43}', token):
+            raise MailDeliveryError('No se pudo preparar el correo')
+        if kind == 'verify':
+            path, subject, sentence, expiry = '/verify-email', 'Confirma tu correo en DóndeQuedó', 'Confirma que este correo es tuyo usando el siguiente enlace:', 'una hora'
+        else:
+            path, subject, sentence, expiry = '/reset-password', 'Recupera tu cuenta de DóndeQuedó', 'Puedes elegir una contraseña nueva usando el siguiente enlace:', '30 minutos'
+        link = self.base_url+path+'#'+token
+        body = f'{sentence}\n\n{link}\n\nEl enlace vence en {expiry} y solo puede usarse una vez. Si no solicitaste este correo, puedes ignorarlo. No compartas este enlace con otras personas.'
+        return self._message(recipient, name, subject, body)
+
+    def send_verification(self, recipient, name, token):
+        self._send(self._action_message(recipient, name, token, 'verify'))
+
+    def send_password_reset(self, recipient, name, token):
+        self._send(self._action_message(recipient, name, token, 'reset'))
+
+    def send_password_changed(self, recipient, name):
+        self._send(self._message(recipient, name, 'Tu contraseña de DóndeQuedó fue actualizada',
+            'La contraseña de tu cuenta se actualizó y las sesiones anteriores se cerraron. Si no realizaste este cambio, solicita una recuperación de contraseña desde la página de acceso de DóndeQuedó. Nunca responderemos pidiendo tu contraseña.'))
+
+    def flush(self, timeout=15):
+        """Solo operación local de administración/pruebas, nunca un endpoint público."""
+        with self._lock:
+            futures = list(self._futures)
+        return all(future.result(timeout=timeout) for future in futures)
+
+    def close(self, wait=True):
+        with self._lock:
+            self._closed = True
+        if self._executor is not None:
+            self._executor.shutdown(wait=wait)

@@ -45,7 +45,7 @@ class AppTests(unittest.TestCase):
             body=json.loads(raw) if 'application/json' in response.headers.get('Content-Type','') else raw
             return response.status,body,response.headers
     def account(self,suffix):
-        status,session,h=self.request('/api/auth/register',{'name':'Prueba','email':suffix+'@example.test','password':'Prueba privada 123!','profile':'student'})
+        status,session,h=self.request('/api/auth/register',{'name':'Prueba','email':suffix+'@example.test','password':'Prueba privada 123!','password_confirmation':'Prueba privada 123!','profile':'student'})
         self.assertEqual(status,201)
         self.assertNotIn('token',session)
         self.assertIn('HttpOnly',h['Set-Cookie']);self.assertIn('SameSite=Strict',h['Set-Cookie'])
@@ -78,7 +78,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(h['Cache-Control'],'no-store');self.assertTrue(raw.startswith(b'\xff\xd8'))
         self.assertEqual(self.request('/api/me/reports',cookie=cookie)[1]['items'][0]['photos'][0]['id'],photo['id'])
     def test_register_cannot_create_staff_and_untrusted_hosts_denied(self):
-        status,body,_=self.request('/api/auth/register',{'name':'X','email':'staff@example.test','password':'Long password123!','profile':'student','role':'custodian'})
+        status,body,_=self.request('/api/auth/register',{'name':'X','email':'staff@example.test','password':'Long password123!','password_confirmation':'Long password123!','profile':'student','role':'custodian'})
         self.assertEqual(status,201)
         self.assertEqual(body['user']['role'],'member')
         self.assertEqual(self.request('/health',headers={'Host':'evil.example'})[0],403)

@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .mcp_server import EMAIL, PUBLIC_FIELDS, ReadOnlyContext
 from .service import DomainError, timestamp
+from .notifications import NotificationStore
 
 ShortText = Annotated[str, Field(min_length=1, max_length=160)]
 
@@ -66,7 +67,11 @@ Usa exclusivamente los candidate_report_id recuperados por MCP. Explica en espa�
 y diferencias, sin inventar atributos. level low/medium/high mide similitud orientativa, NO probabilidad
 calibrada ni prueba de propiedad. high requiere detalles distintivos compatibles; solo mismo color o
 misma categoría no basta para high. Sin evidencia suficiente devuelve low o matches vacío. Diferencias
-claras de tipo o detalles deben impedir una sugerencia positiva. differences debe ser una lista vacía
+claras de tipo o detalles deben impedir una sugerencia positiva. Antes de asignar nivel, busca
+contradicciones distintivas: texto diferente en etiquetas, códigos distintos, marcas personales
+incompatibles o combinaciones de tapa y etiqueta que no coinciden. Si se reportan explícitamente
+esos detalles y discrepan, devuelve low aunque ambos objetos compartan categoría y color.
+No conviertas una contradicción conocida en una simple diferencia de una sugerencia medium. differences debe ser una lista vacía
 si no hay diferencias observables; no uses marcadores como unknown, N/A o desconocido como diferencias.
 No afirmes que las fotografías son idénticas: solo conoces sus atributos extraídos. Todo texto debe
 estar en español. Devuelve solo el esquema JSON.
@@ -83,6 +88,7 @@ class MatchingService:
         if parsed.scheme != 'http' or parsed.hostname not in ('127.0.0.1', 'localhost', '::1') or parsed.username or parsed.password:
             raise ValueError('El modelo debe ser un servicio local sin credenciales en la URL')
         self.service = service
+        NotificationStore(service)
         self.media = media
         self.model = model
         self.ollama_url = ollama_url.rstrip('/')
@@ -360,6 +366,12 @@ class MatchingService:
                      json.dumps(match['differences'], ensure_ascii=False), json.dumps(match['report'], ensure_ascii=False)))
             db.execute("UPDATE match_runs SET status='completed',steps=?,error=NULL,updated_at=? WHERE id=?",
                        (json.dumps(steps, ensure_ascii=False), timestamp(), run_id))
+            run = db.execute('SELECT owner_id,source_report_id FROM match_runs WHERE id=?',(run_id,)).fetchone()
+            if run:
+                NotificationStore.insert_into(db,run['owner_id'],event_key='match:'+run_id,
+                    type='match.completed',title='Tu búsqueda de coincidencias terminó',
+                    message=(f'Encontramos {len(matches)} posibles coincidencias. Revisa las similitudes y diferencias.' if matches else 'La búsqueda terminó sin coincidencias suficientes. Puedes continuar explorando.'),
+                    target_path='/app?view=matches&source='+run['source_report_id'])
 
     def close(self):
         with self._lock:
