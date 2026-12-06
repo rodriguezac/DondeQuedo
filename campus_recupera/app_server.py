@@ -1,0 +1,194 @@
+"""Aplicación local con cuentas persistentes, medios privados y MCP/IA."""
+import argparse
+import hmac
+import json
+import re
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from .auth import AuthStore
+from .media import MediaStore
+from .matching import MatchingService
+from .service import DomainError, Service
+
+WEB = Path(__file__).parent / 'web'
+COOKIE = 'dq_session'
+STATIC = {'/': ('home.html','text/html'), '/app': ('index.html','text/html'),
+          '/login': ('auth.html','text/html')}
+for name in ('home.css','home.js','styles.css','app.js','auth.css','auth.js'):
+    STATIC['/'+name] = (name, 'text/css' if name.endswith('.css') else 'text/javascript')
+STATIC['/assets/hero-objects.png'] = ('assets/hero-objects.png','image/png')
+
+
+def make_app_handler(service, auth, media, matching):
+    class Handler(BaseHTTPRequestHandler):
+        def send(self, status, body, mime='application/json; charset=utf-8', cookie=None):
+            raw = json.dumps(body, ensure_ascii=False).encode() if isinstance(body, (dict,list)) else body
+            self.send_response(status)
+            for k,v in [('Content-Type',mime),('Content-Length',str(len(raw))),
+                        ('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),
+                        ('Referrer-Policy','same-origin'),('X-Frame-Options','DENY'),
+                        ('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")]:
+                self.send_header(k,v)
+            if cookie:
+                self.send_header('Set-Cookie',cookie)
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def token(self):
+            try:
+                cookies = SimpleCookie(self.headers.get('Cookie',''))
+                return cookies[COOKIE].value if COOKIE in cookies else ''
+            except Exception:
+                return ''
+
+        def body(self, limit=32768, binary=False):
+            if self.headers.get('Transfer-Encoding'):
+                raise DomainError('Transfer-Encoding no soportado')
+            try:
+                size = int(self.headers.get('Content-Length','0'))
+            except ValueError:
+                raise DomainError('Content-Length inválido')
+            if not 0 < size <= limit:
+                raise DomainError('Tamaño del cuerpo no permitido',413)
+            raw = self.rfile.read(size)
+            if binary:
+                return raw
+            if self.headers.get_content_type() != 'application/json':
+                raise DomainError('Usa application/json',415)
+            try:
+                result = json.loads(raw)
+            except (ValueError,UnicodeError):
+                raise DomainError('JSON inválido')
+            if not isinstance(result,dict):
+                raise DomainError('Se requiere un objeto JSON')
+            return result
+
+        def report(self, actor, report):
+            with service.connection() as db:
+                row = db.execute('SELECT reporter_id FROM reports WHERE id=?',(report['id'],)).fetchone()
+            return dict(report,photos=media.list_for_report(actor,report['id']),
+                        can_manage=actor['role']=='custodian' or row['reporter_id']==actor['id'])
+
+        def dispatch(self):
+            try:
+                host = self.headers.get('Host','')
+                allowed = {f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
+                if host not in allowed:
+                    raise DomainError('Host no permitido',403)
+                if self.command == 'POST':
+                    if self.headers.get('Origin') != 'http://'+host or self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                        raise DomainError('Origen no permitido',403)
+                url = urlsplit(self.path)
+                path = url.path
+                if self.command == 'GET' and path == '/health':
+                    return self.send(200,{'status':'ok','authentication':'sessions','ai_configured':True})
+                if self.command == 'GET' and path in STATIC:
+                    filename,mime = STATIC[path]
+                    return self.send(200,(WEB/filename).read_bytes(),mime+'; charset=utf-8' if mime.startswith('text/') else mime)
+                if self.command == 'POST' and path in ('/api/auth/register','/api/auth/login'):
+                    data = self.body()
+                    if path.endswith('register'):
+                        auth.register(data)
+                    session = auth.login(data.get('email'),data.get('password'),self.client_address[0])
+                    cookie = f'{COOKIE}={session["token"]}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200'
+                    return self.send(201 if path.endswith('register') else 200,
+                                     {k:session[k] for k in ('user','csrf_token')},cookie=cookie)
+                session = auth.resolve(self.token())
+                actor = session['user']
+                csrf = self.headers.get('X-CSRF-Token','')
+                if self.command == 'POST' and (not csrf.isascii() or len(csrf) > 128 or not hmac.compare_digest(csrf,session['csrf_token'])):
+                    raise DomainError('Sesión inválida; recarga la página',403)
+                if self.command == 'GET' and path == '/api/auth/me':
+                    return self.send(200,session)
+                if self.command == 'POST' and path == '/api/auth/logout':
+                    auth.logout(self.token())
+                    return self.send(200,{'ok':True},cookie=f'{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
+                if self.command == 'POST' and path == '/api/auth/profile':
+                    if actor['role']=='custodian':
+                        raise DomainError('El perfil de personal se administra fuera de la web',403)
+                    return self.send(200,{'user':auth.update_profile(actor['id'],self.body().get('profile'))})
+                if path == '/api/reports':
+                    if self.command == 'GET':
+                        qs = parse_qs(url.query)
+                        reports = service.list_reports(qs.get('kind',[None])[0],qs.get('category',[None])[0])
+                        return self.send(200,{'items':[self.report(actor,r) for r in reports]})
+                    if self.command == 'POST':
+                        return self.send(201,self.report(actor,service.create_report(actor,self.body())))
+                if self.command == 'GET' and path == '/api/me/reports':
+                    with service.connection() as db:
+                        ids = db.execute('SELECT id FROM reports WHERE reporter_id=? ORDER BY created_at DESC LIMIT 100',(actor['id'],)).fetchall()
+                    return self.send(200,{'items':[self.report(actor,service.get_report(r['id'])) for r in ids]})
+                if self.command == 'GET' and path == '/api/ai/status':
+                    return self.send(200,matching.status())
+                m = re.fullmatch(r'/api/photos/([a-f0-9]{32})',path)
+                if m and self.command == 'GET':
+                    raw,mime = media.read(actor,m[1])
+                    return self.send(200,raw,mime)
+                m = re.fullmatch(r'/api/match-runs/([a-f0-9]{32})',path)
+                if m and self.command == 'GET':
+                    return self.send(200,matching.get_run(actor,m[1]))
+                m = re.fullmatch(r'/api/reports/([a-f0-9]{32})(?:/(claims|photos|match-runs|matches))?',path)
+                if m:
+                    report_id,action = m.groups()
+                    if self.command == 'GET' and action is None:
+                        return self.send(200,self.report(actor,service.get_report(report_id)))
+                    if self.command == 'GET' and action == 'photos':
+                        return self.send(200,{'items':media.list_for_report(actor,report_id)})
+                    if self.command == 'POST' and action == 'photos':
+                        return self.send(201,media.upload(actor,report_id,self.body(6*1024*1024,True),self.headers.get_content_type()))
+                    if self.command == 'POST' and action == 'claims':
+                        return self.send(201,service.create_claim(actor,report_id,self.body()))
+                    if self.command == 'POST' and action == 'match-runs':
+                        return self.send(202,matching.start(actor,report_id))
+                    if self.command == 'GET' and action == 'matches':
+                        return self.send(200,matching.for_report(actor,report_id))
+                if self.command == 'GET' and path == '/api/claims':
+                    return self.send(200,{'items':service.list_claims(actor)})
+                m = re.fullmatch(r'/api/claims/([a-f0-9]{32})(?:/(review|return))?',path)
+                if m:
+                    claim_id,action = m.groups()
+                    if self.command == 'GET' and not action:
+                        return self.send(200,service.get_claim(actor,claim_id))
+                    if self.command == 'POST' and action == 'review':
+                        return self.send(200,service.review_claim(actor,claim_id,self.body().get('decision')))
+                    if self.command == 'POST' and action == 'return':
+                        return self.send(200,service.return_object(actor,claim_id))
+                raise DomainError('Ruta o método no disponible',404)
+            except DomainError as error:
+                self.send(error.status,{'error':str(error)})
+            except Exception:
+                self.send(500,{'error':'Error interno del servidor'})
+
+        do_GET = dispatch
+        do_POST = dispatch
+        def log_message(self,*args):
+            pass
+    return Handler
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--database',default='var/app.sqlite3')
+    parser.add_argument('--photos',default='var/private-photos')
+    parser.add_argument('--port',type=int,default=8765)
+    args = parser.parse_args()
+    Path(args.database).parent.mkdir(parents=True,exist_ok=True)
+    service = Service(args.database)
+    Path(args.database).chmod(0o600)
+    auth = AuthStore(service)
+    media = MediaStore(service,args.photos)
+    matching = MatchingService(service,media)
+    server = ThreadingHTTPServer(('127.0.0.1',args.port),make_app_handler(service,auth,media,matching))
+    print(f'DóndeQuedó: http://127.0.0.1:{server.server_port}',flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        matching.close()
+
+if __name__=='__main__':
+    main()
