@@ -1,17 +1,42 @@
-# Modelo de datos inicial
+# Modelo de datos local — v0.3
 
-SQLite: esquema ejecutable en `campus_recupera/service.py`. Las conexiones activan claves foráneas.
+Estado documentado al **6 de diciembre de 2026**. SQLite en `var/app.sqlite3`; creación de tablas repartida entre `service.py`, `auth.py`, `media.py` y `matching.py`. Las conexiones del servicio activan claves foráneas. La demo anterior usa una base separada `var/demo-web.sqlite3`.
 
-- **reports**: id PK, reporter_id, kind, title, description, category, location, event_date, status, created_at.
-- **claims**: id PK, report_id FK a reports, claimant_id, evidence privada, status, reviewed_by, created_at.
-- **audit**: id PK autoincremental, actor_id, action, entity_id, created_at.
+## Dominio
 
-Relaciones: un reporte tiene cero o muchas reclamaciones. Cada reclamación corresponde a un reporte. El actor de una operación genera eventos de auditoría. Los actores provienen de credenciales de desarrollo en el servidor; aún no existe tabla de usuarios.
+- **reports**: `id` PK, `reporter_id`, `kind`, `title`, `description`, `category`, `location`, `event_date`, `status`, `created_at`. Tipo `lost/found`; estado `open/returned`. `reporter_id` es vínculo lógico al usuario; el esquema histórico de reportes no declara FK a `users`.
+- **claims**: `id` PK, `report_id` FK a reports, `claimant_id`, `evidence` privada, `status`, `reviewed_by`, `created_at`. Estados `pending/approved/rejected/returned`. Las identidades se vinculan lógicamente con usuarios.
+- **audit**: `id` PK autoincremental, `actor_id`, `action`, `entity_id`, `created_at`. No contiene evidencia ni imágenes.
 
-Restricciones: CHECK para tipos y estados, índice único parcial por reporte para reclamaciones aprobadas/devueltas e índice único parcial por reporte y persona para reclamaciones activas. Las transiciones críticas usan `BEGIN IMMEDIATE` y se confirman o revierten completas.
+Un reporte admite varias reclamaciones. Índices únicos parciales impiden más de una aprobada/devuelta por reporte y más de una activa por reporte/persona. Las transiciones críticas usan `BEGIN IMMEDIATE`, confirmación completa y rollback en errores.
 
-Evolución prevista: usuarios institucionales, fotografías con referencias privadas, coincidencias y su evidencia no sensible, relación reporte perdido-encontrado, ejecuciones de agentes, versiones de prompts y notificaciones.
+La devolución crea `object.returned` y un `claim.rejected_on_return` por cada pendiente rechazada del mismo reporte, con ID de reclamación y actor responsable. Estados y auditoría se confirman juntos. El formato de fecha exige ASCII `YYYY-MM-DD` y calendario/no futuro; fechas de creación/auditoría son ISO UTC.
 
-## Auditoría individual de cierre — 2026-12-05
+## Cuentas y sesiones
 
-La devolución registra object.returned y un claim.rejected_on_return por cada reclamación pendiente rechazada del mismo reporte. El entity_id del segundo es el ID de la reclamación, con actor responsable y fecha, sin evidencia privada. Se confirma en la misma transacción de estados; un fallo revierte toda la operación. No requirió migración del esquema.
+- **users**: `id` PK, `name`, `email` UNIQUE, `password_hash`, `role`, `profile`, `email_verified`, `created_at`. Rol `member/custodian`; perfil `student/finder`. Registro web crea miembro, sin aceptar privilegios del cliente. Hash Argon2id; correo normalizado. La bandera `email_verified` se crea en 0: no existe aún flujo de verificación.
+- **sessions**: `token_hash` PK, `user_id` FK users con borrado en cascada, `csrf_token`, `created_at`, `expires_at`. Fechas numéricas epoch; sesión de 12 horas. El token de cookie no se almacena en claro.
+- **login_limits**: `key_hash` PK, `attempts`, `window_start`. Presupuestos por correo/cliente en ventana de 15 minutos; no guarda el correo o dirección de cliente en claro dentro de esa clave.
+
+El cambio de perfil no cambia el rol. Las cuentas de responsable se provisionan por CLI local. La aplicación principal resuelve el actor desde sesión, no desde un selector o encabezado arbitrario.
+
+## Fotografías
+
+- **photos**: `id` PK, `report_id` FK reports, `storage_name` UNIQUE, `width`, `height`, `mime_type`, `created_at`.
+
+Máximo tres por reporte. Se reciben JPEG/PNG/WebP estáticos, hasta 6 MiB y 16 megapíxeles; se recodifican a JPEG limpio. Archivos en `var/private-photos`, fuera del directorio web, con nombres opacos. La API devuelve ID, URL autenticada, dimensiones y MIME; nunca `storage_name` o ruta física.
+
+Las fotos del objeto están disponibles para comunidad autenticada. La evidencia de propiedad pertenece a la reclamación y mantiene permisos más restrictivos; no se reutiliza como contexto de coincidencias. Si falla el alta de una foto, se revierte la fila y se elimina el archivo recién creado.
+
+## Búsquedas y coincidencias
+
+- **match_runs**: `id` PK, `owner_id`, `source_report_id` FK reports, `status`, `steps` JSON, `error`, `model`, `created_at`, `updated_at`. Estados `queued/running/completed/failed`. `owner_id` conserva al dueño de la fuente incluso si un responsable inicia la búsqueda.
+- **matches**: `id` PK, `run_id` FK match_runs, `candidate_report_id` FK reports, `level`, `reason`, `differences` JSON, `report` JSON. Unicidad `(run_id,candidate_report_id)`. Solo niveles `medium/high`; `low` no se persiste como sugerencia.
+
+`steps` registra rol, estado y detalle acotado; `report` conserva una instantánea del contexto público permitido y metadatos de fotos, no bytes ni evidencia privada. El resultado explica similitudes/diferencias sin acreditar propiedad. No modifica reportes ni reclamaciones.
+
+Un worker procesa hasta tres ejecuciones totales activas/en cola. En el arranque de esta aplicación de instancia única, ejecuciones pendientes de una instancia interrumpida pasan a fallo y se permite reintentar. `matches` y finalización del run se guardan en una transacción. En la lectura MCP se usa otra conexión estrictamente de solo lectura.
+
+## Evolución pendiente
+
+Usuarios institucionales/SSO y verificación de correo, recuperación de contraseña, notificaciones, relación explícita pérdida-hallazgo, métricas de recuperación sobre esos vínculos, migraciones versionadas y evaluación semántica del modelo. El coordinador registró una primera inferencia multimodal real y su coincidencia esperada en `docs/evidence/multimodal-live.json`. Ese smoke es evidencia separada de las pruebas simuladas; no constituye evaluación semántica general. La segunda ejecución posterior al ajuste de prompt también completó la coincidencia esperada desde la web; evidencia separada en `docs/evidence/multimodal-ui-live.json`.

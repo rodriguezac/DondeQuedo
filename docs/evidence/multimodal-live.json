@@ -1,0 +1,69 @@
+{
+  "kind": "live-local-multimodal-smoke",
+  "synthetic_data": true,
+  "model_status": {
+    "available": true,
+    "model": "gemma3:4b",
+    "vision": true
+  },
+  "source_report_id": "d3eb66debb5f4e9da08b62b909f1d0f5",
+  "expected_candidate_id": "182ab35b1dc84a56a71ccb72222fd875",
+  "result": {
+    "id": "7c4f61c826ba476baa6192b17a65f849",
+    "source_report_id": "d3eb66debb5f4e9da08b62b909f1d0f5",
+    "status": "completed",
+    "steps": [
+      {
+        "role": "MCP",
+        "status": "completed",
+        "detail": "1 candidatos recuperados mediante dos herramientas de consulta."
+      },
+      {
+        "role": "Analista de atributos",
+        "status": "completed",
+        "detail": "Atributos extraídos de d3eb66de con visión y texto."
+      },
+      {
+        "role": "Analista de atributos",
+        "status": "completed",
+        "detail": "Atributos extraídos de 182ab35b con visión y texto."
+      },
+      {
+        "role": "Comparador",
+        "status": "completed",
+        "detail": "1 sugerencias con evidencia suficiente; niveles bajos descartados. Revisión humana requerida."
+      }
+    ],
+    "error": null,
+    "model": "gemma3:4b",
+    "matches": [
+      {
+        "id": "94becaba4394492c8228510b60d3e524",
+        "candidate_report_id": "182ab35b1dc84a56a71ccb72222fd875",
+        "level": "high",
+        "reason": "Ambos informes describen una botella reutilizable azul con tapa negra y franja amarilla. La descripción, categoría, fecha del evento y la imagen adjunta son idénticas.",
+        "differences": [
+          "unknown"
+        ],
+        "report": {
+          "id": "182ab35b1dc84a56a71ccb72222fd875",
+          "kind": "found",
+          "title": "Botella azul con franja amarilla",
+          "description": "Botella reutilizable azul, tapa negra y una franja amarilla. Imagen sintética para prueba técnica.",
+          "category": "Botellas",
+          "location": "Biblioteca",
+          "event_date": "2026-12-04",
+          "status": "open",
+          "created_at": "2026-12-06T06:38:03.920628+00:00",
+          "photos": [
+            {
+              "id": "f2691f44d2914ab9baa664c247cf31fd",
+              "report_id": "182ab35b1dc84a56a71ccb72222fd875",
+              "url": "/api/photos/f2691f44d2914ab9baa664c247cf31fd"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

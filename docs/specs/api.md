@@ -1,29 +1,78 @@
-# API v0.1 — local
+# API local v0.3 — cuentas, fotografías, MCP y coincidencias
 
-Base: `http://127.0.0.1:8765`. JSON UTF-8, máximo 32 KiB por petición JSON. Rutas protegidas con `Authorization: Bearer <token-de-desarrollo>`. Los tokens se configuran en entorno; no se aceptan identidades ni roles elegidos por el cliente.
+Estado de implementación documentado al **6 de diciembre de 2026**. Aplicación principal: `python -m campus_recupera.app_server`, base `http://127.0.0.1:8765`. Solo loopback; no constituye despliegue de producción ni autenticación institucional.
 
-## Rutas implementadas
+## Sesión y controles HTTP
 
-- `GET /health`: público, devuelve `status`, `iteration`, `ai_enabled: false`.
-- `POST /api/reports`: miembro o responsable. Campos `kind` (`lost`/`found`), `title`, `description`, `category`, `location`, `event_date` (formato ASCII exacto `YYYY-MM-DD`, fecha de calendario válida y no futura según America/Panama; se conserva la limpieza previa de espacios exteriores). Responde 201.
-- `GET /api/reports?kind=found&category=Botellas`: lista de hasta 100 reportes, más recientes primero. Responde `{ "items": [...] }`. Filtros opcionales.
-- `GET /api/reports/{id}`: reporte visible para miembros, sin identidad interna del reportante.
-- `POST /api/reports/{id}/claims`: campo `evidence` privado. Crea reclamación pendiente; responde 201.
-- `GET /api/claims`: lista hasta 100 reclamaciones propias; el responsable ve todas. Incluye título y ubicación del reporte.
+La aplicación principal autentica con cookie `dq_session` HttpOnly, SameSite=Strict, vida máxima de 12 horas y token almacenado en base solo como hash. Los POST exigen un `Origin` exacto del host local autorizado. Tras login/registro, los POST autenticados exigen además `X-CSRF-Token`, entregado por el servidor al iniciar/consultar sesión. No se acepta el rol por un encabezado de demo.
+
+JSON UTF-8, máximo 32 KiB salvo carga binaria de fotografías. Cada cuenta pública expone `id`, `name`, `email`, `role`, `profile`, `email_verified`; nunca el hash de contraseña o sesión. `email_verified` empieza en false: no se ha implementado verificación por correo.
+
+### Acceso público
+
+- `GET /`, `/app`, `/login` y recursos estáticos: documentos y recursos de la interfaz; consultar datos requiere sesión.
+- `GET /health`: salud HTTP. Su indicador `ai_enabled` describe la integración habilitada en código; **no prueba que el modelo esté instalado, disponible o que se haya realizado una inferencia**.
+- `POST /api/auth/register`: JSON `name`, `email`, `password`, `profile` opcional (`student` o `finder`). Crea siempre miembro y sesión; 201. Un rol/ID/verificación enviado por el cliente no eleva permisos.
+- `POST /api/auth/login`: JSON `email`, `password`; 200 con `user` y `csrf_token`, cookie de sesión. Intentos limitados por correo y cliente, ventana de 15 minutos; error genérico ante credenciales incorrectas.
+
+### Sesión autenticada
+
+- `GET /api/auth/me`: devuelve `user` y `csrf_token` de la sesión vigente.
+- `POST /api/auth/logout`: revoca la sesión y elimina cookie.
+- `POST /api/auth/profile`: `profile` (`student`/`finder`) para miembros. Cambia experiencia de usuario, **no** el rol. El personal responsable se administra por CLI.
+
+Las contraseñas deben tener entre 12 y 128 caracteres y se guardan con Argon2id. Crear personal responsable no es una ruta web: `python -m campus_recupera.manage create-custodian --name ... --email ...`, con contraseña pedida de forma oculta y base predeterminada `var/app.sqlite3`.
+
+## Reportes y reclamaciones
+
+Todas las rutas siguientes requieren sesión. Los POST requieren Origin y CSRF.
+
+- `POST /api/reports`: `kind` (`lost`/`found`), `title`, `description`, `category`, `location`, `event_date`. Fecha ASCII exacta `YYYY-MM-DD`, calendario válido y no futura según America/Panama; se limpian espacios exteriores. 201.
+- `GET /api/reports?kind=found&category=Botellas`: lista de hasta 100 reportes, más recientes primero. Filtros opcionales; `{ "items": [...] }`.
+- `GET /api/reports/{id}`: detalle; permite enlazar un reporte fuera de la primera lista de cien.
+- `GET /api/me/reports`: hasta cien reportes del usuario autenticado.
+- `POST /api/reports/{id}/claims`: `evidence` privada. Crea reclamación pendiente; 201.
+- `GET /api/claims`: hasta cien reclamaciones propias; el responsable ve todas. Incluye título y ubicación del reporte.
 - `GET /api/claims/{id}`: reclamante o responsable.
-- `POST /api/claims/{id}/review`: solo responsable. Campo `decision`: `approved` o `rejected`.
-- `POST /api/claims/{id}/return`: solo responsable, sin cuerpo; registra devolución de una reclamación aprobada.
+- `POST /api/claims/{id}/review`: solo responsable; `decision` (`approved`/`rejected`). Prohíbe revisar reclamación propia.
+- `POST /api/claims/{id}/return`: solo responsable; requiere aprobación previa y registra entrega. Cierra el hallazgo y rechaza reclamaciones pendientes del mismo objeto, con auditoría individual en una transacción.
 
-Un reporte devuelve `id`, `kind`, `title`, `description`, `category`, `location`, `event_date`, `status`, `created_at`. Una reclamación autorizada devuelve `id`, `report_id`, `claimant_id`, `evidence`, `status`, `reviewed_by`, `created_at`. Fechas de auditoría y creación en UTC.
+Reporte: `id`, `kind`, `title`, `description`, `category`, `location`, `event_date`, `status`, `created_at`, `photos` y `can_manage`. La identidad interna del reportante no se devuelve en el catálogo. Reclamación autorizada: `id`, `report_id`, `claimant_id`, `evidence`, `status`, `reviewed_by`, `created_at`. La evidencia no se entrega al modelo ni se publica en los reportes.
 
-## Errores
+## Fotografías de reportes
 
-400 validación; 401 credencial ausente/inválida; 403 permiso insuficiente; 404 recurso o ruta desconocida; 409 conflicto de estado; 413 cuerpo vacío o superior al límite de este prototipo; 415 tipo de contenido distinto de JSON. Forma: `{ "error": "mensaje" }`.
+- `POST /api/reports/{id}/photos`: cuerpo binario, no JSON/multipart; `Content-Type` JPEG, PNG o WebP coincidente con contenido. Hasta 6 MiB, 16 megapíxeles y tres fotografías estáticas por reporte. Solo propietario o responsable y solo reporte abierto; 201.
+- `GET /api/reports/{id}/photos`: `{ "items": [...] }` con metadatos.
+- `GET /api/photos/{photo_id}`: bytes JPEG, solo sesión autenticada. No existe directorio estático público para estas imágenes.
 
-## Pendientes
+Metadatos: `id`, `report_id`, `url`, `width`, `height`, `mime_type`. Los archivos se validan, orientan y recodifican a JPEG nuevo sin metadatos heredados; la ruta física y nombre de almacenamiento no se exponen. Las fotografías de objetos son compartidas con la comunidad autenticada; la evidencia privada de propiedad sigue siendo un campo separado de reclamación, no una foto pública.
 
-Paginación completa, OpenAPI, fotografías, coincidencias de IA, notificaciones, autenticación real y protección para despliegue. Esta API no ofrece operaciones MCP todavía.
+## Coincidencias generativas
 
-## Adaptador de demo web
+- `GET /api/ai/status`: `{ "available": bool, "model": "gemma3:4b", "vision": bool }`. Metadatos de Ollama, caché de 15 segundos, sin inferencia. `available` requiere modelo instalado con visión.
+- `POST /api/reports/{id}/match-runs`: fuente propia o permiso real de responsable; reporte abierto. Inicia búsqueda asíncrona; 202 con `{ "id", "status", "source_report_id" }`. Si ya hay ejecución activa para la misma fuente devuelve esa ejecución. Sin modelo disponible, 503; límite de ejecuciones, 429.
+- `GET /api/match-runs/{run_id}`: propietario de la fuente o responsable. Devuelve `id`, `source_report_id`, `status`, `steps`, `matches`, `error`, `model`.
+- `GET /api/reports/{id}/matches`: última ejecución autorizada, o `{ "status": "not_started", "matches": [] }`.
 
-`demo_server.py` sirve HTML, CSS y JS y reutiliza esta API. El encabezado `X-Demo-Role` selecciona exclusivamente uno de tres actores ficticios. Este adaptador de demostración no es autenticación y no se utiliza en `server.py`. Comprueba Host y origen de escrituras, y solo escucha en loopback. No habilita CORS.
+Estados de búsqueda: `queued`, `running`, `completed`, `failed`. Paso: `role`, `status`, `detail`. Sugerencia: `id`, `candidate_report_id`, `level` (`medium`/`high`), `reason` en español, `differences`, `report` con contexto público. El nivel es similitud orientativa, **no probabilidad de propiedad**. Salidas `low`, inventadas, duplicadas o fuera de esquema no se publican como coincidencias válidas.
+
+La implementación usa MCP real y roles generativos con esquema JSON. Las pruebas unitarias del modelo son simuladas. Por separado, el primer smoke multimodal real del coordinador terminó en `completed` y recuperó el candidato esperado con fotos sintéticas; evidencia: `docs/evidence/multimodal-live.json`. La segunda ejecución posterior al ajuste del prompt también se completó desde la interfaz con el candidato esperado y explicación basada en atributos (`docs/evidence/multimodal-ui-live.json`). Ambos smoke tests usan el mismo caso positivo sintético; no demuestran exactitud general.
+
+## MCP interno — stdio, no endpoint web
+
+El backend inicia `python -m campus_recupera.mcp_server --db ABS --actor-id ID --source UUID`. Actor y fuente son contexto fijo del proceso y se verifican en base; no son elecciones del modelo. SQLite abre `mode=ro` y `query_only`.
+
+- `search_candidate_reports(limit=4)`: rango 1…8; fuente y candidatos abiertos de tipo opuesto, priorizados por categoría/fechas.
+- `get_report_for_matching(report_id)`: solo fuente o candidatos previamente recuperados en la sesión.
+
+Son únicamente dos herramientas de lectura; no hay operaciones MCP de aprobar/devolver. Excluyen usuarios, correos de cuenta, hashes, evidencia de reclamación y rutas de disco. El pipeline fija cuatro candidatos y recibe metadatos de fotos, no archivos arbitrarios.
+
+## Errores y límites pendientes
+
+Forma `{ "error": "mensaje" }`: 400 validación; 401 sesión ausente/caducada; 403 permisos/Origin/CSRF; 404 recurso; 409 estado o duplicado; 413 tamaño; 415 formato de contenido; 429 límite de acceso/cola; 503 modelo/servicio no disponible. Un fallo del análisis conserva reportes y permite reintentar.
+
+Pendientes: paginación completa, OpenAPI, verificación de correo/SSO, recuperación de contraseña, correo de notificaciones, vínculo de cierre entre pérdida y hallazgo, evaluación semántica ampliada y despliegue con HTTPS/servidor de producción.
+
+## Compatibilidad con demostraciones anteriores
+
+`demo_server.py` conserva actores ficticios y `X-Demo-Role` en **8767**, base `var/demo-web.sqlite3`, frontend separado en `demo_web/`; no es la aplicación autenticada ni prueba de IA. `server.py` conserva la API antigua de tokens de desarrollo. No confundir sus credenciales o contratos con sesiones de `app_server.py`.

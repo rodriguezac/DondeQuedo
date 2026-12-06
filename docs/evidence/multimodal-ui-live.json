@@ -1,0 +1,65 @@
+{
+  "kind": "live-browser-multimodal-smoke",
+  "synthetic_data": true,
+  "observed_at": "2026-12-06T06:44:36.448209+00:00",
+  "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+  "extractor_prompt_sha256": "e5f664af42f5e24973cc2f5a991354c937497e8fcd5b0d436e38235aa68c4134",
+  "comparator_prompt_sha256": "10bd31b885350070eb44863337cf906f803e03a4a54405e3dd93655016d9e722",
+  "result": {
+    "id": "7865a60957f644f8a908631a373e6711",
+    "source_report_id": "ed35d258285c4a3e9d4942cc940491c9",
+    "status": "completed",
+    "model": "gemma3:4b",
+    "error": null,
+    "created_at": "2026-12-06T06:41:59.646018+00:00",
+    "updated_at": "2026-12-06T06:43:00.418418+00:00",
+    "steps": [
+      {
+        "role": "MCP",
+        "status": "completed",
+        "detail": "1 candidatos recuperados mediante dos herramientas de consulta."
+      },
+      {
+        "role": "Analista de atributos",
+        "status": "completed",
+        "detail": "Atributos extraídos de ed35d258 con visión y texto."
+      },
+      {
+        "role": "Analista de atributos",
+        "status": "completed",
+        "detail": "Atributos extraídos de 6f47f592 con visión y texto."
+      },
+      {
+        "role": "Comparador",
+        "status": "completed",
+        "detail": "1 sugerencias con evidencia suficiente; niveles bajos descartados. Revisión humana requerida."
+      }
+    ],
+    "matches": [
+      {
+        "candidate_report_id": "6f47f59287214f20801240692aa6f99c",
+        "level": "high",
+        "reason": "Ambos informes describen una botella reutilizable azul con franja amarilla, tapa negra y los mismos atributos: tipo de objeto (Botella), colores (azul, amarillo, negro) y características distintivas (franja amarilla, tapa negra). No se identifican diferencias.",
+        "differences": [],
+        "report": {
+          "id": "6f47f59287214f20801240692aa6f99c",
+          "kind": "found",
+          "title": "Botella azul con franja amarilla",
+          "description": "Botella reutilizable azul, tapa negra y franja amarilla. Datos sintéticos de prueba.",
+          "category": "Botellas",
+          "location": "Biblioteca",
+          "event_date": "2026-12-04",
+          "status": "open",
+          "created_at": "2026-12-06T06:31:25.246881+00:00",
+          "photos": [
+            {
+              "id": "c6ae53b4975441b9adcd1e0ac9eeefe8",
+              "report_id": "6f47f59287214f20801240692aa6f99c",
+              "url": "/api/photos/c6ae53b4975441b9adcd1e0ac9eeefe8"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

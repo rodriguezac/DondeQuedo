@@ -48,3 +48,7 @@
 - Persistencia SQLite, restricciones de concurrencia, permisos y auditoría.
 - Pruebas unitarias e integración HTTP.
 - IA generativa, MCP y frontend pendientes; no se presentan como funcionales.
+
+## 0.3.0 — 6 de diciembre de 2026
+
+Cuentas persistentes y permisos reales, sesiones/cookies/CSRF, CLI de responsables, fotografías privadas saneadas, servidor/cliente MCP stdio y coincidencias multimodales explicadas con Ollama/Gemma3. Portada y perfiles mantienen estilo; acceso, fotos, Mis reportes y Coincidencias integrados. Demo ficticia aislada en 8767. QA: 62 casos; pruebas posteriores de prompt/JS y dos ejecuciones reales del caso sintético, incluida interfaz. Evidencias y aportes en AI Development Log y carpeta de ronda auth-photos-ai.

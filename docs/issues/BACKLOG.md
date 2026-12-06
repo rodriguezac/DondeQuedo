@@ -13,16 +13,16 @@ Estos registros viven en el repositorio; todavía no son issues publicados en Gi
 - **CR-002 · P0 · Reclamación y devolución.** Evidencia privada, revisión por responsable, bloqueo de autoaprobación, transacciones y auditoría. Criterios CA-03/04/05. Evidencia: pruebas incluyendo aprobaciones concurrentes.
 - **CR-003 · P0 · Base documental y repositorio.** README, consigna, specs, backlog, roles y log. Git local y rama de trabajo. No incluye repositorio remoto ni PR publicado.
 
-## Próximos — prioridad P0
+## Seguimiento de funcionalidades — prioridad P0
 
-- **CR-005 · Interfaz web y navegación · PARCIAL.** Implementados catálogo, búsqueda, filtros, detalle, registro, reclamación y bandeja del responsable en demo local. Pendientes coincidencias, fotos, sesiones reales y una revisión completa de accesibilidad y dispositivos.
-- **CR-006 · Identidad real y permisos.** Sustituir actores de demostración, sesiones, roles y acceso institucional; impedir asignación de privilegios por el cliente.
-- **CR-007 · Fotografías privadas.** Subida, formato/tamaño, referencias, permisos y entrega controlada al análisis multimodal. Criterio CA-07.
-- **CR-008 · MCP.** Implementar herramientas reales de consulta de candidatos con permisos, esquemas y pruebas; verificar especificación oficial.
-- **CR-009 · IA generativa multiagente del producto.** Seleccionar proveedor, conectar modelo, validar salidas, generar explicaciones y registrar ejecuciones. Criterios CA-08/09/10/11.
-- **CR-010 · Revisión independiente · PARCIAL.** Primera revisión independiente y posterior de fechas/auditoría completadas por /root/revision y /root/qa. Falta revisión integral al incorporar IA/MCP/identidad; no se atribuye aceptación humana ni revisión total del producto.
+- **CR-005 · Interfaz web y navegación · IMPLEMENTADO LOCALMENTE.** Portada, acceso, catálogo, Mis reportes, fotos, coincidencias con progreso y explicación, reclamación y bandeja del responsable. CUA verificó registro/login/logout, perfil comunidad, subida y resultado real de IA. Móvil de 390px sin desbordamiento. Pendiente auditoría completa de accesibilidad y más dispositivos.
+- **CR-006 · Identidad real y permisos · IMPLEMENTADO LOCALMENTE.** Cuentas con Argon2id, sesiones persistentes de 12h, logout, CSRF y permisos del servidor. Personal creado únicamente por CLI. No se ha conectado SSO institucional, SMTP ni verificación de correo; esa ampliación sigue pendiente.
+- **CR-007 · Fotografías privadas · IMPLEMENTADO.** JPEG/PNG/WebP validados, máximo 6MiB/16MP y tres por reporte abierto; normalización JPEG sin EXIF y almacenamiento fuera de web. Lectura solo con sesión de la comunidad; subida por dueño o responsable. La evidencia de reclamación continúa restringida y no llega al modelo. Criterio CA-07.
+- **CR-008 · MCP · IMPLEMENTADO.** SDK oficial v1, transporte stdio real, dos herramientas de solo lectura, actor/fuente fijados por servidor, SQLite mode=ro. Pruebas reales de initialize/list_tools/call_tool.
+- **CR-009 · IA generativa multiagente del producto · IMPLEMENTADO Y SMOKE LIVE COMPLETADO.** Ollama local y modelo con visión; analista de atributos y comparador en pipeline fijo. Esquemas estrictos, candidatos autorizados, razones/diferencias, persistencia de ejecuciones y estados. No es un bucle autónomo. Las pruebas automatizadas simulan el modelo; dos ejecuciones reales del mismo caso positivo sintético, incluida la web, completaron la coincidencia esperada; evidencias separadas en docs/evidence. Pendiente evaluación con casos etiquetados. Criterios CA-08/09/10/11.
+- **CR-010 · Revisión independiente · COMPLETADA PARA ESTA INTEGRACIÓN LOCAL.** Revisión backend independiente, dos hallazgos corregidos, QA de 62 casos y comprobaciones posteriores al prompt/JS. Informes en auth-photos-ai. No equivale a aceptación humana, auditoría completa de seguridad o certificación de producción.
 
-- **CR-020 · Enlaces profundos tras 100 reportes · PENDIENTE.** Hallazgo R-02 del revisor: showDetail busca solo en state.reports y falla silenciosamente si un objeto válido no está en el listado inicial. Resolver consulta individual y estado de error; no se corrigió en la ronda actual.
+- **CR-020 · Enlaces profundos tras 100 reportes · CORREGIDO.** showDetail consulta GET /api/reports/{id}, sin depender de state.reports, y muestra errores. La nueva API prueba consulta individual autenticada. El catálogo conserva su límite de cien; no se introduce paginación todavía.
 
 ## Posteriores — prioridad P1
 
@@ -33,4 +33,4 @@ Estos registros viven en el repositorio; todavía no son issues publicados en Gi
 - **CR-016 · Presentación.** Hasta 5 diapositivas y 4 minutos, arquitectura original/final, cuatro entregables de la guía, AI Development Log y demo.
 - **CR-017 · Evidencia final.** Revisar documentación, pruebas, diagrama actualizado, logs y empaquetado; aclarar diferencia entre fecha de Teams y PDF.
 
-Orden sugerido tras completar la revisión de fuentes y primera ronda: CR-005/006/007 para el flujo web, CR-008/009 para inteligencia y MCP, skill propia según Lab9, después revisión integral, CI, demo y entrega final. CR-020 requiere corrección acotada adicional. No se da por cerrado ningún trabajo pendiente para cumplir solo con el nombre del entregable.
+Próximo orden: evaluación de coincidencias con casos etiquetados y accesibilidad, skill propia según Lab9, avisos, CI, despliegue y entrega final. No se da por cerrado ningún trabajo pendiente para cumplir solo con el nombre del entregable.

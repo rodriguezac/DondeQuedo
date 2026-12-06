@@ -1,25 +1,57 @@
-# Arquitectura — actual y objetivo
+# Arquitectura — implementación y objetivo
 
-## Original
+Estado documentado al **6 de diciembre de 2026**. Se conserva `architecture-original.png` y `.drawio` como propuesta original; aún debe actualizarse el diagrama final de entrega.
 
-Se conserva el diagrama previo en `architecture-original.png` y `architecture-original.drawio`: web, backend, base de datos, imágenes privadas, agente generativo y servicios externos de identidad, IA y correo. Fue una propuesta, no una implementación desplegada.
+## Aplicación principal integrada
 
-## Implementación actual
+Navegador → HTML/CSS/JavaScript → `app_server.py` en loopback → módulos de dominio, cuentas, fotografías y coincidencias → SQLite y archivos privados.
 
-Navegador → HTML/CSS/JS local → adaptador de demostración → API Python en loopback → servicio de dominio → SQLite. La API con tokens de desarrollo sigue disponible por separado.
+- **Interfaz:** portada `/`, aplicación `/app` y acceso `/login`, con identidad visual compartida. Los perfiles estudiante/comunidad son preferencias de experiencia; el rol de responsable proviene de la cuenta del servidor.
+- **Dominio (`service.py`):** reportes, reglas de reclamación, devolución, permisos y auditoría transaccional.
+- **Cuentas (`auth.py`):** usuarios persistentes, contraseñas Argon2id, sesiones con token hasheado, expiración, CSRF y límites de intentos. No hay verificación de correo, SSO ni recuperación de contraseña todavía. Personal responsable mediante CLI local `manage.py`.
+- **Fotografías (`media.py`):** validación de contenido/tamaño/dimensiones, hasta tres fotos estáticas por reporte, recodificación sin metadatos heredados, permisos de subida y lectura autenticada. Archivos fuera del directorio estático.
+- **Datos:** base predeterminada `var/app.sqlite3`, fotografías `var/private-photos`. La aplicación escucha en `127.0.0.1:8765`; no es despliegue público ni servidor de producción.
 
-Las identidades son tres actores de demostración con tokens en entorno. La API verifica permisos; el servicio aplica reglas y transacciones. El modelo de IA no está conectado. La interfaz web permite catálogo, filtros, registro, reclamación y revisión por responsable en `/app`. La página principal `/` explica el proyecto, presenta un hero y consulta reportes recientes para enlazar directamente con sus detalles. Esta primera iteración verifica el proceso de reclamación antes de integrar agentes.
+El HTTP principal exige Host local, Origin de POST y CSRF en escrituras autenticadas. Los reportes son visibles para miembros autenticados. La evidencia de reclamación solo la consulta su autor o el responsable y no se entrega al análisis de coincidencias.
 
-## Objetivo del MVP
+## MCP real para contexto autorizado
 
-Web accesible → backend autenticado → base de datos y fotografías privadas. El backend coordina análisis generativo por agentes, accede al modelo multimodal desde servidor y utiliza herramientas MCP autorizadas para consultar candidatos. Las coincidencias se guardan con explicación y trazabilidad. Correo avisa cambios; el detalle y la reclamación se consultan en la aplicación.
+`MatchingService` inicia un proceso stdio con el SDK oficial MCP v1. El proceso recibe actor y fuente fijados por el backend y abre SQLite con `mode=ro`/`query_only`. Inicializa cliente, descubre las herramientas y ejecuta consultas reales:
 
-El rol agregado «agente de IA» del diagrama original se descompondrá en analista de atributos, comparador de candidatos y redactor de explicación. Cada rol tendrá contexto y herramientas limitadas. Un coordinador comprobará el formato de salida y los identificadores; solo el backend autorizado guarda el resultado. Ningún agente de producto puede aprobar ni devolver objetos.
+- `search_candidate_reports(limit)`: fuente y candidatos abiertos de tipo opuesto, priorizando categoría y fechas.
+- `get_report_for_matching(report_id)`: exclusivamente fuente o IDs ya recuperados por la sesión.
 
-## Decisiones iniciales
+Cada llamada comprueba al actor en `users` y propiedad/rol real. Retorna solo campos públicos, con correos accidentales omitidos del texto y metadatos de fotografías; no entrega identidad de cuentas, evidencia, nombres de archivos o rutas físicas. No existen herramientas de aprobación/devolución.
 
-- Python y SQLite para una primera capa de dominio pequeña, persistente y comprobable sin instalar paquetes.
-- Monolito modular para el MVP; los roles no requieren microservicios.
-- Proveedor de LLM y framework de interfaz pendientes de selección según laboratorios y recursos disponibles.
-- MCP forma parte del alcance pendiente de integración real, no se da por cumplido al usar HTTP.
-- Diagramas finales y modelo de despliegue se actualizarán tras escoger identidad, archivos y proveedor de IA.
+La integración es un servidor y cliente MCP reales, no un cambio de nombre de las rutas HTTP ni un plugin externo del entorno de desarrollo.
+
+## Dos roles generativos en pipeline fijo
+
+El coordinador de `matching.py` fija orden, límites y efectos. **No se presenta como agent loop autónomo decidido por el LLM.**
+
+1. MCP obtiene fuente y hasta cuatro candidatos.
+2. **Analista de atributos** usa `/api/chat` de Ollama con texto y hasta una foto por reporte, reducida a 640 píxeles. Extrae atributos observables e incógnitas con esquema JSON estricto.
+3. **Comparador** recibe esos atributos con un prompt distinto y produce similitud `low/medium/high`, explicación en español y diferencias. No existe un tercer redactor: la explicación la redacta este rol.
+4. Código determinista valida esquema, IDs recuperados y duplicados; descarta nivel bajo. Guarda sugerencias y trazas en `match_runs`/`matches` sin cambiar reportes o reclamaciones.
+
+Modelo configurado: `gemma3:4b` en Ollama local `127.0.0.1:11434`. Un worker, tres ejecuciones totales, máximo cuatro candidatos, consulta MCP limitada a 30 segundos, timeout de 120 segundos por llamada al modelo, contexto 4096 y salida máxima 600 tokens por llamada. `status()` consulta solo metadatos y cachea 15 segundos; no hace inferencia.
+
+Descripciones e imágenes son datos no confiables. Las instrucciones del modelo no pueden elevar permisos o ejecutar acciones porque no tiene esas herramientas; la salida se valida fuera de él. Esto no garantiza cero alucinaciones o inmunidad a Prompt Injection. La similitud tampoco es probabilidad calibrada de propiedad. El responsable verifica antes de entregar.
+
+## Evidencia y estado de validación
+
+Las pruebas del servidor MCP ejecutan handshake, descubrimiento y llamadas stdio reales. Las pruebas unitarias del pipeline simulan explícitamente las respuestas del modelo. La integración HTTP se valida por separado con actores/sesiones y recursos temporales.
+
+La descarga se completó y el coordinador ejecutó un primer smoke multimodal **real** con fotografías sintéticas de una botella azul con franja amarilla. `docs/evidence/multimodal-live.json` registra modelo disponible con visión, traza MCP, extracción desde texto/foto y ejecución `completed` con el candidato esperado. Esto verifica una ruta técnica de extremo a extremo, no exactitud general, calibración ni resistencia a todos los ataques.
+
+La primera explicación incluyó `unknown` como diferencia y afirmó que las fotos eran idénticas, aunque el comparador recibe solo atributos extraídos. A partir de ese resultado se corrigió el prompt del comparador: diferencias vacías si no son observables y prohibición de afirmar comparación directa de fotos. La segunda inferencia posterior al ajuste se inició desde la web y terminó con el candidato esperado, explicación basada en atributos y diferencias vacías. Evidencia `../evidence/multimodal-ui-live.json` y captura `../evidence/matches-live.jpg`. Son dos ejecuciones del mismo caso positivo sintético; no una evaluación general de exactitud.
+
+El resto de la aplicación sigue funcionando sin depender del modelo: guarda el reporte y mantiene la búsqueda manual disponible. Los tests simulados no se reinterpretan como inferencia live.
+
+## Demo anterior y compatibilidad
+
+`demo_server.py` usa frontend `demo_web/`, base `var/demo-web.sqlite3` y **puerto 8767**, con identidades simuladas. Es una demo visual separada, no autenticación real ni evidencia de inferencia. `server.py` conserva una API antigua por tokens de desarrollo para pruebas anteriores. La entrada principal actual es `app_server.py`.
+
+## Objetivo pendiente
+
+Completar una evaluación con un conjunto de casos etiquetados, definir comportamiento ante coincidencias ambiguas, verificación de correo/SSO, avisos, enlace pérdida-hallazgo y métricas. Antes de publicar: servidor de producción, HTTPS, despliegue y revisión de límites operacionales. La guía permite local/nube/híbrido; no se presupone una plataforma obligatoria.
