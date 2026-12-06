@@ -1,0 +1,32 @@
+'use strict';
+let notificationTimer;
+async function loadNotifications(){
+ if(!state.user)return;
+ try{const result=await api('/api/notifications');$('#notification-count').textContent=result.unread_count?String(result.unread_count):'';
+ $('#notification-list').innerHTML=result.items.length?result.items.map(item=>`<article class="notice-card ${item.read_at?'notice-read':''}"><span class="eyebrow">${item.read_at?'LEÍDO':'NUEVO'}</span><h2>${escapeHTML(item.title)}</h2><p>${escapeHTML(item.message)}</p><time>${escapeHTML(new Intl.DateTimeFormat('es-PA',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Panama'}).format(new Date(item.created_at)))}</time><button type="button" class="button secondary" data-notice="${item.id}" data-notice-target="${escapeHTML(item.target_path)}">Ver detalles</button></article>`).join(''):empty('Las buenas noticias llegan aquí','Te avisaremos cuando termine una búsqueda o cambie el estado de una reclamación.');
+ }catch(error){if(state.view==='notifications')toast(error.message);}
+}
+async function loadMetrics(){
+ if(!isStaff())return;
+ try{const result=await api('/api/metrics');const values=[['Pérdidas reportadas',result.lost_reports],['Hallazgos reportados',result.found_reports],['Pares recuperados',result.paired_returns],['Entregas sin pérdida vinculada',result.unpaired_returns],['Pérdidas recuperadas',result.recovery_rate===null?'Sin datos':result.recovery_rate+'%'],['Tiempo mediano de recuperación',result.median_recovery_hours===null?'Sin datos':result.median_recovery_hours+' h']];$('#metrics-content').innerHTML=values.map(([label,value])=>`<article class="metric-card"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong></article>`).join('');
+ }catch(error){$('#metrics-content').innerHTML=empty('No pudimos cargar los indicadores',error.message);}
+}
+async function openLinkDialog(claimId){
+ const claim=state.claims.find(item=>item.id===claimId);if(!claim)return;
+ try{const result=await api('/api/claims/'+claimId+'/recovery-candidates');$('#link-claim-id').value=claimId;$('#link-found-id').value=claim.report_id;$('#link-object-title').textContent=claim.report_title;$('#link-error').textContent='';$('#link-lost-id').innerHTML=result.items.map(item=>`<option value="${item.id}">${escapeHTML(item.title)} · ${dateLabel(item.event_date)}</option>`).join('');$('#link-submit').disabled=!result.items.length;$('#link-guidance').textContent=result.items.length?'Selecciona la pérdida de la persona cuya reclamación aprobaste. Ambos reportes se cerrarán al registrar la entrega.':'Esta persona todavía no tiene un reporte de pérdida abierto disponible. Puedes registrar la entrega sin vínculo; se contará por separado.';$('#link-dialog').showModal();}
+ catch(error){toast(error.message);}
+}
+document.addEventListener('click',async event=>{
+ const notice=event.target.closest('[data-notice]');if(notice){notice.disabled=true;try{await api('/api/notifications/'+notice.dataset.notice+'/read',{method:'POST'});const destination=new URL(notice.dataset.noticeTarget,location.origin);if(destination.origin!==location.origin||destination.pathname!=='/app')throw new Error('Destino no permitido');const view=destination.searchParams.get('view');if(view==='matches'){state.matchSource=destination.searchParams.get('source')||'';setView('matches');}else setView('claims');await loadNotifications();}catch(error){toast(error.message);}finally{notice.disabled=false;}return;}
+ const link=event.target.closest('[data-link-claim]');if(link)await openLinkDialog(link.dataset.linkClaim);
+});
+$('#verification-request').addEventListener('click',async event=>{event.target.disabled=true;try{const result=await api('/api/auth/request-verification',{method:'POST'});$('#verification-result').textContent=result.message;}catch(error){$('#verification-result').textContent=error.message;}finally{event.target.disabled=false;}});
+$('#link-form').addEventListener('submit',async event=>{event.preventDefault();$('#link-submit').disabled=true;try{await api('/api/report-links',{method:'POST',body:JSON.stringify({lost_report_id:$('#link-lost-id').value,found_report_id:$('#link-found-id').value})});$('#link-dialog').close();await load();toast('Reportes vinculados. Ambos se cerrarán al registrar la entrega.');}catch(error){$('#link-error').textContent=error.message;}finally{$('#link-submit').disabled=false;}});
+async function initLifecycle(){
+ if(!state.user)return;
+ $('#metrics-nav').hidden=!isStaff();$('#verification-request').hidden=state.user.email_verified;
+ await loadNotifications();clearInterval(notificationTimer);notificationTimer=setInterval(()=>{if(!document.hidden&&state.user)loadNotifications();},20000);
+ try{const config=await api('/api/auth/config');$('#account-mail-mode').textContent=config.mail?.transport==='local'?'Modo de desarrollo: los mensajes de verificación y recuperación se guardan en un buzón local privado. No se envía correo externo.':'';
+ for(const provider of ['google','microsoft']){const button=$('#link-'+provider);button.disabled=!config.providers?.[provider];button.addEventListener('click',()=>location.assign('/api/auth/oauth/'+provider+'/start?link=1'));}
+ }catch(error){}
+}
