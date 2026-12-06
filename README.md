@@ -2,7 +2,17 @@
 
 Aplicación universitaria de objetos perdidos y encontrados. Proyecto final DSaIA-242: IA generativa y multiagentes para acelerar el ciclo de desarrollo de software.
 
-## Estado real — 6 de diciembre de 2026
+## Versión 0.4 — 6 de diciembre de 2026
+
+Incluye reglas de contraseña (12–128 caracteres, mayúscula y número), confirmación y mostrar/ocultar; verificación de correo y recuperación con tokens de un uso; avisos internos; pérdida/hallazgo vinculados con cierre transaccional e indicadores. La skill portable propia está en `.agents/skills/dondequedo-review` y su verificador fue ejecutado.
+
+**Configuración externa pendiente:** correo en buzón local privado; SMTP, Google y Microsoft implementados pero sin credenciales configuradas. Los botones externos permanecen deshabilitados. Guía y límites en [CONFIGURACION-CORREO-SSO](docs/CONFIGURACION-CORREO-SSO.md). No se presentan los tests simulados de proveedores como login externo real.
+
+**Validación:** 94 casos automatizados únicos, sintaxis JS y validación de skill. Se evaluó Gemma3/MCP reales con seis pares sintéticos y expectativas congeladas: 5/6 cumplen, dos positivos recuperados y un falso positivo entre tres negativos. El ajuste posterior del prompt no eliminó ese falso positivo; ambas corridas se conservan (`docs/evidence/evaluation-2026-12-06*.json`). La ambigüedad produjo sugerencia media, no certeza. No es una evaluación poblacional o de probabilidad de propiedad.
+
+**Comprobación visual:** mayúscula/número/confirmación/mostrar, verificación local, aprobación/vinculación/entrega, un par y una entrega en indicadores, avisos del reclamante y móvil de 390px sin desbordamiento. Datos QA separados de `var/app.sqlite3`.
+
+## Base 0.3 conservada — cambios 0.4 descritos arriba
 
 Aplicación local con cuentas y sesiones persistentes, perfiles estudiante/comunidad y rol de responsable provisionado por CLI, reportes, fotografías de objetos accesibles a la comunidad autenticada, reclamaciones privadas y devoluciones con auditoría. Incluye portada y vistas de identidad visual compartida, SQLite, contraseñas Argon2id y validación de archivos.
 

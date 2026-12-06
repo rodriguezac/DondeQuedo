@@ -52,3 +52,13 @@
 ## 0.3.0 — 6 de diciembre de 2026
 
 Cuentas persistentes y permisos reales, sesiones/cookies/CSRF, CLI de responsables, fotografías privadas saneadas, servidor/cliente MCP stdio y coincidencias multimodales explicadas con Ollama/Gemma3. Portada y perfiles mantienen estilo; acceso, fotos, Mis reportes y Coincidencias integrados. Demo ficticia aislada en 8767. QA: 62 casos; pruebas posteriores de prompt/JS y dos ejecuciones reales del caso sintético, incluida interfaz. Evidencias y aportes en AI Development Log y carpeta de ronda auth-photos-ai.
+
+## 0.4.0 — 6 de diciembre de 2026
+
+- Contraseña con mayúscula/número, confirmación y botones mostrar/ocultar.
+- Verificación y recuperación por token de un uso, buzón local y SMTP configurable.
+- Google/Microsoft OIDC implementados; activación pendiente de credenciales y prueba externa.
+- Avisos internos de coincidencias/reclamaciones, lectura aislada e idempotencia.
+- Pérdidas/hallazgos vinculados, devolución atómica de ambos e indicadores.
+- Skill propia portable creada, validada y usada en revisión independiente.
+- 94 pruebas únicas; evaluación real de seis casos, dos corridas con 5/6 y falso positivo E02 conservado.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Revisar DóndeQuedó"
+  short_description: "Revisa permisos, privacidad y evidencia del proyecto"
+  default_prompt: "Usa $dondequedo-review para revisar los cambios actuales y registrar hallazgos comprobables."

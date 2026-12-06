@@ -53,3 +53,7 @@ Implementadas: MCP real stdio, bloqueo de actor/contexto ajeno, solo lectura, au
 Primer smoke live completado por el coordinador: fotos sintéticas, MCP y dos roles generativos, candidato esperado recuperado. Se observó y corrigió la instrucción sobre diferencias y acceso visual del comparador.
 
 Pendientes: evaluación etiquetada de objetos parecidos/distintos, ambigüedad, cobertura de instrucciones insertadas en texto e imagen y medición real de latencia. Ninguna capa aislada garantiza que una explicación sea cierta; se conserva la decisión humana y el control del backend.
+
+## Evaluación ampliada 0.4
+
+Seis pares sintéticos, expectativas previas y dos corridas completas con inferencia local/MCP reales: 5/6 cumplen, dos positivos recuperados, un falso positivo entre tres negativos y un ambiguo sugerido como medium. El ajuste de contradicciones distintivas no resolvió E02; sigue pendiente. JSON, hashes y límites en `docs/evidence/evaluation-2026-12-06*.json`. Los avisos se producen en el backend al persistir el resultado, sin pasarle al modelo facultad para notificar destinatarios arbitrarios, aprobar o devolver objetos.

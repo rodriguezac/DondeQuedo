@@ -1,5 +1,14 @@
 # Arquitectura — implementación y objetivo
 
+## Extensión 0.4 implementada
+
+Se añaden `mailer.py` (buzón privado local o SMTP/TLS con cola acotada), `oauth.py` (OIDC Google/Microsoft), `notifications.py` (avisos internos) y el vínculo transaccional de pérdidas/hallazgos en `service.py`. La interfaz conserva su estilo e incorpora confirmación/visibilidad de contraseña, verificación/recuperación, bandeja de avisos y métricas del responsable.
+
+Google/Microsoft y SMTP están preparados pero **sin credenciales activas**; la prueba de correo es local, la de OAuth valida criptografía con intercambio/JWK simulado. No se afirma SSO institucional ni recepción de correos externos. Las URL de retorno y origen fijo se describen en CONFIGURACION-CORREO-SSO.md.
+
+La evaluación reproducible de seis casos usa Ollama y MCP reales con imágenes sintéticas, corpus congelado y archivos de resultados nuevos por corrida. Resultado observado: 5/6; persiste un falso positivo. La skill propia `.agents/skills/dondequedo-review` incluye verificador probado; es un procedimiento del agente de desarrollo, no un tercer agente autónomo del producto.
+
+
 Estado documentado al **6 de diciembre de 2026**. Se conserva `architecture-original.png` y `.drawio` como propuesta original; aún debe actualizarse el diagrama final de entrega.
 
 ## Aplicación principal integrada

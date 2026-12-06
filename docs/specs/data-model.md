@@ -1,5 +1,16 @@
 # Modelo de datos local — v0.3
 
+## Extensión 0.4
+
+`auth_tokens`: hash, usuario/email, propósito verify/reset, creado/vence; consumo transaccional. `auth_request_limits`: presupuestos persistentes por cuenta/cliente. `oauth_states`: state/browser hasheados, nonce/PKCE, proveedor, sesión ancla de vinculación y expiración. `oauth_identities`: clave proveedor/issuer/subject; no fusión por correo.
+
+`notifications`: destinatario, clave de evento única por usuario, tipo/texto fijo del backend, destino interno, leído/creado. No contiene evidencia privada del reclamo ni texto libre del modelo.
+
+`report_links`: pérdida/hallazgo/reclamación únicos, personal/fecha de vínculo, estado linked/returned y fecha de entrega. El propietario de la pérdida debe ser el reclamante aprobado. La devolución cambia ambos reportes, vínculo, reclamaciones, auditoría y avisos en una transacción.
+
+Métricas: pares recuperados; entregas sin pérdida vinculada; tasa = pérdidas devueltas / pérdidas registradas ×100 (null sin denominador); tiempo mediano desde creación de pérdida hasta entrega vinculada (null sin pares). No son métricas de precisión del modelo ni de un piloto externo.
+
+
 Estado documentado al **6 de diciembre de 2026**. SQLite en `var/app.sqlite3`; creación de tablas repartida entre `service.py`, `auth.py`, `media.py` y `matching.py`. Las conexiones del servicio activan claves foráneas. La demo anterior usa una base separada `var/demo-web.sqlite3`.
 
 ## Dominio

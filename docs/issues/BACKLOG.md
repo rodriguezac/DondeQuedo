@@ -2,7 +2,15 @@
 
 Estos registros viven en el repositorio; todavía no son issues publicados en GitHub u otra plataforma.
 
-## Completados en esta iteración
+## Actualización 0.4 — 6 de diciembre de 2026
+
+- **CR-021 · Evaluación de IA · COMPLETADA como evaluación técnica inicial.** Seis pares sintéticos, corpus con hashes y esperado previo. Dos corridas reales: 5/6, E02 sigue falso positivo medium y debe mejorarse; no se declara calibración o calidad de piloto.
+- **CR-022 · Ciclo de cuenta · IMPLEMENTADO LOCALMENTE.** Verificación/recuperación por token, protección de sesiones, validación de contraseña y confirmación/visibilidad. SMTP preparado; activación y recepción real pendientes de credenciales/remitente.
+- **CR-023 · Google/Microsoft · IMPLEMENTADOS, ACTIVACIÓN PENDIENTE.** Code/PKCE/state/nonce/JWT y vinculación explícita. Se requieren aplicaciones registradas y prueba real con proveedores; no cuenta como SSO institucional validado.
+- **CR-024 · Skill propia · COMPLETADA.** `.agents/skills/dondequedo-review`, referencias, helper probado y validación estructural; uso independiente del revisor registrado en la ronda lifecycle.
+- **CR-025 · Contraseña · COMPLETADA.** Mayúscula y número en servidor, 12–128 caracteres, confirmación en creación/reset y botones mostrar/ocultar en web.
+
+## Completados en la iteración anterior
 
 - **CR-004 · Coordinación DevSoft multiagente · COMPLETADO en primera ronda.** Análisis, desarrollo, revisión y QA independientes; criterios, cambios y aprobaciones técnicas trazados en `docs/agents/runs/2026-12-05/TRACEABILITY.md`. No completa agentes de IA dentro del producto.
 - **CR-015 · Revisión de laboratorios · COMPLETADO.** Leídas las 16 guías completas (112 páginas), fuentes verificadas y mapa en `docs/course/LABORATORIOS.md`. Completa revisión/selección, no la ejecución de todas las prácticas.
@@ -26,11 +34,11 @@ Estos registros viven en el repositorio; todavía no son issues publicados en Gi
 
 ## Posteriores — prioridad P1
 
-- **CR-011 · Notificaciones.** Avisos de coincidencias y cambios de estado; reintentos y control de duplicados.
-- **CR-012 · Reportes vinculados y métricas.** Cerrar pérdida y hallazgo confirmados, calcular indicadores con datos de piloto.
+- **CR-011 · Notificaciones · BANDEJA INTERNA COMPLETADA.** Coincidencias y reclamaciones, aislamiento por destinatario, lectura y eventos idempotentes. Avisos por correo externo y reintentos duraderos siguen pendientes; el correo actual cubre verificación/reset.
+- **CR-012 · Reportes vinculados y métricas · IMPLEMENTADO.** Personal vincula pérdida del reclamante aprobado con hallazgo; cierre de ambos, auditoría/avisos atómicos y métricas distinguiendo pares/entregas sin vínculo. Falta recopilar datos de un piloto real.
 - **CR-013 · CI y despliegue.** Ejecutar pruebas en cada cambio, configurar almacenamiento/secretos y publicar entorno de demo con autenticación real.
 - **CR-014 · Remoto, issues y PRs.** Crear remoto en la plataforma elegida, publicar issues y abrir PR revisable. Las ramas locales no cuentan como PR remoto.
 - **CR-016 · Presentación.** Hasta 5 diapositivas y 4 minutos, arquitectura original/final, cuatro entregables de la guía, AI Development Log y demo.
 - **CR-017 · Evidencia final.** Revisar documentación, pruebas, diagrama actualizado, logs y empaquetado; aclarar diferencia entre fecha de Teams y PDF.
 
-Próximo orden: evaluación de coincidencias con casos etiquetados y accesibilidad, skill propia según Lab9, avisos, CI, despliegue y entrega final. No se da por cerrado ningún trabajo pendiente para cumplir solo con el nombre del entregable.
+Próximo orden: activar/probar proveedores externos, mejorar el falso positivo E02 y ampliar evaluación con datos etiquetados, accesibilidad, avisos externos si se requieren, CI, despliegue y entrega final. No se da por cerrado ningún trabajo pendiente para cumplir solo con el nombre del entregable.

@@ -1,5 +1,24 @@
 # API local v0.3 — cuentas, fotografías, MCP y coincidencias
 
+## Extensión 0.4
+
+Las rutas nuevas usan sesión/CSRF/Origin salvo los POST públicos de recuperación/verificación, que requieren Origin y token de acción cuando corresponde.
+
+- GET `/api/auth/config`: modo local/SMTP y proveedores configurados, sin secretos.
+- POST `/api/auth/register`: añade `password_confirmation` obligatorio; política 12–128, mayúscula y número.
+- POST `/api/auth/forgot-password`: `{email}`, respuesta genérica aun inexistente/limitado; prepara mensaje privado.
+- POST `/api/auth/reset-password`: `{token,password,password_confirmation}`; un uso, revoca sesiones, sin auto-login.
+- POST `/api/auth/verify-email`: `{token}`; un uso, confirma email. GET de la página no consume.
+- POST `/api/auth/request-verification`: sesión + CSRF, prepara/reenvía instrucciones con límite.
+- GET `/api/auth/oauth/{google|microsoft}/start` y `/callback`: code flow con PKCE, nonce, state ligado al navegador. `?link=1` exige sesión y conserva su hash como ancla; callback requiere que siga vigente. Proveedor no configurado: 503.
+- GET `/api/notifications`: `{items,unread_count}`, solo destinatario. POST `/api/notifications/{id}/read`: idempotente propio, 404 ajeno.
+- GET `/api/claims/{id}/recovery-candidates`: solo personal, pérdidas abiertas del reclamante aprobado.
+- POST `/api/report-links`: `{lost_report_id,found_report_id}`, personal, pares abiertos/únicos y reclamante aprobado coincidente.
+- GET `/api/metrics`: solo personal, totales globales agregados sin evidencia.
+
+`return` cierra ambos reportes si hay vínculo válido y envía avisos dentro de la misma transacción. Se conserva entrega sin vínculo. Google/Microsoft/SMTP externos aún requieren configuración real; ver guía de correo/SSO.
+
+
 Estado de implementación documentado al **6 de diciembre de 2026**. Aplicación principal: `python -m campus_recupera.app_server`, base `http://127.0.0.1:8765`. Solo loopback; no constituye despliegue de producción ni autenticación institucional.
 
 ## Sesión y controles HTTP

@@ -120,3 +120,7 @@ Evaluar antes de añadir: Ollama offline, modalidad cloud y n8n. Si se omite alg
 - Revisión de fuentes y selección de conceptos: completada para las dieciséis guías.
 - Primera ronda de agentes DevSoft independientes: ejecutada, con dos mejoras de dominio verificadas.
 - Integración de IA generativa/MCP y resto de pendientes del producto: no se da por realizada en esta tarea.
+
+## Actualización de aplicación — 6 de diciembre de 2026, versión 0.4
+
+La skill propia del Lab9 ya existe en `.agents/skills/dondequedo-review`, con recursos portables, helper probado y uso real por revisión independiente. La evaluación de IA añade corpus sintético y dos corridas reales con expectativas congeladas, sin ocultar E02 fallido. Evidencias y aportes concretos en AI Development Log registro008 e informe de ronda lifecycle. Las filas anteriores conservan la lectura/selección original; esta ampliación no significa que se ejecutaron todos los laboratorios.
