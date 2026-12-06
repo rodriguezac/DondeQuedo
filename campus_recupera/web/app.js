@@ -1,18 +1,25 @@
 'use strict';
-const $ = (selector) => document.querySelector(selector);
-const all = (selector) => [...document.querySelectorAll(selector)];
-const state = {role: 'student', view: 'reports', kind: 'all', reports: [], claims: [], selected: null, returnId: null, generation: 0};
-const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const statusNames = {pending: 'Pendiente de revisión', approved: 'Aprobada · lista para entrega', rejected: 'No aprobada', returned: 'Devuelto', open: 'Abierto'};
-const isStaff = () => state.role === 'custodian';
+const $ = selector => document.querySelector(selector);
+const all = selector => [...document.querySelectorAll(selector)];
+const state = {user:null,csrf:'',view:'reports',kind:'all',reports:[],mine:[],claims:[],selected:null,returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,pollTimer:null};
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const statusNames = {pending:'Pendiente de revisión',approved:'Aprobada · lista para entrega',rejected:'No aprobada',returned:'Devuelto',open:'Abierto'};
+const isStaff = () => state.user?.role === 'custodian';
+const profile = () => isStaff() ? 'custodian' : state.user?.profile || 'student';
 const dateLabel = value => new Intl.DateTimeFormat('es-PA',{day:'numeric',month:'short'}).format(new Date(value+'T12:00:00'));
 const localDate = () => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Panama',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 let toastTimer;
-function toast(message) { $('#toast').textContent = message; $('#toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 4200); }
-async function api(path, options = {}, role = state.role) {
-  const response = await fetch(path, {...options, headers: {'Content-Type':'application/json','X-Demo-Role':role,...options.headers}});
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error || 'No se pudo completar la solicitud.');
+function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},5200);}
+function loginRedirect(){location.assign('/login?next='+encodeURIComponent(location.pathname+location.search));}
+async function api(path,options={}){
+  const method=(options.method||'GET').toUpperCase();
+  const headers={'Content-Type':'application/json',...options.headers};
+  if(method!=='GET'&&method!=='HEAD')headers['X-CSRF-Token']=state.csrf;
+  const response=await fetch(path,{...options,credentials:'same-origin',headers});
+  let body;
+  try{body=await response.json();}catch(error){throw new Error('No se pudo leer la respuesta del servidor.');}
+  if(response.status===401){loginRedirect();throw new Error('Tu sesión terminó. Inicia sesión para continuar.');}
+  if(!response.ok)throw new Error(body.error||'No se pudo completar la solicitud.');
   return body;
 }
 const shapes = {
@@ -23,136 +30,172 @@ const shapes = {
   bag: '<ellipse cx="86" cy="138" rx="47" ry="5" fill="#cfcac2"/><path d="M53 52c0-32 66-32 66 0v78H53z" fill="#6a76c9" stroke="#35458b" stroke-width="2"/><path d="M71 30v-9h30v9" fill="none" stroke="#35458b" stroke-width="5"/><rect x="62" y="76" width="48" height="43" rx="8" fill="#9ca3ed" stroke="#505caa" stroke-width="2"/><path d="M69 88h34M61 53c0-20 49-20 49 0" fill="none" stroke="#35458b" stroke-width="2"/><path d="M44 70h10v54H44zM118 70h10v54h-10z" fill="#505caa"/><path d="M86 89v8" stroke="#e3ded1" stroke-width="3"/>',
   other: '<path d="m35 56 50-26 50 26-50 26z" fill="#c5d4bd" stroke="#69806a" stroke-width="2"/><path d="M35 56v63l50 25V82z" fill="#a7bda0" stroke="#69806a" stroke-width="2"/><path d="M85 82v62l50-25V56z" fill="#8faa87" stroke="#69806a" stroke-width="2"/><path d="m60 43 48 25v28l-14 7V75L47 49" fill="#e7e0c3"/>',
 };
-function illustration(category, extra = '') {
-  const key = category === 'Botellas' ? 'bottle' : category === 'Tecnología' ? 'headphones' : category === 'Libros y útiles' ? 'book' : category === 'Llaves' ? 'keys' : category === 'Bolsos' ? 'bag' : 'other';
-  const style = {bottle:'botellas',headphones:'tecnologia',book:'libros',keys:'llaves',bag:'bolsos',other:'otros'}[key];
-  return `<div class="object-visual ${style} ${extra}"><svg viewBox="0 0 170 160" aria-hidden="true">${shapes[key]}</svg><span class="illustration-label">ILUSTRACIÓN DE CATEGORÍA</span></div>`;
+function illustration(category,extra=''){
+  const key=category==='Botellas'?'bottle':category==='Tecnología'?'headphones':category==='Libros y útiles'?'book':category==='Llaves'?'keys':category==='Bolsos'?'bag':'other';
+  const style={bottle:'botellas',headphones:'tecnologia',book:'libros',keys:'llaves',bag:'bolsos',other:'otros'}[key];
+  return `<div class="object-visual ${style} ${extra}"><svg viewBox="0 0 170 160" aria-hidden="true">${shapes[key]}</svg><span class="illustration-label">SIN FOTOGRAFÍA · ILUSTRACIÓN</span></div>`;
 }
-function empty(title, description) { return `<div class="empty-state"><h3>${escapeHTML(title)}</h3><p>${escapeHTML(description)}</p></div>`; }
-function setView(view) {
-  state.view = view;
-  for (const name of ['reports','claims','about']) $(`#${name}-view`).hidden = name !== view;
-  all('.nav-item').forEach(button => button.classList.toggle('active',button.dataset.view === view));
-  $('#breadcrumb-current').textContent = view === 'reports' ? 'Objetos perdidos y encontrados' : view === 'claims' ? (isStaff() ? 'Panel del responsable' : 'Mis reclamaciones') : 'Sobre el proyecto';
-  if (view === 'claims') renderClaims();
+function photoURL(photo){return photo&&/^[a-f0-9]{32}$/.test(photo.id)?'/api/photos/'+photo.id:'';}
+function visual(report,extra=''){
+  const first=(report.photos||[]).find(photo=>photoURL(photo));
+  return first?`<div class="object-visual report-photo ${extra}"><img src="${photoURL(first)}" alt="Fotografía de ${escapeHTML(report.title)}" loading="lazy"></div>`:illustration(report.category,extra);
 }
-function renderReports() {
-  const query = $('#search').value.trim().toLocaleLowerCase('es');
-  const category = $('#category').value;
-  const reports = state.reports.filter(report => (state.kind === 'all' || report.kind === state.kind) && (!category || report.category === category) && (!query || [report.title,report.description,report.location].some(value => value.toLocaleLowerCase('es').includes(query))));
-  $('#stat-open').textContent = state.reports.filter(r => r.status === 'open').length;
-  $('#stat-found').textContent = state.reports.filter(r => r.kind === 'found' && r.status === 'open').length;
-  $('#stat-returned').textContent = state.reports.filter(r => r.status === 'returned').length;
-  $('#result-count').textContent = `${reports.length} ${reports.length === 1 ? 'reporte' : 'reportes'}`;
-  $('#reports-grid').innerHTML = reports.length ? reports.map(report => `<button class="report-card" data-report="${escapeHTML(report.id)}" aria-label="Ver ${escapeHTML(report.title)}">${illustration(report.category).replace('</div>', `<span class="object-kind ${report.kind === 'lost' ? 'lost' : ''}">${report.kind === 'lost' ? 'Perdido' : 'Encontrado'}</span></div>`)}<div class="card-body"><div class="card-category">${escapeHTML(report.category)}</div><h3 class="card-title">${escapeHTML(report.title)}</h3><p class="card-description">${escapeHTML(report.description)}</p><div class="card-meta"><span>${escapeHTML(report.location)}</span><time datetime="${escapeHTML(report.event_date)}">${dateLabel(report.event_date)}</time></div></div>${report.status === 'returned' ? '<span class="card-returned">Devuelto a su propietario</span>' : ''}</button>`).join('') : empty('No hay reportes con esos filtros','Prueba otra palabra, lugar o categoría.');
+function empty(title,description){return `<div class="empty-state"><h3>${escapeHTML(title)}</h3><p>${escapeHTML(description)}</p></div>`;}
+function setView(view){
+  state.view=view;
+  for(const name of ['reports','matches','claims','about'])$(`#${name}-view`).hidden=name!==view;
+  all('.nav-item').forEach(button=>button.classList.toggle('active',button.dataset.view===view));
+  $('#breadcrumb-current').textContent=view==='reports'?'Objetos perdidos y encontrados':view==='claims'?(isStaff()?'Panel del responsable':'Mis reclamaciones'):view==='matches'?'Coincidencias':'Sobre el proyecto';
+  if(view!=='matches')clearTimeout(state.pollTimer);
+  if(view==='claims')renderClaims();
+  if(view==='matches')openMatches();
 }
-
-function renderProfile() {
-  const profiles = {
-    student: {title: 'Sigue <em>la pista.</em>', description: 'Tu próximo reencuentro puede estar en estos reportes.', hero: 'Lo perdiste.<br><em>No lo des por perdido.</em>', copy: 'Una botella, unos audífonos, un cuaderno con mil apuntes. Quizás alguien ya encontró lo que buscas.', action: 'Registrar un objeto'},
-    finder: {title: 'Alguien <em>lo busca.</em>', description: 'Lo que encontraste puede ser justo lo que alguien extraña.', hero: 'Un hallazgo.<br><em>Una buena noticia.</em>', copy: 'No sabes de quién es, pero puedes ayudar a que vuelva. Comparte el hallazgo y conecta las pistas.', action: 'Registrar un hallazgo'},
-    custodian: {title: 'Cada objeto,<br><em>de vuelta.</em>', description: 'Revisa las solicitudes y acompaña el último paso del reencuentro.', hero: 'La comunidad conecta.<br><em>Tú cierras la historia.</em>', copy: 'Cada entrega empieza con una buena revisión. Consulta la evidencia privada y registra la devolución en el panel del responsable.', action: 'Registrar un objeto'}
+function renderProfile(){
+  const variants={
+    student:{title:'Sigue <em>la pista.</em>',description:'Tu próximo reencuentro puede estar en estos reportes.',hero:'Lo perdiste.<br><em>No lo des por perdido.</em>',copy:'Una botella, unos audífonos, un cuaderno con mil apuntes. Quizás alguien ya encontró lo que buscas.',action:'Registrar un objeto'},
+    finder:{title:'Alguien <em>lo busca.</em>',description:'Lo que encontraste puede ser justo lo que alguien extraña.',hero:'Un hallazgo.<br><em>Una buena noticia.</em>',copy:'No sabes de quién es, pero puedes ayudar a que vuelva. Comparte el hallazgo y conecta las pistas.',action:'Registrar un hallazgo'},
+    custodian:{title:'Cada objeto,<br><em>de vuelta.</em>',description:'Revisa las solicitudes y acompaña el último paso del reencuentro.',hero:'La comunidad conecta.<br><em>Tú cierras la historia.</em>',copy:'Cada entrega empieza con una buena revisión. Consulta la evidencia privada y registra la devolución en tu panel.',action:'Registrar un objeto'}
   };
-  const profile = profiles[state.role];
-  $('#reports-heading').innerHTML = profile.title;
-  $('#reports-subtitle').textContent = profile.description;
-  $('#profile-hero-heading').innerHTML = profile.hero;
-  $('#profile-hero-description').textContent = profile.copy;
-  $('#new-report-label').textContent = profile.action;
-  document.body.dataset.profile = state.role;
+  const selected=variants[profile()];
+  $('#reports-heading').innerHTML=selected.title;$('#reports-subtitle').textContent=selected.description;
+  $('#profile-hero-heading').innerHTML=selected.hero;$('#profile-hero-description').textContent=selected.copy;
+  $('#new-report-label').textContent=selected.action;document.body.dataset.profile=profile();
+  $('#account-name').textContent=state.user?.name||'';
+  const selector=$('#role');
+  if(isStaff()){selector.innerHTML='<option value="custodian">Personal responsable</option>';selector.disabled=true;}
+  selector.value=profile();
+  $('#email-verification-note').textContent=state.user?.email_verified?'Tu correo figura como verificado.':'La verificación automática de correo aún no está habilitada. Tu cuenta no figura como verificada.';
 }
-
-function renderClaims() {
-  $('#claims-nav-label').textContent = isStaff() ? 'Panel del responsable' : 'Mis reclamaciones';
-  $('#claims-heading').innerHTML = isStaff() ? 'Entregas <em>con cuidado.</em>' : 'Tus <em>reencuentros.</em>';
-  $('#claims-subtitle').textContent = isStaff() ? 'Revisa la evidencia y acompaña el último paso del reencuentro.' : 'Consulta el estado de tu solicitud y sus próximos pasos.';
-  $('#claims-guidance').textContent = isStaff() ? 'La aprobación confirma la revisión. Registra la devolución solo después de verificar y entregar el objeto.' : 'Tus detalles de propiedad son privados. El personal responsable revisará tu solicitud antes de coordinar la entrega.';
-  $('#claims-list').innerHTML = state.claims.length ? state.claims.map(claim => `<article class="claim-row"><div class="claim-row-head"><div><h2>${escapeHTML(claim.report_title)}</h2><span class="muted">${escapeHTML(claim.report_location)}</span></div><span class="status ${escapeHTML(claim.status)}">${statusNames[claim.status]}</span></div><div class="claim-evidence"><strong>EVIDENCIA PRIVADA</strong>${escapeHTML(claim.evidence)}</div><div class="muted">Solicitud ${escapeHTML(claim.id.slice(0,8))} · ${new Intl.DateTimeFormat('es-PA',{timeZone:'America/Panama',day:'numeric',month:'short'}).format(new Date(claim.created_at))}</div>${isStaff() && claim.status === 'pending' ? `<div class="claim-actions"><button class="button primary" data-review="${claim.id}" data-decision="approved">Aprobar reclamación</button><button class="button secondary" data-review="${claim.id}" data-decision="rejected">No aprobar</button></div>` : ''}${isStaff() && claim.status === 'approved' ? `<div class="claim-actions"><button class="button primary" data-return="${claim.id}">Registrar devolución</button></div>` : ''}${!isStaff() && claim.status === 'approved' ? '<p class="form-note">Tu solicitud fue aprobada. Coordina la entrega con el personal responsable.</p>' : ''}</article>`).join('') : empty(isStaff() ? 'No hay solicitudes por revisar' : 'Todavía no tienes reclamaciones', isStaff() ? 'Las nuevas solicitudes aparecerán aquí.' : 'Si encuentras tu objeto entre los reportes, abre su detalle para reclamarlo.');
+function renderReports(){
+  const query=$('#search').value.trim().toLocaleLowerCase('es'),category=$('#category').value;
+  const source=state.kind==='mine'?state.mine:state.reports;
+  const reports=source.filter(report=>(['all','mine'].includes(state.kind)||report.kind===state.kind)&&(!category||report.category===category)&&(!query||[report.title,report.description,report.location].some(value=>value.toLocaleLowerCase('es').includes(query))));
+  $('#stat-open').textContent=state.reports.filter(r=>r.status==='open').length;
+  $('#stat-found').textContent=state.reports.filter(r=>r.kind==='found'&&r.status==='open').length;
+  $('#stat-returned').textContent=state.reports.filter(r=>r.status==='returned').length;
+  $('#result-count').textContent=`${reports.length} ${reports.length===1?'reporte':'reportes'}`;
+  $('#reports-grid').innerHTML=reports.length?reports.map(report=>`<button class="report-card" data-report="${escapeHTML(report.id)}" aria-label="Ver ${escapeHTML(report.title)}">${visual(report).replace('</div>',`<span class="object-kind ${report.kind==='lost'?'lost':''}">${report.kind==='lost'?'Perdido':'Encontrado'}</span></div>`)}<div class="card-body"><div class="card-category">${escapeHTML(report.category)}</div><h3 class="card-title">${escapeHTML(report.title)}</h3><p class="card-description">${escapeHTML(report.description)}</p><div class="card-meta"><span>${escapeHTML(report.location)}</span><time datetime="${escapeHTML(report.event_date)}">${dateLabel(report.event_date)}</time></div></div>${report.status==='returned'?'<span class="card-returned">Devuelto a su propietario</span>':''}</button>`).join(''):empty(state.kind==='mine'?'Tus historias empiezan aquí':'No hay reportes con esos filtros',state.kind==='mine'?'Registra un objeto perdido o un hallazgo para empezar.':'Prueba otra palabra, lugar o categoría.');
 }
-async function load() {
-  const generation = ++state.generation;
-  const role = state.role;
-  try {
-    const [reports, claims] = await Promise.all([api('/api/reports', {}, role),api('/api/claims', {}, role)]);
-    if (generation !== state.generation) return;
-    state.reports = reports.items; state.claims = claims.items;
-    renderReports(); renderClaims();
-  } catch (error) {
-    if (generation !== state.generation) return;
-    $('#reports-grid').innerHTML = empty('No pudimos cargar los reportes',error.message);
-    $('#claims-list').innerHTML = empty('No pudimos cargar las solicitudes',error.message);
-    toast(error.message);
-  }
+function renderClaims(){
+  $('#claims-nav-label').textContent=isStaff()?'Panel del responsable':'Mis reclamaciones';
+  $('#claims-heading').innerHTML=isStaff()?'Entregas <em>con cuidado.</em>':'Tus <em>reencuentros.</em>';
+  $('#claims-subtitle').textContent=isStaff()?'Revisa la evidencia y acompaña el último paso del reencuentro.':'Consulta el estado de tu solicitud y sus próximos pasos.';
+  $('#claims-guidance').textContent=isStaff()?'La aprobación confirma la revisión. Registra la devolución solo después de verificar y entregar el objeto.':'Tus detalles de propiedad son privados. El personal responsable revisará tu solicitud antes de coordinar la entrega.';
+  $('#claims-list').innerHTML=state.claims.length?state.claims.map(claim=>`<article class="claim-row"><div class="claim-row-head"><div><h2>${escapeHTML(claim.report_title)}</h2><span class="muted">${escapeHTML(claim.report_location)}</span></div><span class="status ${escapeHTML(claim.status)}">${statusNames[claim.status]||'Estado no disponible'}</span></div><div class="claim-evidence"><strong>EVIDENCIA PRIVADA</strong>${escapeHTML(claim.evidence)}</div><div class="muted">Solicitud ${escapeHTML(claim.id.slice(0,8))} · ${new Intl.DateTimeFormat('es-PA',{timeZone:'America/Panama',day:'numeric',month:'short'}).format(new Date(claim.created_at))}</div>${isStaff()&&claim.status==='pending'?`<div class="claim-actions"><button class="button primary" data-review="${claim.id}" data-decision="approved">Aprobar reclamación</button><button class="button secondary" data-review="${claim.id}" data-decision="rejected">No aprobar</button></div>`:''}${isStaff()&&claim.status==='approved'?`<div class="claim-actions"><button class="button primary" data-return="${claim.id}">Registrar devolución</button></div>`:''}${!isStaff()&&claim.status==='approved'?'<p class="form-note">Tu solicitud fue aprobada. Coordina la entrega con el personal responsable.</p>':''}</article>`).join(''):empty(isStaff()?'No hay solicitudes por revisar':'Todavía no tienes reclamaciones',isStaff()?'Las nuevas solicitudes aparecerán aquí.':'Si encuentras tu objeto entre los reportes, abre su detalle para reclamarlo.');
 }
-function showDetail(id) {
-  const report = state.reports.find(item => item.id === id);
-  if (!report) return;
-  state.selected = report;
-  const alreadyClaimed = state.claims.some(c => c.report_id === id && c.claimant_id === (state.role === 'student' ? 'student-demo' : state.role === 'finder' ? 'finder-demo' : 'custodian-demo') && c.status !== 'rejected');
-  const canClaim = report.kind === 'found' && report.status === 'open' && !isStaff() && !alreadyClaimed;
-  $('#detail-content').innerHTML = `<div class="dialog-heading"><div><span class="eyebrow">${report.kind === 'found' ? 'OBJETO ENCONTRADO' : 'OBJETO PERDIDO'}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${illustration(report.category,'detail-visual')}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div><p class="form-note">${report.kind === 'found' ? '¿Crees que es tuyo? Comparte un detalle privado para que el personal pueda revisar tu solicitud.' : 'Este reporte ayuda a dar visibilidad al objeto perdido. Las coincidencias automáticas estarán disponibles en una siguiente etapa.'}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${canClaim ? '<button class="button primary" id="begin-claim">Creo que es mío</button>' : alreadyClaimed ? '<button class="button primary" id="see-my-claim">Ver mi reclamación</button>' : ''}</div>`;
-  $('#detail-dialog').showModal();
+async function load(){
+  const generation=++state.generation;
+  try{
+    const [reports,mine,claims,ai]=await Promise.all([api('/api/reports'),api('/api/me/reports'),api('/api/claims'),api('/api/ai/status').catch(()=>({available:false}))]);
+    if(generation!==state.generation)return;
+    state.reports=reports.items;state.mine=mine.items;state.claims=claims.items;state.ai=ai;
+    renderReports();renderClaims();renderMatchControls();
+    if(state.view==='matches')await openMatches(state.matchSource);
+  }catch(error){if(generation!==state.generation)return;$('#reports-grid').innerHTML=empty('No pudimos cargar los reportes',error.message);$('#claims-list').innerHTML=empty('No pudimos cargar las solicitudes',error.message);toast(error.message);}
 }
-function setKind(kind) {
-  state.kind = kind;
-  all('.filter-tab').forEach(button => {button.classList.toggle('active',button.dataset.kind === kind);button.setAttribute('aria-pressed',button.dataset.kind === kind ? 'true' : 'false');});
-  renderReports();
+async function showDetail(id){
+  try{
+    const report=await api('/api/reports/'+encodeURIComponent(id));
+    state.selected=report;
+    const alreadyClaimed=state.claims.some(c=>c.report_id===id&&c.claimant_id===state.user.id&&c.status!=='rejected');
+    const canClaim=report.kind==='found'&&report.status==='open'&&!isStaff()&&!report.can_manage&&!alreadyClaimed;
+    const photos=(report.photos||[]).filter(photo=>photoURL(photo));
+    const gallery=photos.length?`<div class="photo-gallery">${photos.map(photo=>`<img src="${photoURL(photo)}" alt="Fotografía del objeto ${escapeHTML(report.title)}" loading="lazy">`).join('')}</div>`:illustration(report.category,'detail-visual');
+    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO'}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${photos.length<3?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${report.kind==='found'?'¿Crees que es tuyo? Comparte un detalle privado para que el personal revise tu solicitud.':'La búsqueda manual sigue disponible aunque el análisis con IA no esté disponible.'}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${canClaim?'<button class="button primary" id="begin-claim">Creo que es mío</button>':alreadyClaimed?'<button class="button primary" id="see-my-claim">Ver mi reclamación</button>':''}</div>`;
+    if(!$('#detail-dialog').open)$('#detail-dialog').showModal();
+  }catch(error){toast(error.message);}
 }
-all('.nav-item').forEach(button => button.addEventListener('click',() => setView(button.dataset.view)));
-all('.filter-tab').forEach(button => button.addEventListener('click',() => setKind(button.dataset.kind)));
-$('#search').addEventListener('input', renderReports);
-$('#category').addEventListener('change', renderReports);
-$('#show-found').addEventListener('click',() => {setKind('found');$('#reports-title').scrollIntoView({behavior:'smooth',block:'start'});});
-$('#role').addEventListener('change', async event => {
-  state.role = event.target.value;
-  state.claims = []; state.selected = null;
-  all('dialog[open]').forEach(dialog => dialog.close());
-  renderProfile(); renderClaims(); setView(state.view); await load();
-});
-function openReport(kind = 'lost') { $('#report-form').reset(); $('#report-form').elements.kind.value = kind; $('#report-error').textContent = ''; $('#event-date').value = localDate(); $('#event-date').max = localDate(); $('#report-dialog').showModal(); }
-$('#new-report').addEventListener('click', () => openReport(state.role === 'finder' ? 'found' : 'lost'));
-document.addEventListener('click', async event => {
-  const close = event.target.closest('.close-dialog');
-  if (close) {close.closest('dialog').close(); return;}
-  const report = event.target.closest('[data-report]');
-  if (report) return showDetail(report.dataset.report);
-  if (event.target.closest('#begin-claim')) {
-    $('#detail-dialog').close(); $('#claim-form').reset(); $('#claim-error').textContent = '';
-    $('#claim-object-title').textContent = state.selected.title; $('#claim-dialog').showModal(); return;
-  }
-  if (event.target.closest('#see-my-claim')) {$('#detail-dialog').close();setView('claims');return;}
-  const review = event.target.closest('[data-review]');
-  if (review) {
-    review.disabled = true;
-    try { await api(`/api/claims/${review.dataset.review}/review`, {method:'POST',body:JSON.stringify({decision:review.dataset.decision})}); await load(); toast(review.dataset.decision === 'approved' ? 'Reclamación aprobada. La entrega aún debe registrarse.' : 'Reclamación no aprobada.'); }
-    catch (error) {toast(error.message);}
-    finally {review.disabled = false;}
-  }
-  const returned = event.target.closest('[data-return]');
-  if (returned) {state.returnId = returned.dataset.return;$('#return-error').textContent='';$('#return-dialog').showModal();}
-});
-function submit(form, errorSelector, operation) {
-  form.addEventListener('submit', async event => {
-    event.preventDefault(); const button = form.querySelector('[type="submit"]'); button.disabled = true; $(errorSelector).textContent = '';
-    try {await operation(new FormData(form));} catch (error) {$(errorSelector).textContent = error.message;} finally {button.disabled = false;}
-  });
+function setKind(kind){state.kind=kind;all('.filter-tab').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});renderReports();}
+function openReport(kind='lost'){$('#report-form').reset();$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();$('#report-dialog').showModal();}
+function validateFiles(files,limit=3){
+  if(files.length>limit)throw new Error(`Puedes añadir hasta ${limit} ${limit===1?'fotografía':'fotografías'} en esta carga.`);
+  for(const file of files){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige fotografías JPEG, PNG o WebP.');if(file.size>6*1024*1024)throw new Error('Cada fotografía debe ocupar como máximo 6 MiB.');}
 }
-submit($('#report-form'),'#report-error',async data => {
-  await api('/api/reports',{method:'POST',body:JSON.stringify(Object.fromEntries(data))});
-  $('#report-dialog').close(); state.kind='all';$('#search').value='';$('#category').value='';setKind('all');setView('reports');await load();toast('Tu reporte ya está publicado. Gracias por conectar a la comunidad.');
+async function uploadPhotos(id,files){for(const file of files)await api(`/api/reports/${id}/photos`,{method:'POST',headers:{'Content-Type':file.type},body:file});}
+function matchCandidates(){
+  const reports=[...(isStaff()?state.reports:state.mine)];
+  if(state.selected?.can_manage&&state.selected.status==='open'&&!reports.some(report=>report.id===state.selected.id))reports.push(state.selected);
+  return reports.filter(report=>report.can_manage&&report.status==='open');
+}
+function renderMatchControls(){
+  const candidates=matchCandidates();
+  if(!candidates.some(report=>report.id===state.matchSource))state.matchSource=candidates[0]?.id||'';
+  $('#match-source').innerHTML=candidates.length?candidates.map(report=>`<option value="${report.id}">${escapeHTML(report.title)} · ${report.kind==='lost'?'Perdido':'Encontrado'}</option>`).join(''):'<option value="">Primero registra un objeto</option>';
+  $('#match-source').value=state.matchSource;
+  $('#start-matching').disabled=!state.matchSource||!state.ai.available||['queued','running'].includes(state.matchRun?.status);
+  $('#refresh-matching').disabled=!state.matchSource;
+  $('#ai-availability').textContent=state.ai.available?'La búsqueda compara descripciones y fotografías autorizadas. Puede tardar unos minutos.':'La búsqueda con IA no está disponible en este momento. Tus reportes siguen guardados y puedes continuar buscando manualmente.';
+}
+function renderMatchRun(){
+  const run=state.matchRun;
+  renderMatchControls();
+  if(!state.matchSource){$('#match-progress').innerHTML='';$('#match-results').innerHTML=empty('Empieza con tu reporte','Registra lo que perdiste o encontraste para buscar posibles coincidencias.');return;}
+  if(!run||run.status==='not_started'){$('#match-progress').innerHTML='';$('#match-results').innerHTML=empty('Una pista puede conectar todo','Inicia una búsqueda para comparar este reporte con objetos de tipo opuesto.');return;}
+  const names={queued:'Tu búsqueda está en espera',running:'Estamos conectando las pistas',completed:'Búsqueda completada',failed:'La búsqueda no pudo completarse'};
+  $('#match-progress').innerHTML=`<div class="match-run"><h2>${names[run.status]||'Estado de la búsqueda'}</h2>${run.status==='failed'?`<p class="form-error">${escapeHTML(run.error||'Puedes volver a intentar. Tu reporte sigue guardado.')}</p>`:''}<div class="match-steps">${(run.steps||[]).map(step=>`<div><strong>${escapeHTML(step.role)}</strong><span>${step.status==='completed'?'Completado':step.status==='failed'?'No completado':'En curso'}</span><p>${escapeHTML(step.detail)}</p></div>`).join('')}</div>${['queued','running'].includes(run.status)?'<p class="form-note">Puedes seguir explorando. El resultado quedará guardado en tu cuenta.</p>':''}</div>`;
+  const matches=run.matches||[];
+  $('#match-results').innerHTML=matches.length?`<p class="match-disclaimer">Estas son similitudes orientativas, no una prueba de propiedad. Revisa también las diferencias.</p>${matches.map(match=>`<article class="match-card"><div class="claim-row-head"><h2>${escapeHTML(match.report?.title||'Objeto candidato')}</h2><span class="status approved">${match.level==='high'?'Similitud alta':'Similitud media'}</span></div><p>${escapeHTML(match.reason)}</p>${(match.differences||[]).length?`<h3>Diferencias por revisar</h3><ul>${match.differences.map(text=>`<li>${escapeHTML(text)}</li>`).join('')}</ul>`:''}<button class="button secondary" data-open-report="${escapeHTML(match.candidate_report_id)}">Ver el objeto</button></article>`).join('')}`:run.status==='completed'?empty('Aún no encontramos una coincidencia suficiente','No significa que el objeto no esté en el campus. Puedes revisar los reportes o volver a intentar más adelante.'):'';
+}
+async function fetchRun(id,source){
+  clearTimeout(state.pollTimer);
+  try{const run=await api('/api/match-runs/'+id);if(source!==state.matchSource||state.view!=='matches')return;state.matchRun=run;renderMatchRun();if(['queued','running'].includes(run.status))state.pollTimer=setTimeout(()=>fetchRun(id,source),2000);}
+  catch(error){$('#matching-error').textContent=error.message;}
+}
+async function openMatches(id){
+  clearTimeout(state.pollTimer);
+  if(id)state.matchSource=id;
+  renderMatchControls();state.matchRun=null;$('#matching-error').textContent='';renderMatchRun();
+  if(!state.matchSource)return;
+  const source=state.matchSource;
+  try{const run=await api(`/api/reports/${source}/matches`);if(source!==state.matchSource)return;state.matchRun=run;renderMatchRun();if(run.id&&['queued','running'].includes(run.status))fetchRun(run.id,source);}
+  catch(error){$('#matching-error').textContent=error.message;}
+}
+all('.nav-item').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
+all('.filter-tab').forEach(button=>button.addEventListener('click',()=>setKind(button.dataset.kind)));
+$('#search').addEventListener('input',renderReports);$('#category').addEventListener('change',renderReports);
+$('#show-found').addEventListener('click',()=>{setKind('found');$('#reports-title').scrollIntoView({behavior:'smooth',block:'start'});});
+$('#role').addEventListener('change',async event=>{
+  const selected=event.target.value,previous=state.user.profile;event.target.disabled=true;
+  try{const result=await api('/api/auth/profile',{method:'POST',body:JSON.stringify({profile:selected})});state.user=result.user;renderProfile();}
+  catch(error){event.target.value=previous;toast(error.message);}finally{event.target.disabled=isStaff();}
 });
-submit($('#claim-form'),'#claim-error',async data => {
-  await api(`/api/reports/${state.selected.id}/claims`,{method:'POST',body:JSON.stringify(Object.fromEntries(data))});
-  $('#claim-dialog').close();await load();setView('claims');toast('Reclamación enviada. Tus detalles se mantienen privados.');
+$('#logout').addEventListener('click',async event=>{event.target.disabled=true;try{await api('/api/auth/logout',{method:'POST'});clearTimeout(state.pollTimer);state.user=null;state.csrf='';location.assign('/login');}catch(error){toast(error.message);event.target.disabled=false;}});
+$('#new-report').addEventListener('click',()=>openReport(profile()==='finder'?'found':'lost'));
+$('#match-source').addEventListener('change',event=>openMatches(event.target.value));
+$('#refresh-matching').addEventListener('click',async()=>{try{state.ai=await api('/api/ai/status');await openMatches(state.matchSource);}catch(error){$('#matching-error').textContent=error.message;}});
+$('#start-matching').addEventListener('click',async event=>{
+  event.target.disabled=true;$('#matching-error').textContent='';const source=state.matchSource;
+  try{const run=await api(`/api/reports/${source}/match-runs`,{method:'POST'});state.matchRun=run;renderMatchRun();await fetchRun(run.id,source);}
+  catch(error){$('#matching-error').textContent=error.message;renderMatchControls();}
 });
-submit($('#return-form'),'#return-error',async () => {
-  await api(`/api/claims/${state.returnId}/return`,{method:'POST'});
-  $('#return-dialog').close();await load();toast('Devolución registrada. Otro objeto de vuelta a casa.');
+document.addEventListener('change',async event=>{
+  if(event.target.id!=='detail-photo-input')return;
+  const files=[...event.target.files];if(!files.length)return;event.target.disabled=true;
+  try{validateFiles(files,1);const id=state.selected.id;await uploadPhotos(id,files);await load();await showDetail(id);toast('Fotografía guardada sin metadatos de ubicación.');}
+  catch(error){toast(error.message);event.target.disabled=false;}
 });
-renderProfile();
-$('#reports-grid').innerHTML=empty('Cargando reportes','Un momento, estamos consultando los objetos del campus.');
-load().then(() => {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('report') === 'lost' || params.get('report') === 'found') openReport(params.get('report'));
-  else if (params.has('object')) showDetail(params.get('object'));
+document.addEventListener('click',async event=>{
+  const close=event.target.closest('.close-dialog');if(close){close.closest('dialog').close();return;}
+  const report=event.target.closest('[data-report],[data-open-report]');if(report){await showDetail(report.dataset.report||report.dataset.openReport);return;}
+  if(event.target.closest('#begin-claim')){$('#detail-dialog').close();$('#claim-form').reset();$('#claim-error').textContent='';$('#claim-object-title').textContent=state.selected.title;$('#claim-dialog').showModal();return;}
+  if(event.target.closest('#see-my-claim')){$('#detail-dialog').close();setView('claims');return;}
+  if(event.target.closest('#detail-matches')){const id=state.selected.id;$('#detail-dialog').close();state.matchSource=id;setView('matches');return;}
+  const review=event.target.closest('[data-review]');if(review){review.disabled=true;try{await api(`/api/claims/${review.dataset.review}/review`,{method:'POST',body:JSON.stringify({decision:review.dataset.decision})});await load();toast(review.dataset.decision==='approved'?'Reclamación aprobada. La entrega aún debe registrarse.':'Reclamación no aprobada.');}catch(error){toast(error.message);}finally{review.disabled=false;}}
+  const returned=event.target.closest('[data-return]');if(returned){state.returnId=returned.dataset.return;$('#return-error').textContent='';$('#return-dialog').showModal();}
 });
+function submit(form,errorSelector,operation){form.addEventListener('submit',async event=>{event.preventDefault();const button=form.querySelector('[type="submit"]');button.disabled=true;$(errorSelector).textContent='';try{await operation(new FormData(form));}catch(error){$(errorSelector).textContent=error.message;}finally{button.disabled=false;}});}
+submit($('#report-form'),'#report-error',async data=>{
+  const files=[...$('#report-photos').files];validateFiles(files);const payload=Object.fromEntries(data);delete payload.photos;
+  const report=await api('/api/reports',{method:'POST',body:JSON.stringify(payload)});$('#report-dialog').close();
+  let photoError='';try{await uploadPhotos(report.id,files);}catch(error){photoError=error.message;}
+  $('#search').value='';$('#category').value='';setKind('mine');setView('reports');await load();await showDetail(report.id);
+  toast(photoError?'Tu reporte está guardado. No se completó la carga de todas las fotos: '+photoError:'Reporte guardado. Ya puedes buscar coincidencias.');
+});
+submit($('#claim-form'),'#claim-error',async data=>{await api(`/api/reports/${state.selected.id}/claims`,{method:'POST',body:JSON.stringify(Object.fromEntries(data))});$('#claim-dialog').close();await load();setView('claims');toast('Reclamación enviada. Tus detalles se mantienen privados.');});
+submit($('#return-form'),'#return-error',async()=>{await api(`/api/claims/${state.returnId}/return`,{method:'POST'});$('#return-dialog').close();await load();toast('Devolución registrada. Otro objeto de vuelta a casa.');});
+async function boot(){
+  try{const session=await api('/api/auth/me');state.user=session.user;state.csrf=session.csrf_token;renderProfile();await load();const params=new URLSearchParams(location.search);if(['lost','found'].includes(params.get('report')))openReport(params.get('report'));else if(params.has('object'))await showDetail(params.get('object'));}
+  catch(error){if(state.user)toast(error.message);}
+}
+$('#reports-grid').innerHTML=empty('Conectando con tu comunidad','Estamos cargando los reportes de tu cuenta.');
+boot();

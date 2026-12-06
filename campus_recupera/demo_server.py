@@ -14,7 +14,7 @@ ACTORS = {
     'finder': {'id': 'finder-demo', 'role': 'member'},
     'custodian': {'id': 'custodian-demo', 'role': 'custodian'},
 }
-WEB = Path(__file__).parent / 'web'
+WEB = Path(__file__).parent / 'demo_web'
 
 
 def seed(service):
@@ -90,7 +90,7 @@ def main():
     db.parent.mkdir(parents=True, exist_ok=True)
     service = Service(db)
     seed(service)
-    server = ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('CAMPUS_DEMO_PORT', '8765'))), make_demo_handler(service))
+    server = ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('CAMPUS_DEMO_PORT', '8767'))), make_demo_handler(service))
     print(f'DóndeQuedó — demo web: http://127.0.0.1:{server.server_port}', flush=True)
     print('Solo local. Datos ficticios, perfiles simulados, IA pendiente.', flush=True)
     try:
