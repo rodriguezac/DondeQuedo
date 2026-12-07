@@ -1,101 +1,167 @@
 # DóndeQuedó
 
-**Lo perdido tiene punto de encuentro.** Aplicación universitaria para registrar objetos perdidos y encontrados, comparar fotografías y descripciones con IA y verificar su devolución.
+### Lo perdido tiene punto de encuentro.
 
-Proyecto final **DSaIA-242 · Universidad Tecnológica de Panamá**.
+**DóndeQuedó** es una aplicación web para gestionar objetos perdidos y encontrados en entornos universitarios. Reúne reportes, fotografías, posibles coincidencias y reclamaciones en un mismo lugar, para acompañar a la comunidad desde la búsqueda de un objeto hasta su devolución verificada.
 
-[![CI](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml/badge.svg)](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml)
+La aplicación utiliza IA generativa multimodal para analizar descripciones e imágenes y sugerir coincidencias explicadas. La verificación de propiedad y la entrega del objeto están a cargo del personal responsable.
 
-## Qué incluye
+[![Verificación y construcción](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml/badge.svg)](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml)
 
-- Portada y perfiles con identidad visual compartida.
-- Cuentas y sesiones reales, permisos por perfil, confirmación/visibilidad de contraseña y recuperación/verificación por enlaces de un uso.
-- Reportes con fotografías privadas para la comunidad autenticada; evidencia de reclamación restringida a su autor y al personal responsable.
-- **MCP stdio real**, consultas de solo lectura y dos roles generativos: extracción multimodal y comparación explicada.
-- Reclamaciones, avisos internos y devolución vinculada de pérdida/hallazgo en una transacción, con auditoría e indicadores.
-- Skill propia, pruebas, revisión independiente, flujo de GitHub y despliegue Docker reproducible.
+## El problema
 
-La IA orienta; **no demuestra propiedad ni autoriza entregas**.
+En la universidad, la información sobre objetos perdidos suele quedar dispersa entre grupos de mensajería, publicaciones y consultas presenciales. Esto dificulta encontrar reportes relacionados y conocer qué ocurrió con una reclamación.
 
-## Ejecutar en desarrollo
+DóndeQuedó propone un punto de encuentro para organizar esa información, conectar a quien pierde un objeto con quien lo encuentra y dar seguimiento al proceso de recuperación.
 
-Python 3.14 reproduce el entorno fijado y probado en CI. Desde la raíz:
+## Objetivo
+
+Facilitar la recuperación de objetos dentro del campus, reduciendo el esfuerzo de búsqueda y ofreciendo un proceso de reclamación y devolución con seguimiento. El impacto en tiempos y recuperaciones deberá medirse durante un piloto con usuarios reales.
+
+## ¿A quién está dirigida?
+
+- **Comunidad universitaria:** estudiantes, docentes y colaboradores que necesitan buscar un objeto perdido o reportar uno encontrado.
+- **Personal responsable:** personas autorizadas para revisar reclamaciones, verificar la propiedad y registrar las devoluciones.
+
+Una misma cuenta de la comunidad puede reportar pérdidas y hallazgos. El perfil de navegación no otorga permisos de personal responsable.
+
+## Funcionalidades
+
+- **Cuentas de usuario:** registro, inicio y cierre de sesión, verificación de correo y recuperación de contraseña mediante enlaces de un solo uso.
+- **Reportes de objetos:** registro de pérdidas y hallazgos con descripción, categoría, ubicación, fecha y hasta tres fotografías.
+- **Búsqueda y filtros:** consulta de reportes por texto, categoría y tipo de reporte.
+- **Coincidencias con IA:** comparación de descripciones y fotografías, con una explicación de similitudes y diferencias.
+- **Reclamaciones:** envío de información privada que ayude a demostrar la propiedad y consulta del estado de la solicitud.
+- **Gestión de devoluciones:** revisión de reclamaciones, vinculación de pérdida y hallazgo y cierre de ambos reportes al registrar la entrega.
+- **Notificaciones internas:** avisos de coincidencias y cambios en las reclamaciones.
+- **Indicadores:** consulta de recuperaciones y tiempos de devolución para el personal responsable.
+
+## ¿Cómo funciona?
+
+1. **Reporta:** crea una cuenta y registra el objeto que perdiste o encontraste.
+2. **Busca coincidencias:** explora los reportes o solicita una comparación con IA.
+3. **Reclama:** si identificas un objeto que podría ser tuyo, aporta un detalle privado para su verificación.
+4. **Recupera:** el personal responsable revisa la solicitud y, cuando corresponde, registra la devolución y el cierre del caso.
+
+## IA y arquitectura
+
+El análisis de coincidencias utiliza dos roles en una secuencia controlada: uno extrae atributos del objeto a partir de texto e imágenes y otro compara esos atributos y explica las posibles coincidencias. Las herramientas **MCP** consultan reportes candidatos con acceso de solo lectura. El modelo se ejecuta localmente mediante **Ollama y Gemma 3**.
+
+La IA ofrece sugerencias; no acredita la propiedad ni aprueba reclamaciones o entregas.
+
+![Arquitectura de DóndeQuedó](docs/specs/architecture-final.png)
+
+[Descripción de la arquitectura](docs/specs/architecture.md) · [Diagrama editable en draw.io](docs/specs/architecture-final.drawio)
+
+## Tecnologías
+
+- **Interfaz:** HTML, CSS y JavaScript.
+- **Backend:** Python, API HTTP y servidor ASGI con Uvicorn para despliegue.
+- **Persistencia:** SQLite y almacenamiento privado de fotografías.
+- **IA:** Ollama, Gemma 3 con visión y SDK oficial de MCP.
+- **Autenticación:** Argon2id para contraseñas, sesiones y permisos validados en el servidor; integraciones OIDC para Google y Microsoft.
+- **Despliegue y calidad:** Docker, Docker Compose, Caddy, GitHub Actions, unittest, Node.js y axe-core.
+
+## Instalación y ejecución
+
+### Requisitos
+
+- Python **3.14**, versión utilizada para las dependencias fijadas y CI.
+- Git para clonar el repositorio.
+- Ollama y el modelo `gemma3:4b` para utilizar las coincidencias con IA.
+- Node.js **22** para ejecutar las pruebas de JavaScript.
+
+La gestión de reportes y la búsqueda manual funcionan sin el modelo de IA.
+
+### Iniciar la aplicación
 
 ```sh
-python3 -m venv .venv
+git clone https://github.com/rodriguezac/DondeQuedo.git
+cd DondeQuedo
+python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements-lock.txt
 .venv/bin/python -m campus_recupera.app_server
 ```
 
-Abre **http://127.0.0.1:8765/**. Registro y acceso: `/login`; aplicación: `/app`. La base `var/app.sqlite3`, fotos y buzones privados quedan fuera de Git.
+Abre [http://127.0.0.1:8765](http://127.0.0.1:8765). Puedes crear tu cuenta desde la pantalla de acceso.
 
-El registro crea miembros. Estudiante/persona que encuentra son preferencias, no privilegios. Para provisionar personal, la CLI pide la contraseña sin mostrarla:
+Estos comandos utilizan la estructura del entorno virtual en macOS/Linux. En Windows, utiliza `py -3.14` y sustituye `.venv/bin/python` por `.venv\Scripts\python.exe`.
 
-```sh
-.venv/bin/python -m campus_recupera.manage create-custodian \
-  --name "Responsable de prueba" --email "responsable@example.test"
-```
+### Habilitar la IA local
 
-### Modelo multimodal
-
-Con Ollama ejecutándose localmente:
+Con Ollama instalado y en ejecución:
 
 ```sh
 ollama pull gemma3:4b
 ```
 
-La aplicación utiliza `127.0.0.1:11434`, hasta cuatro candidatos y una foto por reporte. `GET /api/ai/status` con sesión comprueba instalación/visión; `/health` solo comprueba la aplicación. Si no hay modelo, los reportes y la búsqueda manual siguen funcionando.
+La aplicación se conecta a Ollama en `http://127.0.0.1:11434`. La inferencia requiere memoria disponible y su duración depende del equipo.
 
-## Despliegue Docker local
+### Crear una cuenta de personal responsable
+
+El registro web crea cuentas de la comunidad. Para crear personal autorizado, ejecuta desde la raíz del proyecto:
+
+```sh
+.venv/bin/python -m campus_recupera.manage create-custodian \
+  --name "Responsable" --email "responsable@example.test"
+```
+
+La herramienta solicita y confirma la contraseña de forma interactiva.
+
+### Ejecutar con Docker
+
+Como alternativa, con Docker y Docker Compose disponibles:
 
 ```sh
 docker compose -f compose.local.yaml up -d --build
 ```
 
-Abre **http://127.0.0.1:8780/**. Se usa un servidor ASGI, contenedor sin root y volumen persistente separado. Se comprobó que una cuenta y un reporte sobreviven a un reinicio. Este perfil **no descarga ni incluye el modelo**; no equivale a una publicación en internet.
+Abre [http://127.0.0.1:8780](http://127.0.0.1:8780). Este perfil usa un volumen persistente separado y permite utilizar el flujo manual; no incluye el modelo de IA.
 
-El perfil `compose.yaml` prepara aplicación, Ollama y Caddy para HTTPS. Requiere dominio/configuración. Conserva Host/Origin/CSRF, cookies Secure y HSTS; solo acepta IP delegada del proxy explícitamente confiable. Instrucciones en [despliegue](deploy/DEPLOYMENT.md).
+Para configurar aplicación, Ollama y HTTPS con Caddy, consulta la [guía de despliegue](deploy/DEPLOYMENT.md).
 
-## Demo para la presentación
+## Configuración y privacidad
 
-Prepara datos ficticios en destinos nuevos, sin sobrescribir información:
+La aplicación guarda su base de datos, fotografías y buzones de desarrollo dentro de `var/`, excluido del repositorio. Las fotografías de los reportes requieren una sesión de la comunidad; la evidencia de una reclamación solo es accesible para su autor y el personal responsable.
 
-```sh
-.venv/bin/python -m campus_recupera.presentation_demo --prepare-ai
-.venv/bin/python -m campus_recupera.app_server \
-  --database var/presentation.sqlite3 --photos var/presentation-photos --port 8769
-```
+La plantilla [`.env.example`](.env.example) documenta las variables de correo y proveedores de identidad. La aplicación lee variables de entorno y **no carga automáticamente archivos `.env`**. Las credenciales deben permanecer fuera de Git.
 
-Abre **http://127.0.0.1:8769/app**. El preparador guarda contraseñas aleatorias en `var/presentation-access.txt` con permisos privados. Son cuentas reales de prueba y una búsqueda real opcional; no se fabrican coincidencias. Si los destinos ya existen, usa la demo preparada o elige rutas nuevas. [Guion y preparación](docs/presentation/README.md).
+En desarrollo, los mensajes de verificación y recuperación se guardan en un buzón local. El envío por SMTP y el acceso con Google o Microsoft requieren configuración externa. Consulta la [guía de correo e inicio de sesión](docs/CONFIGURACION-CORREO-SSO.md).
 
-La demo visual antigua en puerto 8767 conserva identidades simuladas y está separada de esta demo autenticada.
+## Pruebas
 
-## Validación y accesibilidad
+Desde la raíz del proyecto, con las dependencias instaladas:
 
 ```sh
-.venv/bin/python .agents/skills/dondequedo-review/scripts/verify_project.py --project .
+.venv/bin/python -m unittest discover -s tests -v
 node --test tests/accessibility.test.cjs
 ```
 
-La batería cubre dominio, autenticación, medios, HTTP, MCP, entrega vinculada, permisos y despliegue. Las pruebas de MCP ejecutan procesos stdio reales. Las unitarias del modelo usan respuestas simuladas explícitas; las de OAuth usan RSA real e intercambio/JWK simulado. CI también valida JavaScript, Compose y build/smoke de la imagen sin descargar modelos.
+Las pruebas cubren reglas de negocio, cuentas, permisos, fotografías, reclamaciones, devoluciones, API, MCP y configuración de despliegue. GitHub Actions también valida JavaScript y construye y comprueba la imagen Docker.
 
-La revisión de accesibilidad incluye axe local, teclado, foco, etiquetas, contraste y movimiento reducido. [Alcance y evidencias](docs/ACCESSIBILITY.md). No se presenta como certificación universal WCAG.
+Las pruebas unitarias del modelo utilizan respuestas simuladas. Las ejecuciones con IA real se documentan por separado en las [evidencias](docs/evidence/evaluation-2026-12-06-v2.json). La revisión de accesibilidad y su alcance están en [ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
-## Evaluación real de IA
+## Estado del proyecto
 
-Se conservaron dos corridas sobre **seis pares sintéticos con expectativas congeladas**: 5/6 cumplen; se recuperan los dos positivos, pero E02 sigue como falso positivo medium entre tres negativos. El ambiguo produce sugerencia media. Son dibujos técnicos, no una muestra representativa ni probabilidades calibradas. [Evidencia](docs/evidence/evaluation-2026-12-06-v2.json) · [Issue E02](https://github.com/rodriguezac/DondeQuedo/issues/3).
+Prototipo académico funcional con autenticación, reportes, fotografías, coincidencias con IA local y proceso de reclamación y devolución. Incluye despliegue local con Docker y configuración para HTTPS.
 
-## Configuración externa pendiente
+- **Integraciones externas:** Google, Microsoft y SMTP están implementados; su activación y prueba con credenciales reales están pendientes.
+- **Publicación:** el proyecto se ejecuta localmente; el alojamiento público y el dominio no están configurados.
+- **Evaluación de IA:** cinco de seis pares sintéticos cumplen los criterios definidos. Se conserva un falso positivo para seguimiento; este resultado no representa precisión sobre objetos reales. [Seguimiento de IA](https://github.com/rodriguezac/DondeQuedo/issues/3).
 
-Google, Microsoft y SMTP están implementados, pero necesitan credenciales y pruebas externas. Sus botones permanecen deshabilitados sin configuración. El correo predeterminado se guarda en buzón local y no demuestra recepción externa ni SSO institucional. [Guía de activación](docs/CONFIGURACION-CORREO-SSO.md) · [Issue](https://github.com/rodriguezac/DondeQuedo/issues/4).
+## Documentación
 
-## Entregables y trazabilidad
+- [Problema y resultado esperado](docs/specs/outcome.md).
+- [Reglas de negocio](docs/specs/business-rules.md), [API](docs/specs/api.md) y [modelo de datos](docs/specs/data-model.md).
+- [Presentación y preparación de la demo](docs/presentation/README.md).
+- [AI Development Log](docs/AI-DEVELOPMENT-LOG.md): aportes de los agentes, decisiones y correcciones durante el desarrollo.
+- [Historial de cambios](docs/CHANGELOG.md) y [backlog](docs/issues/BACKLOG.md).
+- [Issues del repositorio](https://github.com/rodriguezac/DondeQuedo/issues).
 
-- [Consigna registrada desde Teams](docs/CONSIGNA.md): repositorio Git con ramas, issues, commits humano/agente y PRs o equivalente; no prescribe GitHub exclusivamente.
-- [Arquitectura final PNG](docs/specs/architecture-final.png) · [SVG](docs/specs/architecture-final.svg) · [draw.io editable](docs/specs/architecture-final.drawio) · [original](docs/specs/architecture-original.png).
-- [Presentación de cinco láminas y guion de 3:40](docs/presentation/README.md).
-- [Outcome](docs/specs/outcome.md), [reglas](docs/specs/business-rules.md), [API](docs/specs/api.md), [modelo de datos](docs/specs/data-model.md) y [arquitectura](docs/specs/architecture.md).
-- [AI Development Log](docs/AI-DEVELOPMENT-LOG.md), [historial](docs/CHANGELOG.md), [revisión de 16 laboratorios](docs/course/LABORATORIOS.md) y [skill propia](.agents/skills/dondequedo-review/SKILL.md).
-- [Issues](https://github.com/rodriguezac/DondeQuedo/issues), [PRs](https://github.com/rodriguezac/DondeQuedo/pulls) y [CI](https://github.com/rodriguezac/DondeQuedo/actions).
+## Contexto académico
 
-Las decisiones de la estudiante, contribuciones de agentes, errores y comprobaciones se distinguen en el log. No se inventa un porcentaje de aceleración ni aceptación humana. Leer las 16 guías no equivale a ejecutar todas sus prácticas. No se ha entregado el proyecto ni enviado mensajes al profesor desde esta tarea.
+Proyecto final de **DSaIA-242**, asignatura de Desarrollo de Software, en la **Universidad Tecnológica de Panamá**, enfocado en aplicar IA generativa y agentes al ciclo de desarrollo de software.
+
+**Autora:** Angélica Rodríguez.
+
+**Facilitador:** Regis Rivera.
