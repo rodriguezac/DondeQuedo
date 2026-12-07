@@ -7,13 +7,13 @@ docker compose -f compose.local.yaml up -d --build
 docker compose -f compose.local.yaml ps
 ```
 
-La aplicación abre en **http://127.0.0.1:8780** y usa el volumen `local_app_data`, distinto de `var/app.sqlite3`. Imagen Python fijada, UID10001, sistema de archivos de solo lectura y directorio de datos persistente. Se comprobó registro/login/reporte, reinicio del contenedor y conservación de esos datos. No se enviaron correos externos ni se configuró OAuth. Este perfil no incluye un modelo de IA; permite usar el flujo manual.
+La aplicación abre en **http://127.0.0.1:8780** y usa el volumen `local_app_data`, distinto de `var/app.sqlite3`. Imagen Python fijada, UID 10001, sistema de archivos de solo lectura y directorio de datos persistente. Se comprobó registro/login/reporte, reinicio del contenedor y conservación de esos datos. No se enviaron correos externos ni se configuró OAuth. Este perfil no incluye un modelo de IA; permite usar el flujo manual.
 
-Para detener sin borrar datos: `docker compose -f compose.local.yaml stop`. No se requiere ningún servicio de pago. El servidor nativo de desarrollo sigue disponible en8765 y la demo de presentación en8769, con sus propias bases.
+Para detener sin borrar datos: `docker compose -f compose.local.yaml stop`. No se requiere ningún servicio de pago. El servidor nativo de desarrollo sigue disponible en 8765 y la demo de presentación en 8769, con sus propias bases.
 
 ## Perfil HTTPS — preparado, no publicado
 
-Requiere un servidor/dominio reales, DNS y puertos80/443. La red de aplicación usa172.29.247.0/28; si coincide con otra red del operador, ajustar sus IPs y la IP de proxy permitida juntas antes de iniciar.
+Requiere un servidor/dominio reales, DNS y puertos 80/443. La red de aplicación usa 172.29.247.0/28; si coincide con otra red del operador, ajustar sus IPs y la IP de proxy permitida juntas antes de iniciar.
 
 ```sh
 cp deploy/runtime.env.example .env.production
