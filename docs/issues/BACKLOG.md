@@ -1,6 +1,6 @@
-# Backlog — issues locales
+# Backlog — seguimiento de DóndeQuedó
 
-Estos registros viven en el repositorio; todavía no son issues publicados en GitHub u otra plataforma.
+Seguimiento detallado local, vinculado a los issues públicos #1–4 y PR #5 de https://github.com/rodriguezac/DondeQuedo.
 
 ## Actualización 0.4 — 6 de diciembre de 2026
 
@@ -19,15 +19,15 @@ Estos registros viven en el repositorio; todavía no son issues publicados en Gi
 
 - **CR-001 · P0 · Dominio de reportes.** Registrar y consultar objetos perdidos/encontrados con SQLite. Criterios CA-01 y BR-01/02. Evidencia: pruebas de dominio y API.
 - **CR-002 · P0 · Reclamación y devolución.** Evidencia privada, revisión por responsable, bloqueo de autoaprobación, transacciones y auditoría. Criterios CA-03/04/05. Evidencia: pruebas incluyendo aprobaciones concurrentes.
-- **CR-003 · P0 · Base documental y repositorio.** README, consigna, specs, backlog, roles y log. Git local y rama de trabajo. No incluye repositorio remoto ni PR publicado.
+- **CR-003 · P0 · Base documental y repositorio.** README, consigna, specs, backlog, roles y log. Git local y rama de trabajo. Remoto y PR #5 publicados.
 
 ## Seguimiento de funcionalidades — prioridad P0
 
-- **CR-005 · Interfaz web y navegación · IMPLEMENTADO LOCALMENTE.** Portada, acceso, catálogo, Mis reportes, fotos, coincidencias con progreso y explicación, reclamación y bandeja del responsable. CUA verificó registro/login/logout, perfil comunidad, subida y resultado real de IA. Móvil de 390px sin desbordamiento. Pendiente auditoría completa de accesibilidad y más dispositivos.
-- **CR-006 · Identidad real y permisos · IMPLEMENTADO LOCALMENTE.** Cuentas con Argon2id, sesiones persistentes de 12h, logout, CSRF y permisos del servidor. Personal creado únicamente por CLI. No se ha conectado SSO institucional, SMTP ni verificación de correo; esa ampliación sigue pendiente.
+- **CR-005 · Interfaz web y navegación · IMPLEMENTADO LOCALMENTE.** Portada, acceso, catálogo, Mis reportes, fotos, coincidencias con progreso y explicación, reclamación y bandeja del responsable. CUA verificó registro/login/logout, perfil comunidad, subida y resultado real de IA. Móvil de 390px sin desbordamiento. Revisión de accesibilidad completada con alcance y límites en docs/ACCESSIBILITY.md; ampliar dispositivos y tecnologías de asistencia.
+- **CR-006 · Identidad real y permisos · IMPLEMENTADO LOCALMENTE.** Cuentas con Argon2id, sesiones persistentes de 12h, logout, CSRF y permisos del servidor. Personal creado únicamente por CLI. Verificación implementada; activación externa de Google/Microsoft/SMTP pendiente.
 - **CR-007 · Fotografías privadas · IMPLEMENTADO.** JPEG/PNG/WebP validados, máximo 6MiB/16MP y tres por reporte abierto; normalización JPEG sin EXIF y almacenamiento fuera de web. Lectura solo con sesión de la comunidad; subida por dueño o responsable. La evidencia de reclamación continúa restringida y no llega al modelo. Criterio CA-07.
 - **CR-008 · MCP · IMPLEMENTADO.** SDK oficial v1, transporte stdio real, dos herramientas de solo lectura, actor/fuente fijados por servidor, SQLite mode=ro. Pruebas reales de initialize/list_tools/call_tool.
-- **CR-009 · IA generativa multiagente del producto · IMPLEMENTADO Y SMOKE LIVE COMPLETADO.** Ollama local y modelo con visión; analista de atributos y comparador en pipeline fijo. Esquemas estrictos, candidatos autorizados, razones/diferencias, persistencia de ejecuciones y estados. No es un bucle autónomo. Las pruebas automatizadas simulan el modelo; dos ejecuciones reales del mismo caso positivo sintético, incluida la web, completaron la coincidencia esperada; evidencias separadas en docs/evidence. Pendiente evaluación con casos etiquetados. Criterios CA-08/09/10/11.
+- **CR-009 · IA generativa multiagente del producto · IMPLEMENTADO Y SMOKE LIVE COMPLETADO.** Ollama local y modelo con visión; analista de atributos y comparador en pipeline fijo. Esquemas estrictos, candidatos autorizados, razones/diferencias, persistencia de ejecuciones y estados. No es un bucle autónomo. Las pruebas automatizadas simulan el modelo; dos ejecuciones reales del mismo caso positivo sintético, incluida la web, completaron la coincidencia esperada; evidencias separadas en docs/evidence. Evaluación inicial de seis casos sintéticos completada; ampliar fotografías naturales. Criterios CA-08/09/10/11.
 - **CR-010 · Revisión independiente · COMPLETADA PARA ESTA INTEGRACIÓN LOCAL.** Revisión backend independiente, dos hallazgos corregidos, QA de 62 casos y comprobaciones posteriores al prompt/JS. Informes en auth-photos-ai. No equivale a aceptación humana, auditoría completa de seguridad o certificación de producción.
 
 - **CR-020 · Enlaces profundos tras 100 reportes · CORREGIDO.** showDetail consulta GET /api/reports/{id}, sin depender de state.reports, y muestra errores. La nueva API prueba consulta individual autenticada. El catálogo conserva su límite de cien; no se introduce paginación todavía.
@@ -36,9 +36,9 @@ Estos registros viven en el repositorio; todavía no son issues publicados en Gi
 
 - **CR-011 · Notificaciones · BANDEJA INTERNA COMPLETADA.** Coincidencias y reclamaciones, aislamiento por destinatario, lectura y eventos idempotentes. Avisos por correo externo y reintentos duraderos siguen pendientes; el correo actual cubre verificación/reset.
 - **CR-012 · Reportes vinculados y métricas · IMPLEMENTADO.** Personal vincula pérdida del reclamante aprobado con hallazgo; cierre de ambos, auditoría/avisos atómicos y métricas distinguiendo pares/entregas sin vínculo. Falta recopilar datos de un piloto real.
-- **CR-013 · CI y despliegue.** Ejecutar pruebas en cada cambio, configurar almacenamiento/secretos y publicar entorno de demo con autenticación real.
-- **CR-014 · Remoto, issues y PRs.** Crear remoto en la plataforma elegida, publicar issues y abrir PR revisable. Las ramas locales no cuentan como PR remoto.
-- **CR-016 · Presentación.** Hasta 5 diapositivas y 4 minutos, arquitectura original/final, cuatro entregables de la guía, AI Development Log y demo.
-- **CR-017 · Evidencia final.** Revisar documentación, pruebas, diagrama actualizado, logs y empaquetado; aclarar diferencia entre fecha de Teams y PDF.
+- **CR-013 · CI y despliegue · CI Y DOCKER LOCAL COMPLETADOS.** GitHub Actions aprobó 112 pruebas Python, 6 Node, validación y build/smoke. Docker local en 8780 con persistencia; HTTPS/Caddy preparado. Hosting público, dominio y credenciales externas pendientes.
+- **CR-014 · Remoto, issues y PRs · COMPLETADO.** Repositorio público rodriguezac/DondeQuedo, cuatro issues y PR #5 real con CI.
+- **CR-016 · Presentación · PREPARADA.** Cinco diapositivas editables, arquitectura original/final, cuatro evidencias y guion de 3:40 con demo aislada e IA real persistida. Ensayo personal y exposición pendientes de la estudiante.
+- **CR-017 · Evidencia final · PREPARADA.** Diagrama final PNG/SVG/draw.io, documentación, trazabilidad, capturas y tests; entrega al profesor y confirmación de fecha pendientes de la estudiante.
 
-Próximo orden: activar/probar proveedores externos, mejorar el falso positivo E02 y ampliar evaluación con datos etiquetados, accesibilidad, avisos externos si se requieren, CI, despliegue y entrega final. No se da por cerrado ningún trabajo pendiente para cumplir solo con el nombre del entregable.
+Próximo orden: activar/probar proveedores externos si se requieren, mejorar E02 y ampliar evaluación, configurar hosting público si se requiere, ensayar y realizar la entrega. No se da por cerrado ningún trabajo pendiente para cumplir solo con el nombre del entregable.
