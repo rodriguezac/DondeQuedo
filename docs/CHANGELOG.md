@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 0.5.0 — Entrega final — 2026-12-06
+
+- Repositorio GitHub público con README, historial, ramas e issues.
+- Revisión de accesibilidad, arnés axe local y correcciones de teclado, foco, nombres y contraste.
+- Servidor ASGI de producción, Docker no root, Compose local y configuración HTTPS con Caddy.
+- Workflow de CI con pruebas, validación de skill, JavaScript, Compose y construcción/smoke de imagen.
+- Diagrama final editable, presentación de cinco diapositivas y guion de 3:40 con demo aislada real.
+- 112 pruebas Python y 6 pruebas Node aprobadas localmente. Activación externa OAuth/SMTP y hosting público pendientes.
+
 ## Revisión de curso y primera ronda multiagente — 2026-12-05
 
 - Revisión de 16 guías, 112 páginas, con fuentes, hashes y aplicación de conceptos.

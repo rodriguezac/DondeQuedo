@@ -40,11 +40,12 @@ function visual(report,extra=''){
   const first=(report.photos||[]).find(photo=>photoURL(photo));
   return first?`<div class="object-visual report-photo ${extra}"><img src="${photoURL(first)}" alt="Fotografía de ${escapeHTML(report.title)}" loading="lazy"></div>`:illustration(report.category,extra);
 }
-function empty(title,description){return `<div class="empty-state"><h3>${escapeHTML(title)}</h3><p>${escapeHTML(description)}</p></div>`;}
+function empty(title,description){return `<div class="empty-state"><h2>${escapeHTML(title)}</h2><p>${escapeHTML(description)}</p></div>`;}
 function setView(view){
   state.view=view;
   for(const name of ['reports','matches','claims','about','notifications','metrics'])$(`#${name}-view`).hidden=name!==view;
-  all('.nav-item').forEach(button=>button.classList.toggle('active',button.dataset.view===view));
+  all('.nav-item').forEach(button=>{const active=button.dataset.view===view;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
+  DQA11y.focusHeading($(`#${view}-view`));
   $('#breadcrumb-current').textContent=view==='reports'?'Objetos perdidos y encontrados':view==='claims'?(isStaff()?'Panel del responsable':'Mis reclamaciones'):view==='matches'?'Coincidencias':'Sobre el proyecto';
   if(view!=='matches')clearTimeout(state.pollTimer);
   if(view==='claims')renderClaims();
@@ -76,7 +77,7 @@ function renderReports(){
   $('#stat-found').textContent=state.reports.filter(r=>r.kind==='found'&&r.status==='open').length;
   $('#stat-returned').textContent=state.reports.filter(r=>r.status==='returned'&&r.kind==='found').length;
   $('#result-count').textContent=`${reports.length} ${reports.length===1?'reporte':'reportes'}`;
-  $('#reports-grid').innerHTML=reports.length?reports.map(report=>`<button class="report-card" data-report="${escapeHTML(report.id)}" aria-label="Ver ${escapeHTML(report.title)}">${visual(report).replace('</div>',`<span class="object-kind ${report.kind==='lost'?'lost':''}">${report.kind==='lost'?'Perdido':'Encontrado'}</span></div>`)}<div class="card-body"><div class="card-category">${escapeHTML(report.category)}</div><h3 class="card-title">${escapeHTML(report.title)}</h3><p class="card-description">${escapeHTML(report.description)}</p><div class="card-meta"><span>${escapeHTML(report.location)}</span><time datetime="${escapeHTML(report.event_date)}">${dateLabel(report.event_date)}</time></div></div>${report.status==='returned'?'<span class="card-returned">Devuelto a su propietario</span>':''}</button>`).join(''):empty(state.kind==='mine'?'Tus historias empiezan aquí':'No hay reportes con esos filtros',state.kind==='mine'?'Registra un objeto perdido o un hallazgo para empezar.':'Prueba otra palabra, lugar o categoría.');
+  $('#reports-grid').innerHTML=reports.length?reports.map(report=>`<button class="report-card" data-report="${escapeHTML(report.id)}">${visual(report).replace('</div>',`<span class="object-kind ${report.kind==='lost'?'lost':''}">${report.kind==='lost'?'Perdido':'Encontrado'}</span></div>`)}<div class="card-body"><div class="card-category">${escapeHTML(report.category)}</div><h3 class="card-title">${escapeHTML(report.title)}</h3><p class="card-description">${escapeHTML(report.description)}</p><div class="card-meta"><span>${escapeHTML(report.location)}</span><time datetime="${escapeHTML(report.event_date)}">${dateLabel(report.event_date)}</time></div></div>${report.status==='returned'?'<span class="card-returned">Devuelto a su propietario</span>':''}</button>`).join(''):empty(state.kind==='mine'?'Tus historias empiezan aquí':'No hay reportes con esos filtros',state.kind==='mine'?'Registra un objeto perdido o un hallazgo para empezar.':'Prueba otra palabra, lugar o categoría.');
 }
 function renderClaims(){
   $('#claims-nav-label').textContent=isStaff()?'Panel del responsable':'Mis reclamaciones';
@@ -105,11 +106,11 @@ async function showDetail(id){
     const photos=(report.photos||[]).filter(photo=>photoURL(photo));
     const gallery=photos.length?`<div class="photo-gallery">${photos.map(photo=>`<img src="${photoURL(photo)}" alt="Fotografía del objeto ${escapeHTML(report.title)}" loading="lazy">`).join('')}</div>`:illustration(report.category,'detail-visual');
     $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO'}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${photos.length<3?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${report.kind==='found'?'¿Crees que es tuyo? Comparte un detalle privado para que el personal revise tu solicitud.':'La búsqueda manual sigue disponible aunque el análisis con IA no esté disponible.'}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${canClaim?'<button class="button primary" id="begin-claim">Creo que es mío</button>':alreadyClaimed?'<button class="button primary" id="see-my-claim">Ver mi reclamación</button>':''}</div>`;
-    if(!$('#detail-dialog').open)$('#detail-dialog').showModal();
+    if(!$('#detail-dialog').open)DQA11y.openDialog($('#detail-dialog'));else DQA11y.focus($('#detail-content h2'));
   }catch(error){toast(error.message);}
 }
 function setKind(kind){state.kind=kind;all('.filter-tab').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});renderReports();}
-function openReport(kind='lost'){$('#report-form').reset();$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();$('#report-dialog').showModal();}
+function openReport(kind='lost'){$('#report-form').reset();$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();DQA11y.openDialog($('#report-dialog'));}
 function validateFiles(files,limit=3){
   if(files.length>limit)throw new Error(`Puedes añadir hasta ${limit} ${limit===1?'fotografía':'fotografías'} en esta carga.`);
   for(const file of files){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige fotografías JPEG, PNG o WebP.');if(file.size>6*1024*1024)throw new Error('Cada fotografía debe ocupar como máximo 6 MiB.');}
@@ -132,6 +133,8 @@ function renderMatchControls(){
 function renderMatchRun(){
   const run=state.matchRun;
   renderMatchControls();
+  const status=run?({queued:'Búsqueda en espera.',running:'Buscando coincidencias.',completed:`Búsqueda completada: ${(run.matches||[]).length} posibles coincidencias.`,failed:'La búsqueda no pudo completarse.'}[run.status]||''):'';
+  DQA11y.status($('#match-status'),status);
   if(!state.matchSource){$('#match-progress').innerHTML='';$('#match-results').innerHTML=empty('Empieza con tu reporte','Registra lo que perdiste o encontraste para buscar posibles coincidencias.');return;}
   if(!run||run.status==='not_started'){$('#match-progress').innerHTML='';$('#match-results').innerHTML=empty('Una pista puede conectar todo','Inicia una búsqueda para comparar este reporte con objetos de tipo opuesto.');return;}
   const names={queued:'Tu búsqueda está en espera',running:'Estamos conectando las pistas',completed:'Búsqueda completada',failed:'La búsqueda no pudo completarse'};
@@ -180,13 +183,13 @@ document.addEventListener('change',async event=>{
 document.addEventListener('click',async event=>{
   const close=event.target.closest('.close-dialog');if(close){close.closest('dialog').close();return;}
   const report=event.target.closest('[data-report],[data-open-report]');if(report){await showDetail(report.dataset.report||report.dataset.openReport);return;}
-  if(event.target.closest('#begin-claim')){$('#detail-dialog').close();$('#claim-form').reset();$('#claim-error').textContent='';$('#claim-object-title').textContent=state.selected.title;$('#claim-dialog').showModal();return;}
+  if(event.target.closest('#begin-claim')){$('#detail-dialog').close();$('#claim-form').reset();$('#claim-error').textContent='';$('#claim-object-title').textContent=state.selected.title;DQA11y.openDialog($('#claim-dialog'));return;}
   if(event.target.closest('#see-my-claim')){$('#detail-dialog').close();setView('claims');return;}
   if(event.target.closest('#detail-matches')){const id=state.selected.id;$('#detail-dialog').close();state.matchSource=id;setView('matches');return;}
-  const review=event.target.closest('[data-review]');if(review){review.disabled=true;try{await api(`/api/claims/${review.dataset.review}/review`,{method:'POST',body:JSON.stringify({decision:review.dataset.decision})});await load();toast(review.dataset.decision==='approved'?'Reclamación aprobada. La entrega aún debe registrarse.':'Reclamación no aprobada.');}catch(error){toast(error.message);}finally{review.disabled=false;}}
-  const returned=event.target.closest('[data-return]');if(returned){state.returnId=returned.dataset.return;$('#return-error').textContent='';$('#return-dialog').showModal();}
+  const review=event.target.closest('[data-review]');if(review){review.disabled=true;try{await api(`/api/claims/${review.dataset.review}/review`,{method:'POST',body:JSON.stringify({decision:review.dataset.decision})});await load();DQA11y.focusHeading($('#claims-view'));toast(review.dataset.decision==='approved'?'Reclamación aprobada. La entrega aún debe registrarse.':'Reclamación no aprobada.');}catch(error){toast(error.message);}finally{review.disabled=false;}}
+  const returned=event.target.closest('[data-return]');if(returned){state.returnId=returned.dataset.return;$('#return-error').textContent='';DQA11y.openDialog($('#return-dialog'));}
 });
-function submit(form,errorSelector,operation){form.addEventListener('submit',async event=>{event.preventDefault();const button=form.querySelector('[type="submit"]');button.disabled=true;$(errorSelector).textContent='';try{await operation(new FormData(form));}catch(error){$(errorSelector).textContent=error.message;}finally{button.disabled=false;}});}
+function submit(form,errorSelector,operation){form.addEventListener('submit',async event=>{event.preventDefault();const button=form.querySelector('[type="submit"]');button.disabled=true;$(errorSelector).textContent='';try{await operation(new FormData(form));}catch(error){DQA11y.error($(errorSelector),error.message);}finally{button.disabled=false;}});}
 submit($('#report-form'),'#report-error',async data=>{
   const files=[...$('#report-photos').files];validateFiles(files);const payload=Object.fromEntries(data);delete payload.photos;
   const report=await api('/api/reports',{method:'POST',body:JSON.stringify(payload)});$('#report-dialog').close();

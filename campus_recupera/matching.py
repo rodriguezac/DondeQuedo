@@ -83,10 +83,17 @@ class ModelFailure(Exception):
 
 
 class MatchingService:
-    def __init__(self, service, media, model='gemma3:4b', ollama_url='http://127.0.0.1:11434'):
+    def __init__(self, service, media, model='gemma3:4b', ollama_url='http://127.0.0.1:11434', *, allow_container_ollama=False):
         parsed = urlsplit(ollama_url)
-        if parsed.scheme != 'http' or parsed.hostname not in ('127.0.0.1', 'localhost', '::1') or parsed.username or parsed.password:
-            raise ValueError('El modelo debe ser un servicio local sin credenciales en la URL')
+        try:
+            port = parsed.port
+        except ValueError:
+            raise ValueError('Puerto del modelo inválido') from None
+        local = parsed.hostname in ('127.0.0.1', 'localhost', '::1')
+        container = allow_container_ollama is True and parsed.hostname == 'ollama' and port == 11434
+        if (parsed.scheme != 'http' or not (local or container) or parsed.username or parsed.password
+                or parsed.path not in ('', '/') or parsed.query or parsed.fragment):
+            raise ValueError('El modelo debe ser loopback o el servicio ollama explícitamente habilitado')
         self.service = service
         NotificationStore(service)
         self.media = media

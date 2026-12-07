@@ -38,7 +38,7 @@ form.addEventListener('submit',async event=>{
     if(!response.ok)throw new Error(body.error||'No se pudo acceder a la cuenta.');
     form.elements.password.value='';form.elements.password_confirmation.value='';
     location.assign(next);
-  } catch(error){document.querySelector('#auth-error').textContent=error.message||'No se pudo conectar. Intenta de nuevo.';}
+  } catch(error){DQA11y.error(document.querySelector('#auth-error'),error.message||'No se pudo conectar. Intenta de nuevo.');}
   finally{button.disabled=false;}
 });
 if(new URLSearchParams(location.search).get('mode')==='register')setMode('register');

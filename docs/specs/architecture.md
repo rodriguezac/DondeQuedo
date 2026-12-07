@@ -9,7 +9,7 @@ Google/Microsoft y SMTP están preparados pero **sin credenciales activas**; la 
 La evaluación reproducible de seis casos usa Ollama y MCP reales con imágenes sintéticas, corpus congelado y archivos de resultados nuevos por corrida. Resultado observado: 5/6; persiste un falso positivo. La skill propia `.agents/skills/dondequedo-review` incluye verificador probado; es un procedimiento del agente de desarrollo, no un tercer agente autónomo del producto.
 
 
-Estado documentado al **6 de diciembre de 2026**. Se conserva `architecture-original.png` y `.drawio` como propuesta original; aún debe actualizarse el diagrama final de entrega.
+Estado documentado al **6 de diciembre de 2026**. Se conserva `architecture-original.png` y `.drawio` como propuesta original; el diagrama final está disponible en `architecture-final.png`, `.svg` y `.drawio`.
 
 ## Aplicación principal integrada
 
@@ -17,11 +17,11 @@ Navegador → HTML/CSS/JavaScript → `app_server.py` en loopback → módulos d
 
 - **Interfaz:** portada `/`, aplicación `/app` y acceso `/login`, con identidad visual compartida. Los perfiles estudiante/comunidad son preferencias de experiencia; el rol de responsable proviene de la cuenta del servidor.
 - **Dominio (`service.py`):** reportes, reglas de reclamación, devolución, permisos y auditoría transaccional.
-- **Cuentas (`auth.py`):** usuarios persistentes, contraseñas Argon2id, sesiones con token hasheado, expiración, CSRF y límites de intentos. No hay verificación de correo, SSO ni recuperación de contraseña todavía. Personal responsable mediante CLI local `manage.py`.
+- **Cuentas (`auth.py`):** usuarios persistentes, contraseñas Argon2id, sesiones con token hasheado, expiración, CSRF y límites de intentos. Verificación y recuperación de contraseña implementadas; OIDC Google/Microsoft preparado, sin credenciales externas activas. Personal responsable mediante CLI local `manage.py`.
 - **Fotografías (`media.py`):** validación de contenido/tamaño/dimensiones, hasta tres fotos estáticas por reporte, recodificación sin metadatos heredados, permisos de subida y lectura autenticada. Archivos fuera del directorio estático.
-- **Datos:** base predeterminada `var/app.sqlite3`, fotografías `var/private-photos`. La aplicación escucha en `127.0.0.1:8765`; no es despliegue público ni servidor de producción.
+- **Datos:** base predeterminada `var/app.sqlite3`, fotografías `var/private-photos`. La aplicación de desarrollo escucha en `127.0.0.1:8765`. El despliegue Docker local usa `127.0.0.1:8780`; producción incorpora ASGI/Uvicorn y Caddy con HTTPS, pendiente de dominio público.
 
-El HTTP principal exige Host local, Origin de POST y CSRF en escrituras autenticadas. Los reportes son visibles para miembros autenticados. La evidencia de reclamación solo la consulta su autor o el responsable y no se entrega al análisis de coincidencias.
+El HTTP exige Host permitido, Origin de POST y CSRF en escrituras autenticadas. Producción fija el origen HTTPS y cookies Secure; solo confía en la IP de cliente sobrescrita por el proxy explícitamente autorizado. Los reportes son visibles para miembros autenticados. La evidencia de reclamación solo la consulta su autor o el responsable y no se entrega al análisis de coincidencias.
 
 ## MCP real para contexto autorizado
 
@@ -63,4 +63,4 @@ El resto de la aplicación sigue funcionando sin depender del modelo: guarda el 
 
 ## Objetivo pendiente
 
-Completar una evaluación con un conjunto de casos etiquetados, definir comportamiento ante coincidencias ambiguas, verificación de correo/SSO, avisos, enlace pérdida-hallazgo y métricas. Antes de publicar: servidor de producción, HTTPS, despliegue y revisión de límites operacionales. La guía permite local/nube/híbrido; no se presupone una plataforma obligatoria.
+Ampliar la evaluación más allá de seis pares sintéticos y resolver el falso positivo E02. Activar Google/Microsoft y SMTP mediante credenciales de la propietaria; configurar dominio y servidor público HTTPS. Los avisos, recuperación de cuenta, vínculos y métricas ya están implementados. Docker local fue ejecutado; las configuraciones de producción no equivalen a una publicación pública. La guía permite local/nube/híbrido; no se presupone una plataforma obligatoria.

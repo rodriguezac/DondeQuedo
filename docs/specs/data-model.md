@@ -25,7 +25,7 @@ La devolución crea `object.returned` y un `claim.rejected_on_return` por cada p
 
 ## Cuentas y sesiones
 
-- **users**: `id` PK, `name`, `email` UNIQUE, `password_hash`, `role`, `profile`, `email_verified`, `created_at`. Rol `member/custodian`; perfil `student/finder`. Registro web crea miembro, sin aceptar privilegios del cliente. Hash Argon2id; correo normalizado. La bandera `email_verified` se crea en 0: no existe aún flujo de verificación.
+- **users**: `id` PK, `name`, `email` UNIQUE, `password_hash`, `role`, `profile`, `email_verified`, `created_at`. Rol `member/custodian`; perfil `student/finder`. Registro web crea miembro, sin aceptar privilegios del cliente. Hash Argon2id; correo normalizado. La bandera `email_verified` se crea en 0 y cambia al consumir un token de verificación válido.
 - **sessions**: `token_hash` PK, `user_id` FK users con borrado en cascada, `csrf_token`, `created_at`, `expires_at`. Fechas numéricas epoch; sesión de 12 horas. El token de cookie no se almacena en claro.
 - **login_limits**: `key_hash` PK, `attempts`, `window_start`. Presupuestos por correo/cliente en ventana de 15 minutos; no guarda el correo o dirección de cliente en claro dentro de esa clave.
 
@@ -50,4 +50,4 @@ Un worker procesa hasta tres ejecuciones totales activas/en cola. En el arranque
 
 ## Evolución pendiente
 
-Usuarios institucionales/SSO y verificación de correo, recuperación de contraseña, notificaciones, relación explícita pérdida-hallazgo, métricas de recuperación sobre esos vínculos, migraciones versionadas y evaluación semántica del modelo. El coordinador registró una primera inferencia multimodal real y su coincidencia esperada en `docs/evidence/multimodal-live.json`. Ese smoke es evidencia separada de las pruebas simuladas; no constituye evaluación semántica general. La segunda ejecución posterior al ajuste de prompt también completó la coincidencia esperada desde la web; evidencia separada en `docs/evidence/multimodal-ui-live.json`.
+Activación externa de Google/Microsoft y SMTP, migraciones versionadas y evaluación con fotografías naturales. Verificación, recuperación, avisos, vínculo pérdida-hallazgo y métricas están implementados (ver extensión 0.4 al inicio). La evaluación real de seis pares sintéticos obtuvo 5/6 criterios, con falso positivo E02; no mide precisión poblacional. Evidencia y límites en `../evidence/`.
