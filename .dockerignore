@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!requirements-lock.txt
+!campus_recupera/
+!campus_recupera/**
+campus_recupera/**/__pycache__/
+campus_recupera/**/*.pyc

@@ -12,6 +12,6 @@ form.addEventListener('submit',async event=>{event.preventDefault();button.disab
  const body=mode==='forgot'?{email:form.elements.email.value}:{token};
  if(mode==='reset'){if(!DQPassword.valid(form.elements.password.value))throw new Error(DQPassword.message);if(form.elements.password.value!==form.elements.password_confirmation.value)throw new Error('Las contraseñas no coinciden.');Object.assign(body,{password:form.elements.password.value,password_confirmation:form.elements.password_confirmation.value});}
  const response=await fetch('/api/auth/'+({verify:'verify-email',reset:'reset-password',forgot:'forgot-password'}[mode]),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(data.error||'No se pudo completar la solicitud.');
- document.querySelector('#account-result').textContent=data.message||'Solicitud completada.';if(mode!=='forgot'){token='';form.hidden=true;}form.reset();
-}catch(error){document.querySelector('#account-error').textContent=error.message;}finally{button.disabled=false;}});
+ document.querySelector('#account-result').textContent=data.message||'Solicitud completada.';if(mode!=='forgot'){token='';form.hidden=true;}form.reset();DQA11y.focus(document.querySelector('#account-result'));
+}catch(error){DQA11y.error(document.querySelector('#account-error'),error.message);}finally{button.disabled=false;}});
 fetch('/api/auth/config').then(r=>r.json()).then(c=>{document.querySelector('#mail-mode').textContent=c.mail?.transport==='local'?'Modo de desarrollo: las instrucciones se guardan en el buzón local privado; no se envía correo externo.':'';}).catch(()=>{});

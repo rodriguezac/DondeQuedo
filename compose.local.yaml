@@ -1,0 +1,22 @@
+# Local deployment, separate data and port from the native development app.
+# No model download, SMTP delivery or OAuth credentials required.
+services:
+  app:
+    build: .
+    image: dondequedo:local
+    restart: unless-stopped
+    environment:
+      DQ_DEPLOY_MODE: local
+      DQ_PUBLIC_ORIGIN: http://127.0.0.1:8780
+      DQ_BASE_URL: http://127.0.0.1:8780
+      DQ_DATA_DIR: /data
+    ports: ['127.0.0.1:8780:8766']
+    volumes: [local_app_data:/data]
+    read_only: true
+    tmpfs: ['/tmp:mode=1777,size=64m']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 1g
+    cpus: 2
+volumes:
+  local_app_data:

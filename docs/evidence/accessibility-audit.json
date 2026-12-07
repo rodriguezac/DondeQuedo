@@ -1,0 +1,1083 @@
+[
+  {
+    "screen": "registro",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-06T15:18:31.028Z",
+    "path": "/login",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "li[data-password-rule=\"length\"] > .rule-mark[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "target": [
+              "li[data-password-rule=\"uppercase\"] > .rule-mark[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "target": [
+              "li[data-password-rule=\"number\"] > .rule-mark[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          }
+        ]
+      }
+    ],
+    "passes": 45,
+    "inapplicable": 46
+  },
+  {
+    "screen": "login",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-06T15:18:31.504Z",
+    "path": "/login",
+    "violations": [],
+    "incomplete": [],
+    "passes": 42,
+    "inapplicable": 49
+  },
+  {
+    "screen": "recuperacion",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-06T15:18:31.980Z",
+    "path": "/forgot-password",
+    "violations": [],
+    "incomplete": [],
+    "passes": 39,
+    "inapplicable": 52
+  },
+  {
+    "screen": "reset-sin-token",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-06T15:18:32.424Z",
+    "path": "/reset-password",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "li[data-password-rule=\"length\"] > .rule-mark[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "target": [
+              "li[data-password-rule=\"uppercase\"] > .rule-mark[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "target": [
+              "li[data-password-rule=\"number\"] > .rule-mark[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          }
+        ]
+      }
+    ],
+    "passes": 44,
+    "inapplicable": 47
+  },
+  {
+    "screen": "verificacion-sin-token",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-06T15:18:32.869Z",
+    "path": "/verify-email",
+    "violations": [],
+    "incomplete": [],
+    "passes": 38,
+    "inapplicable": 53
+  },
+  {
+    "screen": "portada",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-06T15:18:33.439Z",
+    "path": "/",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".collage-caption"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
+          },
+          {
+            "target": [
+              ".collage-small-print"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              ".hero-bottomline > a[href$=\"#que-es\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          }
+        ]
+      }
+    ],
+    "passes": 42,
+    "inapplicable": 49
+  },
+  {
+    "screen": "app-estudiante",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-06T15:22:51.977Z",
+    "path": "/app",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".report-card[aria-label=\"Ver Cuaderno rojo L9 de prueba\"]:nth-child(1)"
+            ],
+            "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+          },
+          {
+            "target": [
+              ".report-card[aria-label=\"Ver Cuaderno rojo L9 de prueba\"]:nth-child(2)"
+            ],
+            "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+          }
+        ]
+      },
+      {
+        "id": "landmark-no-duplicate-banner",
+        "impact": "moderate",
+        "help": "Document should not have more than one banner landmark",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-no-duplicate-banner?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".app-header"
+            ],
+            "failureSummary": "Fix any of the following:\n  Document has more than one banner landmark"
+          }
+        ]
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "moderate",
+        "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-unique?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".app-header"
+            ],
+            "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+          }
+        ]
+      }
+    ],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          },
+          {
+            "target": [
+              ".hero-sticker"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              ".stats > p"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              ".search > span[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "target": [
+              "#category"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 42,
+    "inapplicable": 48
+  },
+  {
+    "screen": "app-estudiante-corregido",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:18:25.489Z",
+    "path": "/app",
+    "violations": [
+      {
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".breadcrumb"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          },
+          {
+            "target": [
+              ".profile-label"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          }
+        ]
+      }
+    ],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          },
+          {
+            "target": [
+              ".hero-sticker"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              ".search > span[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "target": [
+              "#category"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 43,
+    "inapplicable": 48
+  },
+  {
+    "screen": "app-matches",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:18:26.024Z",
+    "path": "/app",
+    "violations": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "help": "Heading levels should only increase by one",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#match-results > .empty-state > h3"
+            ],
+            "failureSummary": "Fix any of the following:\n  Heading order invalid"
+          }
+        ]
+      },
+      {
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".breadcrumb"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          },
+          {
+            "target": [
+              ".profile-label"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          }
+        ]
+      }
+    ],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          },
+          {
+            "target": [
+              "#match-source"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 40,
+    "inapplicable": 51
+  },
+  {
+    "screen": "app-claims",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:18:26.652Z",
+    "path": "/app",
+    "violations": [
+      {
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".breadcrumb"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          },
+          {
+            "target": [
+              ".profile-label"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          }
+        ]
+      }
+    ],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 37,
+    "inapplicable": 54
+  },
+  {
+    "screen": "app-notifications",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:18:27.295Z",
+    "path": "/app",
+    "violations": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "help": "Heading levels should only increase by one",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#notification-list > .empty-state > h3"
+            ],
+            "failureSummary": "Fix any of the following:\n  Heading order invalid"
+          }
+        ]
+      },
+      {
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".breadcrumb"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          },
+          {
+            "target": [
+              ".profile-label"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          }
+        ]
+      }
+    ],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 40,
+    "inapplicable": 51
+  },
+  {
+    "screen": "app-about",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:18:27.923Z",
+    "path": "/app",
+    "violations": [
+      {
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".breadcrumb"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          },
+          {
+            "target": [
+              ".profile-label"
+            ],
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+          }
+        ]
+      }
+    ],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 40,
+    "inapplicable": 51
+  },
+  {
+    "screen": "dialogo-reporte",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:18:28.838Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#report-form > .dialog-heading > .close-dialog[aria-label=\"Cerrar\"][type=\"button\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          }
+        ]
+      }
+    ],
+    "passes": 24,
+    "inapplicable": 66
+  },
+  {
+    "screen": "app-estudiante-final",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:19:40.549Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          },
+          {
+            "target": [
+              ".hero-sticker"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              ".search > span[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "target": [
+              "#category"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 43,
+    "inapplicable": 48
+  },
+  {
+    "screen": "app-matches-final",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:19:41.230Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          },
+          {
+            "target": [
+              "#match-source"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 40,
+    "inapplicable": 51
+  },
+  {
+    "screen": "app-claims-final",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:19:41.881Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 40,
+    "inapplicable": 51
+  },
+  {
+    "screen": "app-notifications-final",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:19:42.539Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 40,
+    "inapplicable": 51
+  },
+  {
+    "screen": "app-about-final",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:19:43.171Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#role"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 40,
+    "inapplicable": 51
+  },
+  {
+    "screen": "dialogo-detalle",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:20:36.411Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#detail-content > .dialog-heading > .close-dialog[aria-label=\"Cerrar\"][type=\"button\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          }
+        ]
+      }
+    ],
+    "passes": 22,
+    "inapplicable": 68
+  },
+  {
+    "screen": "app-responsable",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:20:39.249Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".hero-sticker"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              ".search > span[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "target": [
+              "#category"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background image"
+          }
+        ]
+      }
+    ],
+    "passes": 43,
+    "inapplicable": 48
+  },
+  {
+    "screen": "metricas-responsable",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:20:40.030Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [],
+    "passes": 40,
+    "inapplicable": 51
+  },
+  {
+    "screen": "panel-responsable-final",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:23:32.586Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [],
+    "passes": 40,
+    "inapplicable": 51
+  },
+  {
+    "screen": "dialogo-vincular",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:23:33.508Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#link-form > .dialog-heading > .close-dialog[aria-label=\"Cerrar\"][type=\"button\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          }
+        ]
+      }
+    ],
+    "passes": 22,
+    "inapplicable": 68
+  },
+  {
+    "screen": "dialogo-entrega",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:23:52.296Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#return-form > .dialog-heading > .close-dialog[aria-label=\"Cerrar\"][type=\"button\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          }
+        ]
+      }
+    ],
+    "passes": 19,
+    "inapplicable": 71
+  },
+  {
+    "screen": "dialogo-reclamar",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:25:45.230Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              "#claim-form > .dialog-heading > .close-dialog[aria-label=\"Cerrar\"][type=\"button\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+          }
+        ]
+      }
+    ],
+    "passes": 22,
+    "inapplicable": 68
+  },
+  {
+    "screen": "home-final-css",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:32:27.339Z",
+    "path": "/",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".collage-caption"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it partially overlaps other elements"
+          }
+        ]
+      }
+    ],
+    "passes": 41,
+    "inapplicable": 50
+  },
+  {
+    "screen": "app-final-css",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:32:28.001Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".hero-sticker"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              ".search > span[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "target": [
+              ".illustration-label"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
+          }
+        ]
+      }
+    ],
+    "passes": 43,
+    "inapplicable": 48
+  },
+  {
+    "screen": "home-320-final",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:37:34.821Z",
+    "path": "/",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".collage-caption"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it partially overlaps other elements"
+          }
+        ]
+      }
+    ],
+    "passes": 41,
+    "inapplicable": 50
+  },
+  {
+    "screen": "app-320-final",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "checked_at": "2026-12-07T00:37:44.906Z",
+    "path": "/app",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "target": [
+              ".hero-sticker"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              ".stats > div:nth-child(1) > span:nth-child(2)"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              "div:nth-child(2) > span:nth-child(2)"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              "div:nth-child(3) > span:nth-child(2)"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+          },
+          {
+            "target": [
+              "button[data-kind=\"mine\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+          },
+          {
+            "target": [
+              ".search > span[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          }
+        ]
+      }
+    ],
+    "passes": 44,
+    "inapplicable": 47
+  }
+]

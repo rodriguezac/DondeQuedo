@@ -1,0 +1,28 @@
+/* Shared accessibility layer; retains the editorial cobalt/orange/lime palette. */
+:root{--muted:#59594f}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+[hidden]{display:none!important}
+:where(a,button,input,select,textarea,summary,[tabindex]){scroll-margin-block:100px}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #244cf0;outline-offset:4px}
+:where(input,textarea)::placeholder{color:#66665a;opacity:1}
+input:not([type=hidden]),select,textarea{border-color:#79796d}
+button,.home-nav,.nav-item,.auth-text-link,summary{min-height:44px}
+.auth-text-link{display:inline-flex;align-items:center}
+.password-field{display:flex;flex-direction:column;gap:9px}
+.password-field>label{margin:0}
+.password-toggle{min-height:44px;font-size:14px}
+.close-dialog{min-width:44px;min-height:44px}
+.form-error:not(:empty){border-left:3px solid currentColor;padding:10px 12px;line-height:1.6}
+[aria-invalid=true]{border:2px solid #a51d28}
+[aria-current=page]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+input[type=file]:focus-visible,.photo-add:focus-within{outline:3px solid #244cf0;outline-offset:4px}
+@media(max-width:560px){.app-header nav button,.app-header .home-nav{font-size:13px;padding:10px 8px}.app-header nav{gap:4px}.account-controls{flex-wrap:wrap}.dialog-actions{flex-wrap:wrap}.dialog-actions .button{flex:1 1 140px}dialog{max-height:90dvh;overflow-y:auto}.password-wrap{min-width:0}.password-wrap input{min-width:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media(forced-colors:active){button,input,select,textarea,dialog{border:1px solid ButtonText}.rule-met{text-decoration:underline}}
+.password-wrap{border-color:#79796d}
+.password-wrap:has([aria-invalid=true]){border:2px solid #a51d28}
+/* Solid text surfaces keep collage captions legible regardless of image pixels. */
+.collage-caption,.collage-small-print{background-color:#fff;padding:3px;font-size:10px;z-index:3}
+.hero-bottomline>a[href$="#que-es"]{position:relative;background-color:#fff;font-size:10px}
+.stats>p{background-color:#fff}
+#role,#category{background-image:none;appearance:auto}

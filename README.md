@@ -1,28 +1,25 @@
 # DóndeQuedó
 
-Aplicación universitaria de objetos perdidos y encontrados. Proyecto final DSaIA-242: IA generativa y multiagentes para acelerar el ciclo de desarrollo de software.
+**Lo perdido tiene punto de encuentro.** Aplicación universitaria para registrar objetos perdidos y encontrados, comparar fotografías y descripciones con IA y verificar su devolución.
 
-## Versión 0.4 — 6 de diciembre de 2026
+Proyecto final **DSaIA-242 · Universidad Tecnológica de Panamá**.
 
-Incluye reglas de contraseña (12–128 caracteres, mayúscula y número), confirmación y mostrar/ocultar; verificación de correo y recuperación con tokens de un uso; avisos internos; pérdida/hallazgo vinculados con cierre transaccional e indicadores. La skill portable propia está en `.agents/skills/dondequedo-review` y su verificador fue ejecutado.
+[![CI](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml/badge.svg)](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml)
 
-**Configuración externa pendiente:** correo en buzón local privado; SMTP, Google y Microsoft implementados pero sin credenciales configuradas. Los botones externos permanecen deshabilitados. Guía y límites en [CONFIGURACION-CORREO-SSO](docs/CONFIGURACION-CORREO-SSO.md). No se presentan los tests simulados de proveedores como login externo real.
+## Qué incluye
 
-**Validación:** 94 casos automatizados únicos, sintaxis JS y validación de skill. Se evaluó Gemma3/MCP reales con seis pares sintéticos y expectativas congeladas: 5/6 cumplen, dos positivos recuperados y un falso positivo entre tres negativos. El ajuste posterior del prompt no eliminó ese falso positivo; ambas corridas se conservan (`docs/evidence/evaluation-2026-12-06*.json`). La ambigüedad produjo sugerencia media, no certeza. No es una evaluación poblacional o de probabilidad de propiedad.
+- Portada y perfiles con identidad visual compartida.
+- Cuentas y sesiones reales, permisos por perfil, confirmación/visibilidad de contraseña y recuperación/verificación por enlaces de un uso.
+- Reportes con fotografías privadas para la comunidad autenticada; evidencia de reclamación restringida a su autor y al personal responsable.
+- **MCP stdio real**, consultas de solo lectura y dos roles generativos: extracción multimodal y comparación explicada.
+- Reclamaciones, avisos internos y devolución vinculada de pérdida/hallazgo en una transacción, con auditoría e indicadores.
+- Skill propia, pruebas, revisión independiente, flujo de GitHub y despliegue Docker reproducible.
 
-**Comprobación visual:** mayúscula/número/confirmación/mostrar, verificación local, aprobación/vinculación/entrega, un par y una entrega en indicadores, avisos del reclamante y móvil de 390px sin desbordamiento. Datos QA separados de `var/app.sqlite3`.
+La IA orienta; **no demuestra propiedad ni autoriza entregas**.
 
-## Base 0.3 conservada — cambios 0.4 descritos arriba
+## Ejecutar en desarrollo
 
-Aplicación local con cuentas y sesiones persistentes, perfiles estudiante/comunidad y rol de responsable provisionado por CLI, reportes, fotografías de objetos accesibles a la comunidad autenticada, reclamaciones privadas y devoluciones con auditoría. Incluye portada y vistas de identidad visual compartida, SQLite, contraseñas Argon2id y validación de archivos.
-
-Se implementaron un servidor/cliente **MCP real por stdio** y un pipeline fijo de dos roles generativos: analista de atributos y comparador con explicación. El modelo configurado es **Gemma 3 4B en Ollama local**. **El primer smoke multimodal real se completó** con fotos sintéticas: la ejecución terminó en `completed` y recuperó el candidato esperado. La evidencia está en `docs/evidence/multimodal-live.json`. Las pruebas unitarias de LLM siguen siendo simuladas y las llamadas MCP de sus pruebas son reales; la inferencia live tiene evidencia separada. Un caso técnico positivo no demuestra exactitud general, robustez a inyecciones ni probabilidades calibradas. La coordinación no es un agent loop autónomo.
-
-También se revisaron las 16 guías del curso y se ejecutaron agentes separados de análisis, desarrollo, revisión y QA. Su evidencia se conserva en `docs/course/` y `docs/agents/runs/`; leer las guías no equivale a ejecutar todas las prácticas.
-
-## Instalar y ejecutar la aplicación principal
-
-Python 3.11 o posterior. Ya hay dependencias externas: MCP, Pillow, Argon2 y sus transitivas, fijadas en `requirements-lock.txt`. Desde la raíz:
+Python 3.14 reproduce el entorno fijado y probado en CI. Desde la raíz:
 
 ```sh
 python3 -m venv .venv
@@ -30,84 +27,75 @@ python3 -m venv .venv
 .venv/bin/python -m campus_recupera.app_server
 ```
 
-Abrir `http://127.0.0.1:8765/`; aplicación `/app`, registro/login `/login`. Persistencia predeterminada: `var/app.sqlite3`; fotografías: `var/private-photos`, fuera del directorio web. Opciones: `--database`, `--photos`, `--port`.
+Abre **http://127.0.0.1:8765/**. Registro y acceso: `/login`; aplicación: `/app`. La base `var/app.sqlite3`, fotos y buzones privados quedan fuera de Git.
 
-El registro crea siempre una cuenta miembro, con perfil estudiante o persona que encuentra objetos. Cambiar de perfil no concede permisos de responsable. Las cuentas/contraseñas son reales para esta aplicación local, pero **no hay verificación de correo, SSO universitario ni recuperación de contraseña**. `email_verified` permanece false. La cookie de sesión es HttpOnly/SameSite y las escrituras autenticadas usan CSRF.
-
-Para crear un responsable de prueba, usar otra terminal y el mismo entorno/base. La CLI pide y confirma la contraseña sin mostrarla ni incluirla en argumentos:
+El registro crea miembros. Estudiante/persona que encuentra son preferencias, no privilegios. Para provisionar personal, la CLI pide la contraseña sin mostrarla:
 
 ```sh
 .venv/bin/python -m campus_recupera.manage create-custodian \
   --name "Responsable de prueba" --email "responsable@example.test"
 ```
 
-No se incluyen contraseñas por defecto. La aplicación solo escucha en loopback; su servidor HTTP y configuración de cookie sobre HTTP local **no son un despliegue de producción**. Antes de publicar se requiere servidor apropiado, HTTPS y validación operacional.
+### Modelo multimodal
 
-## Fotografías y recorrido
-
-Registra un objeto perdido o encontrado con descripción/lugar/fecha. El propietario o responsable puede añadir hasta tres fotos JPEG, PNG o WebP estáticas, de hasta 6 MiB y 16 megapíxeles cada una. Se recodifican a JPEG sin metadatos heredados. Las fotos del objeto son visibles para miembros autenticados; las pruebas de propiedad se escriben aparte en una reclamación y solo las consulta su autor o el responsable.
-
-Para una devolución: una persona reclama, el responsable revisa, aprueba y registra la entrega. Las sugerencias de IA nunca autorizan ese proceso. Los datos de reportes y reclamaciones se conservan si la IA falla.
-
-## Modelo local y búsqueda de coincidencias
-
-Con Ollama instalado y ejecutándose como servicio local, el modelo debe descargarse una vez antes de la inferencia:
+Con Ollama ejecutándose localmente:
 
 ```sh
 ollama pull gemma3:4b
 ```
 
-El código usa `http://127.0.0.1:11434/api/chat`, imágenes base64 y esquema JSON. `GET /api/ai/status`, con sesión, informa si el modelo está instalado y tiene visión; se cachea 15 segundos y no realiza inferencia. El endpoint `/health` por sí solo no demuestra disponibilidad del modelo.
+La aplicación utiliza `127.0.0.1:11434`, hasta cuatro candidatos y una foto por reporte. `GET /api/ai/status` con sesión comprueba instalación/visión; `/health` solo comprueba la aplicación. Si no hay modelo, los reportes y la búsqueda manual siguen funcionando.
 
-El backend recupera hasta cuatro candidatos mediante MCP de solo lectura. Un rol extrae atributos de texto/foto y otro compara y explica diferencias en español. Las salidas fuera del esquema o con IDs inventados se bloquean; niveles bajos no se muestran como coincidencias. El nivel es similitud orientativa, no probabilidad de propiedad. La coordinación es una secuencia fija, no una decisión autónoma de herramientas del modelo.
-
-Un worker procesa hasta tres ejecuciones totales en cola/activas, con recuperación MCP acotada a 30 segundos. La reducción a 640 píxeles y los límites de contexto/salida acotan recursos, pero la latencia depende del hardware y puede abarcar varias llamadas. Si Ollama no está disponible, sigue siendo posible usar reportes y búsqueda manual. No hay fallback heurístico presentado como IA.
-
-La comprobación multimodal live está registrada en `docs/evidence/multimodal-live.json`: modelo `gemma3:4b` disponible con visión, consultas MCP, extracción con fotografías y una sugerencia del candidato esperado. El primer resultado también mostró una diferencia poco útil (`unknown`) y una afirmación de fotos idénticas por un comparador que solo recibe atributos. Se ajustó su prompt para devolver diferencias vacías cuando no hay diferencias observadas y no afirmar inspección directa de imágenes. La segunda inferencia desde la web con el prompt corregido también completó la búsqueda del candidato esperado: razón en español basada en atributos y diferencias vacías. Evidencia en `docs/evidence/multimodal-ui-live.json` y captura `docs/evidence/matches-live.jpg`. Son dos smoke tests sobre el mismo caso sintético positivo; no una evaluación general de exactitud.
-
-## Validar
-
-Utilizar el intérprete del entorno para que los procesos MCP hijos dispongan del SDK:
+## Despliegue Docker local
 
 ```sh
-.venv/bin/python -m unittest discover -s tests -v
-node --check campus_recupera/web/app.js
-node --check campus_recupera/web/home.js
+docker compose -f compose.local.yaml up -d --build
 ```
 
-Las pruebas usan cuentas/archivos ficticios y bases temporales; cubren dominio, autenticación, fotografías, HTTP y MCP. `test_mcp.py` inicia un proceso stdio real. `test_matching.py` usa MCP real y respuestas generativas simuladas explícitamente. Consultar los informes de revisión y QA para resultados finales, alcances y límites de la ejecución de cada rol.
+Abre **http://127.0.0.1:8780/**. Se usa un servidor ASGI, contenedor sin root y volumen persistente separado. Se comprobó que una cuenta y un reporte sobreviven a un reinicio. Este perfil **no descarga ni incluye el modelo**; no equivale a una publicación en internet.
 
-## Demo visual anterior, separada
+El perfil `compose.yaml` prepara aplicación, Ollama y Caddy para HTTPS. Requiere dominio/configuración. Conserva Host/Origin/CSRF, cookies Secure y HSTS; solo acepta IP delegada del proxy explícitamente confiable. Instrucciones en [despliegue](deploy/DEPLOYMENT.md).
+
+## Demo para la presentación
+
+Prepara datos ficticios en destinos nuevos, sin sobrescribir información:
 
 ```sh
-.venv/bin/python -m campus_recupera.demo_server
+.venv/bin/python -m campus_recupera.presentation_demo --prepare-ai
+.venv/bin/python -m campus_recupera.app_server \
+  --database var/presentation.sqlite3 --photos var/presentation-photos --port 8769
 ```
 
-Disponible en `http://127.0.0.1:8767/`, usa `demo_web/` y `var/demo-web.sqlite3`. Conserva datos ficticios y selector de perfiles simulados; no equivale a la aplicación autenticada ni prueba inferencia real. `server.py` conserva la antigua API de tokens de desarrollo por compatibilidad; el punto de entrada actual es `app_server.py`.
+Abre **http://127.0.0.1:8769/app**. El preparador guarda contraseñas aleatorias en `var/presentation-access.txt` con permisos privados. Son cuentas reales de prueba y una búsqueda real opcional; no se fabrican coincidencias. Si los destinos ya existen, usa la demo preparada o elige rutas nuevas. [Guion y preparación](docs/presentation/README.md).
 
-## Documentación
+La demo visual antigua en puerto 8767 conserva identidades simuladas y está separada de esta demo autenticada.
 
-- `docs/course/LABORATORIOS.md`: revisión completa y aplicación de conceptos de las 16 guías; no equivale a ejecutar las 16 prácticas.
-- `docs/course/SOURCES.md`: catálogo de 16 fuentes y 112 páginas, con copias y hashes.
-- `docs/agents/runs/2026-12-05/TRACEABILITY.md`: primera ronda multiagente real, criterios, cambios, revisión y QA.
+## Validación y accesibilidad
 
-- `docs/CONSIGNA.md`: requisitos leídos directamente en Teams y diferencia de fechas.
-- `docs/specs/outcome.md`: problema, usuarios, outcome y métricas.
-- `docs/specs/business-rules.md`: reglas y criterios de aceptación.
-- `docs/specs/api.md`: endpoints implementados y uso de roles.
-- `docs/specs/data-model.md`: entidades, restricciones y crecimiento previsto.
-- `docs/specs/architecture.md`: estado actual y arquitectura objetivo.
-- `docs/agents/ROLES.md`: roles, entregables y coordinación de agentes para DevSoft.
-- `docs/agents/PRODUCT-AGENTS.md`: agentes propuestos dentro del producto.
-- `docs/issues/BACKLOG.md`: issues locales con prioridad y estado.
-- `docs/AI-DEVELOPMENT-LOG.md`: evidencia real de trabajo con IA.
-- `docs/reviews/ITERACION-01.md`: autorrevisión y comprobaciones; no es una revisión independiente.
-- `docs/CHANGELOG.md`: historial funcional.
+```sh
+.venv/bin/python .agents/skills/dondequedo-review/scripts/verify_project.py --project .
+node --test tests/accessibility.test.cjs
+```
 
-## Alcance del MVP completo
+La batería cubre dominio, autenticación, medios, HTTP, MCP, entrega vinculada, permisos y despliegue. Las pruebas de MCP ejecutan procesos stdio reales. Las unitarias del modelo usan respuestas simuladas explícitas; las de OAuth usan RSA real e intercambio/JWK simulado. CI también valida JavaScript, Compose y build/smoke de la imagen sin descargar modelos.
 
-Reportar objetos con fotografías, consultar y recibir coincidencias explicadas por IA, reclamar con evidencia privada y registrar la devolución mediante personal responsable. El usuario conserva la dirección del proyecto. El uso de agentes para construir software y el uso de agentes dentro del producto se documentan por separado.
+La revisión de accesibilidad incluye axe local, teclado, foco, etiquetas, contraste y movimiento reducido. [Alcance y evidencias](docs/ACCESSIBILITY.md). No se presenta como certificación universal WCAG.
 
-## Entrega
+## Evaluación real de IA
 
-Se prioriza el 14 de diciembre de 2026 a las 5:30 p. m., fecha mostrada en Teams. El PDF menciona el 16; confirmar la diferencia antes de asumir una extensión. Presentación el 14: máximo 4 minutos, hasta 5 diapositivas y demo. Revisar `docs/CONSIGNA.md`.
+Se conservaron dos corridas sobre **seis pares sintéticos con expectativas congeladas**: 5/6 cumplen; se recuperan los dos positivos, pero E02 sigue como falso positivo medium entre tres negativos. El ambiguo produce sugerencia media. Son dibujos técnicos, no una muestra representativa ni probabilidades calibradas. [Evidencia](docs/evidence/evaluation-2026-12-06-v2.json) · [Issue E02](https://github.com/rodriguezac/DondeQuedo/issues/3).
+
+## Configuración externa pendiente
+
+Google, Microsoft y SMTP están implementados, pero necesitan credenciales y pruebas externas. Sus botones permanecen deshabilitados sin configuración. El correo predeterminado se guarda en buzón local y no demuestra recepción externa ni SSO institucional. [Guía de activación](docs/CONFIGURACION-CORREO-SSO.md) · [Issue](https://github.com/rodriguezac/DondeQuedo/issues/4).
+
+## Entregables y trazabilidad
+
+- [Consigna registrada desde Teams](docs/CONSIGNA.md): repositorio Git con ramas, issues, commits humano/agente y PRs o equivalente; no prescribe GitHub exclusivamente.
+- [Arquitectura final PNG](docs/specs/architecture-final.png) · [SVG](docs/specs/architecture-final.svg) · [draw.io editable](docs/specs/architecture-final.drawio) · [original](docs/specs/architecture-original.png).
+- [Presentación de cinco láminas y guion de 3:40](docs/presentation/README.md).
+- [Outcome](docs/specs/outcome.md), [reglas](docs/specs/business-rules.md), [API](docs/specs/api.md), [modelo de datos](docs/specs/data-model.md) y [arquitectura](docs/specs/architecture.md).
+- [AI Development Log](docs/AI-DEVELOPMENT-LOG.md), [historial](docs/CHANGELOG.md), [revisión de 16 laboratorios](docs/course/LABORATORIOS.md) y [skill propia](.agents/skills/dondequedo-review/SKILL.md).
+- [Issues](https://github.com/rodriguezac/DondeQuedo/issues), [PRs](https://github.com/rodriguezac/DondeQuedo/pulls) y [CI](https://github.com/rodriguezac/DondeQuedo/actions).
+
+Las decisiones de la estudiante, contribuciones de agentes, errores y comprobaciones se distinguen en el log. No se inventa un porcentaje de aceleración ni aceptación humana. Leer las 16 guías no equivale a ejecutar todas sus prácticas. No se ha entregado el proyecto ni enviado mensajes al profesor desde esta tarea.

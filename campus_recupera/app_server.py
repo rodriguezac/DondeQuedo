@@ -24,11 +24,19 @@ STATIC = {'/': ('home.html','text/html'), '/app': ('index.html','text/html'),
           '/verify-email': ('account.html','text/html')}
 for name in ('home.css','home.js','styles.css','app.js','auth.css','auth.js','account.js','password-ui.js','lifecycle.js','lifecycle.css'):
     STATIC['/'+name] = (name, 'text/css' if name.endswith('.css') else 'text/javascript')
+STATIC['/accessibility.js'] = ('accessibility.js','text/javascript')
+STATIC['/accessibility.css'] = ('accessibility.css','text/css')
+STATIC['/a11y-audit.js'] = ('a11y-audit.js','text/javascript')
+STATIC['/a11y/axe.min.js'] = ('a11y/axe.min.js','text/javascript')
 STATIC['/assets/hero-objects.png'] = ('assets/hero-objects.png','image/png')
 
 
-def make_app_handler(service, auth, media, matching, mailer=None, oauth=None):
+def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *, public_origin=None, local_deployment=False):
     notifications = NotificationStore(service)
+    if public_origin is not None:
+        from .deployment import validate_public_origin
+        public_origin = validate_public_origin(public_origin, allow_local=local_deployment)
+    secure_cookie = "; Secure" if public_origin and public_origin.startswith("https://") else ""
     class Handler(BaseHTTPRequestHandler):
         def send(self, status, body, mime='application/json; charset=utf-8', cookie=None):
             raw = json.dumps(body, ensure_ascii=False).encode() if isinstance(body, (dict,list)) else body
@@ -38,8 +46,10 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None):
                         ('Referrer-Policy','no-referrer'),('X-Frame-Options','DENY'),
                         ('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")]:
                 self.send_header(k,v)
+            if secure_cookie:
+                self.send_header('Strict-Transport-Security','max-age=31536000')
             if cookie:
-                self.send_header('Set-Cookie',cookie)
+                self.send_header('Set-Cookie',cookie+secure_cookie)
             self.end_headers()
             self.wfile.write(raw)
 
@@ -49,8 +59,10 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None):
             self.send_header('Content-Length','0')
             self.send_header('Cache-Control','no-store')
             self.send_header('Referrer-Policy','no-referrer')
+            if secure_cookie:
+                self.send_header('Strict-Transport-Security','max-age=31536000')
             for value in cookies:
-                self.send_header('Set-Cookie',value)
+                self.send_header('Set-Cookie',value+secure_cookie)
             self.end_headers()
 
         def token(self):
@@ -91,11 +103,11 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None):
         def dispatch(self):
             try:
                 host = self.headers.get('Host','')
-                allowed = {f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
+                allowed = {urlsplit(public_origin).netloc} if public_origin else {f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
                 if host not in allowed:
                     raise DomainError('Host no permitido',403)
                 if self.command == 'POST':
-                    if self.headers.get('Origin') != 'http://'+host or self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                    if self.headers.get('Origin') != (public_origin or 'http://'+host) or self.headers.get('Sec-Fetch-Site') == 'cross-site':
                         raise DomainError('Origen no permitido',403)
                 url = urlsplit(self.path)
                 path = url.path
