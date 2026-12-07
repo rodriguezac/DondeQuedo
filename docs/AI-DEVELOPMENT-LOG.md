@@ -170,3 +170,5 @@ Se añadió al prompt una instrucción más explícita sobre contradicciones dis
 **Publicación y límites:** remoto `https://github.com/rodriguezac/DondeQuedo`; código anterior y README ya subidos a main, mejora final preparada en `feat/final-delivery`. Los resultados del PR y CI remoto se registran después de su ejecución, sin atribuir aprobación humana a agentes. Google/Microsoft/SMTP siguen sin activar; no hay hosting HTTPS público ni entrega por Teams. Falso positivo E02 sigue abierto.
 
 **CI remoto observado:** PR #5 publicado; ejecución 47723266061 completada en success: 112 pruebas Python (28.767s), seis Node y build/smoke de imagen aprobados. Se documenta por separado de las corridas locales. Evidencia en `agents/runs/2026-12-06/final-delivery/INTEGRATION.md`.
+
+**Última corrección de reflujo:** CUA a 320 px detectó recorte del hero por tamaño mínimo de fuente/cuadrícula. Se ajustaron ambos y la etiqueta del collage; comprobación visual posterior sin recorte del contenido principal y axe sin infracciones. Las seis pruebas Node vuelven a pasar.
