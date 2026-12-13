@@ -52,3 +52,9 @@ El coordinador corrigió nombres de tarjetas que no incluían su texto visible, 
 Persisten resultados `incomplete` de contraste en elementos decorativos/iconos y del nombre del botón × (etiquetado Cerrar). Se revisaron visualmente y se reforzaron fondos sólidos y texto oscuro; se conservan como revisión manual, sin convertirlos en aprobaciones automáticas. No se realizó una prueba formal con lector de pantalla ni una certificación de todas las combinaciones de zoom y asistencia.
 
 **Reflujo comprobado:** portada y aplicación autenticada inspeccionadas a 320×800 CSS px. Se corrigió el tamaño mínimo del título y el ancho de la cuadrícula para evitar recorte del título/etiqueta. Aplicación: scrollWidth 320; portada: 321 por redondeo/decoración, sin texto relevante fuera del viewport. Ambos escaneos finales registran cero infracciones y mantienen las reglas incompletas de contraste. Viewport restablecido.
+
+## Navegación compartida — 2026-12-13
+
+Portada, acceso/registro, recuperación, restablecimiento, verificación y aplicación usan `navigation.js` y `navigation.css`. El encabezado se oculta durante el desplazamiento y reaparece tras 400ms de pausa; permanece accesible al enfocar sus controles. El botón flotante aparece después de 80px y enlaza al inicio real del documento. Se conserva movimiento reducido y un área táctil de 48px.
+
+CUA verificó seis pantallas públicas, aplicación estudiante/responsable y vistas internas; portada y registro a 390px sin desbordamiento. Evidencia saneada en `evidence/navigation-shared.json`. El resultado guarda tanto estados durante la animación como estados estabilizados; los valores intermedios de regreso no se interpretan como un desplazamiento final detenido. No se modificaron las credenciales de los usuarios.

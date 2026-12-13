@@ -1,0 +1,11 @@
+/* Shared navigation behavior, with native anchors and reduced-motion support. */
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--navigation-header-height,105px) + 20px)}
+[data-scroll-header]{position:sticky;top:0;z-index:60;background:var(--paper,#fefefd);transition:transform .2s ease,box-shadow .2s ease}
+[data-scroll-header].is-scroll-hidden{transform:translateY(-100%)}
+[data-scroll-header].is-scrolled{box-shadow:0 4px 16px #1616150d}
+.back-to-top{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:40;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:11px 18px;border:1px solid var(--blue,#244cf0);border-radius:999px;background:#fff;color:var(--blue,#244cf0);box-shadow:0 4px 18px #244cf024;font-size:14px;white-space:nowrap;text-decoration:none}
+.back-to-top[hidden]{display:none}
+.back-to-top:hover{background:var(--blue,#244cf0);color:#fff}
+.back-to-top span{font-size:20px;line-height:1}
+@media(max-width:560px){.back-to-top{right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}[data-scroll-header]{transition:none}}

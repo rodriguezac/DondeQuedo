@@ -185,3 +185,13 @@ Se añadió al prompt una instrucción más explícita sobre contradicciones dis
 **Límites:** no se modifica la evidencia de IA para mejorar artificialmente el resultado; E02 sigue abierto. La guía no detalla todos los parámetros de puntuación, que serán explicados antes de exponer. Ensayo, defensa, asistencia, confirmación de fechas y entrega en Teams requieren intervención de la estudiante; no se registran como realizados ni se garantiza una nota.
 
 **Comprobación del cierre documental:** 112 pruebas Python aprobadas (26.864s), seis pruebas Node aprobadas, JavaScript y diff correctos. La presentación guardada conserva cinco láminas; se renderizaron e inspeccionaron completas y se sincronizaron los PNG del repositorio. Ollama respondió con Gemma3:4b instalado y capacidad de visión; esta consulta de metadatos no es una nueva inferencia.
+
+## Registro 012 — 13 de diciembre de 2026 — navegación en todas las pantallas
+
+**Dirección humana:** Angélica pidió aplicar el encabezado dinámico y el botón flotante de volver arriba en todas las pantallas.
+
+**Apoyo del agente:** extraer el comportamiento compartido de app.js/styles.css a navigation.js/navigation.css, enlazar las cuatro plantillas y registrar los dos recursos públicos en el servidor. Se mantienen el estilo, la pausa de 400ms, el umbral de 80px y el soporte de teclado/movimiento reducido.
+
+**Entorno:** el servidor anterior trabajaba desde una carpeta en Papelera. Se creó un entorno virtual en la carpeta actual, se detuvieron los dos procesos propios, se conservaron los datos privados mediante copia y quick_check de ambas bases y se reiniciaron app y demo desde el proyecto vigente. No se sobrescribió un directorio de datos local existente ni se incluyó var/ en Git.
+
+**Validación:** cuatro pruebas estructurales, cuatro pruebas HTTP de aplicación y seis pruebas Node aprobadas; sintaxis de scripts y diff verificados. CUA recorrió portada, login/registro, recuperación/reset/verificación, perfiles y vistas internas con datos ficticios. Portada y registro comprobados también a 390px; encabezado restaurado en top=0 al pausar y botón fijo visible tras bajar, con vuelta estabilizada a scrollY=0 en móvil. Evidencia en navigation-shared.json.

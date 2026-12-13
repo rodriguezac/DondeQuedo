@@ -205,30 +205,3 @@ async function boot(){
 }
 $('#reports-grid').innerHTML=empty('Conectando con tu comunidad','Estamos cargando los reportes de tu cuenta.');
 document.addEventListener('DOMContentLoaded',boot,{once:true});
-
-// Keep the return control in the viewport only while below the page header.
-const backToTop = document.querySelector('.back-to-top');
-function updateBackToTop(){backToTop.hidden=window.scrollY<=80;}
-window.addEventListener('scroll',updateBackToTop,{passive:true});
-window.addEventListener('pageshow',updateBackToTop);
-updateBackToTop();
-
-// Hide navigation during scrolling and restore it after a short pause.
-const appHeader = document.querySelector('.app-header');
-let headerIdleTimer;
-function showAppHeader(){appHeader.classList.remove('is-scroll-hidden');}
-function updateAppHeader(){
-  clearTimeout(headerIdleTimer);
-  appHeader.classList.toggle('is-scrolled',window.scrollY>80);
-  const focusedControl=appHeader.contains(document.activeElement)&&document.activeElement!==appHeader;
-  if(window.scrollY<=80||focusedControl){showAppHeader();return;}
-  appHeader.classList.add('is-scroll-hidden');
-  headerIdleTimer=setTimeout(showAppHeader,400);
-}
-window.addEventListener('scroll',updateAppHeader,{passive:true});
-window.addEventListener('pageshow',showAppHeader);
-appHeader.addEventListener('focusin',showAppHeader);
-const headerSizeObserver=new ResizeObserver(()=>{
-  document.documentElement.style.setProperty('--app-header-height',appHeader.offsetHeight+'px');
-});
-headerSizeObserver.observe(appHeader);

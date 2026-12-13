@@ -1,0 +1,581 @@
+{
+  "checkedOn": "2026-12-13",
+  "screens": [
+    {
+      "label": "Portada",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 3024,
+        "path": "/",
+        "width": 1024,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": true,
+        "headerTop": -78,
+        "max": 3024,
+        "path": "/",
+        "width": 1024,
+        "y": 425
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 3024,
+        "path": "/",
+        "width": 1024,
+        "y": 1448
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": -86,
+        "max": 3024,
+        "path": "/",
+        "width": 1024,
+        "y": 40
+      }
+    },
+    {
+      "label": "Inicio de sesión",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 436,
+        "path": "/login",
+        "width": 1024,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": true,
+        "headerTop": -22,
+        "max": 436,
+        "path": "/login",
+        "width": 1024,
+        "y": 391
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 436,
+        "path": "/login",
+        "width": 1024,
+        "y": 437
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": -61,
+        "max": 436,
+        "path": "/login",
+        "width": 1024,
+        "y": 25
+      }
+    },
+    {
+      "label": "Crear cuenta",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 886,
+        "path": "/login",
+        "width": 1024,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": true,
+        "headerTop": -23,
+        "max": 886,
+        "path": "/login",
+        "width": 1024,
+        "y": 537
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 886,
+        "path": "/login",
+        "width": 1024,
+        "y": 623
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": -32,
+        "max": 886,
+        "path": "/login",
+        "width": 1024,
+        "y": 18
+      }
+    },
+    {
+      "label": "Recuperar contraseña",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 103,
+        "path": "/forgot-password",
+        "width": 1024,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": true,
+        "headerTop": 0,
+        "max": 103,
+        "path": "/forgot-password",
+        "width": 1024,
+        "y": 86
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 103,
+        "path": "/forgot-password",
+        "width": 1024,
+        "y": 103
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 103,
+        "path": "/forgot-password",
+        "width": 1024,
+        "y": 23
+      }
+    },
+    {
+      "label": "Restablecer contraseña",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 247,
+        "path": "/reset-password",
+        "width": 1024,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": true,
+        "headerTop": -7,
+        "max": 247,
+        "path": "/reset-password",
+        "width": 1024,
+        "y": 221
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 247,
+        "path": "/reset-password",
+        "width": 1024,
+        "y": 247
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": -21,
+        "max": 247,
+        "path": "/reset-password",
+        "width": 1024,
+        "y": 21
+      }
+    },
+    {
+      "label": "Verificar correo",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 103,
+        "path": "/verify-email",
+        "width": 1024,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": true,
+        "headerTop": 0,
+        "max": 103,
+        "path": "/verify-email",
+        "width": 1024,
+        "y": 87
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 103,
+        "path": "/verify-email",
+        "width": 1024,
+        "y": 103
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 103,
+        "path": "/verify-email",
+        "width": 1024,
+        "y": 16
+      }
+    },
+    {
+      "label": "Aplicación estudiante",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 807,
+        "path": "/app",
+        "width": 1024,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": true,
+        "headerTop": -59,
+        "max": 807,
+        "path": "/app",
+        "width": 1024,
+        "y": 542
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 807,
+        "path": "/app",
+        "width": 1024,
+        "y": 623
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": -31,
+        "max": 807,
+        "path": "/app",
+        "width": 1024,
+        "y": 18
+      }
+    },
+    {
+      "label": "Coincidencias",
+      "idle": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 803,
+        "path": "/app",
+        "width": 1024,
+        "y": 0
+      }
+    },
+    {
+      "label": "Reclamaciones",
+      "state": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 143,
+        "path": "/app",
+        "width": 1024,
+        "y": 0
+      }
+    },
+    {
+      "label": "Avisos",
+      "state": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 51,
+        "path": "/app",
+        "width": 1024,
+        "y": 0
+      }
+    },
+    {
+      "label": "Sobre el proyecto",
+      "state": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 663,
+        "path": "/app",
+        "width": 1024,
+        "y": 0
+      }
+    },
+    {
+      "label": "Perfil comunidad",
+      "state": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 807,
+        "path": "/app",
+        "width": 1024,
+        "y": 0
+      }
+    },
+    {
+      "label": "Aplicación responsable",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 855,
+        "path": "/app",
+        "width": 1024,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": true,
+        "headerTop": -60,
+        "max": 855,
+        "path": "/app",
+        "width": 1024,
+        "y": 522
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 855,
+        "path": "/app",
+        "width": 1024,
+        "y": 623
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": -31,
+        "max": 855,
+        "path": "/app",
+        "width": 1024,
+        "y": 18
+      }
+    },
+    {
+      "label": "Indicadores responsable",
+      "state": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 1024,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 171,
+        "path": "/app",
+        "width": 1024,
+        "y": 0
+      }
+    },
+    {
+      "label": "Portada móvil",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 3723,
+        "path": "/",
+        "width": 390,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": true,
+        "headerTop": -49,
+        "max": 3723,
+        "path": "/",
+        "width": 390,
+        "y": 571
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 3723,
+        "path": "/",
+        "width": 390,
+        "y": 719
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": false,
+        "headerTop": -37,
+        "max": 3723,
+        "path": "/",
+        "width": 390,
+        "y": 26
+      },
+      "settledReturn": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 3723,
+        "path": "/",
+        "width": 390,
+        "y": 0
+      }
+    },
+    {
+      "label": "Registro móvil",
+      "initial": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 1021,
+        "path": "/login",
+        "width": 390,
+        "y": 0
+      },
+      "moving": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": true,
+        "headerTop": -43,
+        "max": 1021,
+        "path": "/login",
+        "width": 390,
+        "y": 553
+      },
+      "idle": {
+        "buttonHidden": false,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 1021,
+        "path": "/login",
+        "width": 390,
+        "y": 699
+      },
+      "returned": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": false,
+        "headerTop": -45,
+        "max": 1021,
+        "path": "/login",
+        "width": 390,
+        "y": 28
+      },
+      "settledReturn": {
+        "buttonHidden": true,
+        "buttonPosition": "fixed",
+        "contentWidth": 390,
+        "headerHidden": false,
+        "headerTop": 0,
+        "max": 1021,
+        "path": "/login",
+        "width": 390,
+        "y": 0
+      }
+    }
+  ]
+}

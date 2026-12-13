@@ -22,7 +22,7 @@ STATIC = {'/': ('home.html','text/html'), '/app': ('index.html','text/html'),
           '/forgot-password': ('account.html','text/html'),
           '/reset-password': ('account.html','text/html'),
           '/verify-email': ('account.html','text/html')}
-for name in ('home.css','home.js','styles.css','app.js','auth.css','auth.js','account.js','password-ui.js','lifecycle.js','lifecycle.css'):
+for name in ('home.css','home.js','styles.css','app.js','auth.css','auth.js','account.js','password-ui.js','lifecycle.js','lifecycle.css','navigation.js','navigation.css'):
     STATIC['/'+name] = (name, 'text/css' if name.endswith('.css') else 'text/javascript')
 STATIC['/accessibility.js'] = ('accessibility.js','text/javascript')
 STATIC['/accessibility.css'] = ('accessibility.css','text/css')
