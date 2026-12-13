@@ -162,6 +162,8 @@ Prototipo académico funcional con autenticación, reportes, fotografías, coinc
 
 Proyecto final de **DSaIA-242**, asignatura de Desarrollo de Software, en la **Universidad Tecnológica de Panamá**, enfocado en aplicar IA generativa y agentes al ciclo de desarrollo de software.
 
-**Autora:** Angélica Rodríguez.
+**Autora y directora del proyecto:** Angélica Rodríguez.
+
+Angélica definió el tema, los requisitos, las prioridades y la dirección visual, y orientó las iteraciones mediante instrucciones y feedback. Los agentes apoyaron la implementación, revisión y pruebas. Consulta la [participación humana y su trazabilidad a commits](docs/PARTICIPACION-HUMANA.md).
 
 **Facilitador:** Regis Rivera.

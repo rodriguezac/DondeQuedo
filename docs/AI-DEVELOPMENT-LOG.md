@@ -1,5 +1,7 @@
 # AI Development Log
 
+**Dirección humana:** Angélica Rodríguez define requisitos, prioridades, nombre, diseño y cambios mediante solicitudes y feedback. Los agentes implementan y comprueban las tareas delegadas. Los prefijos históricos de commits describen a los agentes ejecutores; la participación humana y su relación con cada iteración se detallan en [Participación humana](PARTICIPACION-HUMANA.md).
+
 ## Registro 001 — 4 de diciembre de 2026
 
 **Solicitud humana:** consultar Teams, leer «Proyecto Final - IA + multiagentes para acelerar ciclo DevSoft» y comenzar el proyecto con el tema de objetos perdidos y encontrados.
@@ -172,3 +174,13 @@ Se añadió al prompt una instrucción más explícita sobre contradicciones dis
 **CI remoto observado:** PR #5 publicado; ejecución 47723266061 completada en success: 112 pruebas Python (28.767s), seis Node y build/smoke de imagen aprobados. Se documenta por separado de las corridas locales. Evidencia en `agents/runs/2026-12-06/final-delivery/INTEGRATION.md`.
 
 **Última corrección de reflujo:** CUA a 320 px detectó recorte del hero por tamaño mínimo de fuente/cuadrícula. Se ajustaron ambos y la etiqueta del collage; comprobación visual posterior sin recorte del contenido principal y axe sin infracciones. Las seis pruebas Node vuelven a pasar.
+
+## Registro 010 — 13 de diciembre de 2026 — reconocimiento de la dirección humana
+
+**Solicitud humana:** Angélica señaló que ha estado a cargo de los cambios, dando instrucciones y decisiones, y pidió que su participación quede identificada en los commits como evidencia para el semestral.
+
+**Corrección de atribución:** la respuesta previa del coordinador redujo el aporte humano a editar archivos o ejecutar un commit manualmente. Se corrige ese criterio: la dirección, los requisitos, la priorización y el feedback de Angélica son contribuciones humanas reales, aunque la implementación y el comando Git los ejecute un agente.
+
+**Cambio:** se añade PARTICIPACION-HUMANA.md con decisiones presentes en el chat y referencias a commits existentes; se visibiliza el rol en README y este log. Los nuevos commits conjuntos identifican dirección humana y ejecución de agente por separado. Se conservan los mensajes históricos como registro del ejecutor y se añade atribución retrospectiva explícita.
+
+**Límite de la evidencia:** no se afirma que la estudiante escribió manualmente el código, ejecutó pruebas, revisó cada diff o aprobó formalmente un PR si eso no consta. La evidencia registra las decisiones y encargos que sí realizó. La documentación de esta corrección es redactada y publicada por el agente por solicitud expresa de Angélica.
