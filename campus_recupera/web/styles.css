@@ -13,3 +13,9 @@ html{scroll-behavior:smooth}
 .back-to-top span{font-size:20px;line-height:1}
 
 @media(max-width:560px){.back-to-top{right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
+
+/* Keep navigation available when scrolling pauses, without shifting content. */
+html{scroll-padding-top:calc(var(--app-header-height,105px) + 20px)}
+.app-header{position:sticky;top:0;z-index:60;background:var(--paper,#fefefd);transition:transform .2s ease,box-shadow .2s ease}
+.app-header.is-scroll-hidden{transform:translateY(-100%)}
+.app-header.is-scrolled{box-shadow:0 4px 16px #1616150d}
