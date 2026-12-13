@@ -1,5 +1,6 @@
 # AI Development Log
 
+
 ## Registro 001 — 4 de diciembre de 2026
 
 **Solicitud humana:** consultar Teams, leer «Proyecto Final - IA + multiagentes para acelerar ciclo DevSoft» y comenzar el proyecto con el tema de objetos perdidos y encontrados.
@@ -172,3 +173,15 @@ Se añadió al prompt una instrucción más explícita sobre contradicciones dis
 **CI remoto observado:** PR #5 publicado; ejecución 47723266061 completada en success: 112 pruebas Python (28.767s), seis Node y build/smoke de imagen aprobados. Se documenta por separado de las corridas locales. Evidencia en `agents/runs/2026-12-06/final-delivery/INTEGRATION.md`.
 
 **Última corrección de reflujo:** CUA a 320 px detectó recorte del hero por tamaño mínimo de fuente/cuadrícula. Se ajustaron ambos y la etiqueta del collage; comprobación visual posterior sin recorte del contenido principal y axe sin infracciones. Las seis pruebas Node vuelven a pasar.
+
+## Registro 011 — 13 de diciembre de 2026 — alineación con la guía original
+
+**Dirección humana:** Angélica aportó el PDF original y pidió que el proyecto cumpla los criterios para aspirar a la nota máxima. El documento se leyó visualmente completo y se extrajo su texto; SHA-256 registrado en CONSIGNA.md.
+
+**Hallazgos:** el PDF asigna 40 % al proyecto/evidencias y 60 % a presentación/respuestas, exige hasta cinco láminas y cuatro minutos, arquitectura original/final, cuatro entregables y AI Development Log. Define a la estudiante como directora. La fecha del PDF sigue discrepando con la consulta histórica de Teams; no se ha afirmado una extensión ni una entrega.
+
+**Ejecución del agente:** actualizar consigna desde la fuente original; corregir nombre del curso a Tópicos Especiales II; consolidar criterios de aceptación y spec ai-log; retirar estados obsoletos de reglas/API/mapa de laboratorios; justificar tecnologías no utilizadas; preparar preguntas y ensayo. Se actualizó la presentación de cinco láminas conservando su diseño, haciendo explícita la dirección de Angélica y mostrando pruebas/CI entre cuatro entregables, además del AI Development Log.
+
+**Límites:** no se modifica la evidencia de IA para mejorar artificialmente el resultado; E02 sigue abierto. La guía no detalla todos los parámetros de puntuación, que serán explicados antes de exponer. Ensayo, defensa, asistencia, confirmación de fechas y entrega en Teams requieren intervención de la estudiante; no se registran como realizados ni se garantiza una nota.
+
+**Comprobación del cierre documental:** 112 pruebas Python aprobadas (26.864s), seis pruebas Node aprobadas, JavaScript y diff correctos. La presentación guardada conserva cinco láminas; se renderizaron e inspeccionaron completas y se sincronizaron los PNG del repositorio. Ollama respondió con Gemma3:4b instalado y capacidad de visión; esta consulta de metadatos no es una nueva inferencia.
