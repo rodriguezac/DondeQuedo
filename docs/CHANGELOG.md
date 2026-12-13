@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Preparación del semestral — 2026-12-13
+
+- Navegación con botón flotante y encabezado que reaparece al detener el scroll.
+- Guía original contrastada; nombre del curso, specs y mapa de laboratorios actualizados.
+- Presentación alineada con cuatro entregables más AI Development Log, con preguntas y guion para ensayo.
+
 ## 0.5.0 — Entrega final — 2026-12-06
 
 - Repositorio GitHub público con README, historial, ramas e issues.

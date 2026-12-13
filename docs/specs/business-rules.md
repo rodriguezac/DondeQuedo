@@ -13,23 +13,17 @@
 - BR-09. Al devolver, se cierra el reporte encontrado, se rechazan otras reclamaciones pendientes y se registra el evento de devolución y un evento claim.rejected_on_return por cada rechazo automático, todo dentro de la misma transacción. Ningún evento contiene la evidencia privada; un fallo de auditoría revierte los estados y todos los eventos de esa operación.
 - BR-10. Una reclamación revisada no vuelve a revisarse ni se devuelve dos veces.
 
-## Criterios verificados
+## Reglas implementadas después de la primera iteración
 
-- CA-01. Dado un reporte válido, cuando un miembro lo registra, recibe un identificador y puede consultarlo posteriormente.
-- CA-02. Una petición sin token no obtiene reportes por API.
-- CA-03. Un tercero no puede leer la evidencia de una reclamación ajena.
-- CA-04. Si dos responsables intentan aprobar reclamaciones distintas del mismo objeto, solo una aprobación prospera; la otra devuelve conflicto.
-- CA-05. Al confirmar una devolución autorizada, el reporte queda `returned`, se rechazan reclamaciones pendientes y existe una entrada de auditoría.
-- CA-06. Una petición JSON malformada devuelve un error 400 y no crea datos.
+- BR-11. Solo el propietario o el personal autorizado añade fotografías a reportes abiertos; su lectura requiere sesión de la comunidad. La evidencia de reclamación mantiene sus permisos separados.
+- BR-12. Coincidencias son sugerencias validadas sobre candidatos autorizados, sin facultad de decidir propiedad o entrega.
+- BR-13. Un vínculo requiere pérdida y hallazgo abiertos, personal autorizado y reclamación aprobada del dueño de la pérdida. Al devolver se cierran ambos en una transacción y se cuenta un único par recuperado.
+- BR-14. Cada notificación pertenece a su destinatario; marcarla leída es idempotente y no permite consultar la de otro usuario.
+- BR-15. El registro web crea miembros. La preferencia estudiante/persona que encuentra no cambia el rol; el personal se provisiona por CLI.
+- BR-16. Las contraseñas tienen 12–128 caracteres, al menos una mayúscula y un número; se confirman al crear/restablecer. Tokens de verificación y restablecimiento son de un uso y propósito acotado.
 
-## Pendientes para el MVP
+## Criterios y evidencia
 
-- CA-07. Registrar fotografía privada y validar formato, tamaño y permisos de acceso.
-- CA-08. Generar coincidencias mediante llamadas reales al modelo; mostrar explicación y reportes utilizados. No etiquetar reglas deterministas como IA generativa.
-- CA-09. Tratar fotografías y descripciones como datos no confiables; ninguna instrucción contenida en ellas puede aprobar reclamaciones o ampliar permisos.
-- CA-10. Agentes consultan solo datos autorizados a través de MCP; no acceden a evidencia privada ni entregan objetos.
-- CA-11. Si el modelo no está disponible, el reporte permanece guardado y la búsqueda manual sigue disponible.
-- CA-12. Relacionar, cuando se confirme, el reporte perdido y encontrado para cerrar ambos y calcular métricas de recuperación sin duplicados.
-- CA-13. Autenticación real, sesiones, permisos por institución y acceso del personal responsable antes de publicar el producto.
+Los criterios CA-01…15 y su estado se mantienen en [acceptance-criteria.md](acceptance-criteria.md), con referencia a pruebas y límites. Las capacidades ya implementadas no se enumeran como pendientes del MVP.
 
-La evidencia escrita y la decisión humana no prueban automáticamente la propiedad física: el personal aplica el procedimiento universitario y registra la entrega.
+La verificación escrita y la decisión del personal no prueban automáticamente la propiedad física: el personal aplica el procedimiento universitario y registra la entrega. El prototipo trabaja para un campus; no implementa multitenencia entre instituciones.

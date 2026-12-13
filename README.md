@@ -153,14 +153,15 @@ Prototipo académico funcional con autenticación, reportes, fotografías, coinc
 
 - [Problema y resultado esperado](docs/specs/outcome.md).
 - [Reglas de negocio](docs/specs/business-rules.md), [API](docs/specs/api.md) y [modelo de datos](docs/specs/data-model.md).
-- [Presentación y preparación de la demo](docs/presentation/README.md).
+- [Criterios de aceptación](docs/specs/acceptance-criteria.md) y [spec de uso de IA](docs/specs/ai-log.md).
+- [Presentación y preparación de la demo](docs/presentation/README.md), [preguntas y ensayo](docs/presentation/PREGUNTAS-Y-ENSAYO.md).
 - [AI Development Log](docs/AI-DEVELOPMENT-LOG.md): aportes de los agentes, decisiones y correcciones durante el desarrollo.
-- [Historial de cambios](docs/CHANGELOG.md) y [backlog](docs/issues/BACKLOG.md).
+- [Historial de cambios](docs/CHANGELOG.md), [backlog](docs/issues/BACKLOG.md) y [conceptos de los 16 laboratorios](docs/course/LABORATORIOS.md).
 - [Issues del repositorio](https://github.com/rodriguezac/DondeQuedo/issues).
 
 ## Contexto académico
 
-Proyecto final de **DSaIA-242**, asignatura de Desarrollo de Software, en la **Universidad Tecnológica de Panamá**, enfocado en aplicar IA generativa y agentes al ciclo de desarrollo de software.
+Proyecto final de **DSaIA-242**, **Tópicos Especiales II**, en la **Universidad Tecnológica de Panamá**, enfocado en aplicar IA generativa y agentes al ciclo de desarrollo de software.
 
 **Autora:** Angélica Rodríguez.
 

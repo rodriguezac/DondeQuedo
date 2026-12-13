@@ -10,7 +10,7 @@ La presentación editable está en ChatGPT Slides, Page `page_0fc9db90cc888191a6
 4. [Roles y evidencias](slides/04.png).
 5. [Demostración](slides/05.png).
 
-No se añade una sexta lámina. Los diagramas completos original/final y el editable draw.io están en `docs/specs/`. Los cuatro entregables seleccionados para explicar son repositorio con ramas, issues/PR, specs y AI Development Log.
+No se añade una sexta lámina. Los diagramas completos original/final y el editable draw.io están en `docs/specs/`. Los cuatro entregables seleccionados para explicar son repositorio con ramas, issues/PR, pruebas/CI y specs. Además se muestra AI Development Log como pide la guía.
 
 ## Guion hablado
 
@@ -28,7 +28,7 @@ No se añade una sexta lámina. Los diagramas completos original/final y el edit
 
 **1:40–2:15 · Lámina 4**
 
-«Trabajé como directora de agentes de análisis, desarrollo, revisión y QA. Sus aportes y correcciones están en el log. Muestro cuatro evidencias: repositorio con ramas, issues y PR, specs y AI Development Log. Hay más de cien pruebas. La evaluación real de seis pares sintéticos cumple cinco: conservamos un falso positivo como issue en lugar de cambiar el esperado para aprobarlo. No afirmamos precisión general ni un porcentaje de aceleración no medido.»
+«Trabajé como directora de agentes de análisis, desarrollo, revisión y QA. Sus aportes y correcciones están en el log. Muestro cuatro evidencias: repositorio con ramas, issues y PR, pruebas/CI y specs. El AI Development Log conserva decisiones y correcciones. Hay más de cien pruebas. La evaluación real de seis pares sintéticos cumple cinco: conservamos un falso positivo como issue en lugar de cambiar el esperado para aprobarlo. No afirmamos precisión general ni un porcentaje de aceleración no medido.»
 
 **2:15–3:40 · Lámina 5 y demo**
 
@@ -58,3 +58,7 @@ Si ya completaste la entrega, prepara otra copia con destinos nuevos (el prepara
 ```
 
 Detén primero el servidor previo de 8769 si vas a reutilizar ese puerto. No confundas esta demo autenticada con el selector de perfiles simulados de 8767.
+
+## Preparar las respuestas
+
+Revisa [preguntas y ensayo](PREGUNTAS-Y-ENSAYO.md). La guía original asigna 60 % a presentación/respuestas y 40 % al proyecto y sus evidencias. El ensayo con Angélica sigue pendiente.
