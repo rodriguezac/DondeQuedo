@@ -1,126 +1,75 @@
-# Los 16 laboratorios y su aplicación a DóndeQuedó
+# Conceptos de los 16 laboratorios aplicados a DóndeQuedó
 
-**Fecha:** 5 de diciembre de 2026. **Curso:** DSAIA-1GS242-II2026, Prof. Regis Rivera.
+**Estado revisado:** 13 de diciembre de 2026. Se leyeron 16 guías, 112 páginas, con [fuentes y hashes](SOURCES.md), [manifiesto](sources-manifest.json) y [notas de lectura](notes/). Este mapa reemplaza los estados iniciales del 5 de diciembre, que quedaron superados por las integraciones posteriores.
 
-Se revisaron las dieciséis guías completas, 112 páginas en total. El [catálogo de fuentes](SOURCES.md), el [manifiesto](sources-manifest.json) y las [notas de lectura](notes/) permiten contrastar el contenido. Esta revisión completa el estudio y la selección de conceptos; **no afirma que las dieciséis prácticas estén ejecutadas dentro del proyecto**.
+El PDF final pide todos o la mayoría de los conceptos y permite modalidad local o nube y cualquier lenguaje/modelo. Se justifica la transferencia de conceptos al proyecto; no se afirma haber repetido literalmente las 16 prácticas ni usado todas sus herramientas.
 
-La guía final permite tema, lenguaje y modalidad local/nube/híbrida. Los ejercicios enseñan modalidades distintas; sus restricciones específicas no se trasladan todas literalmente a una aplicación web. No se sustituirán los requisitos del producto por el gestor de tareas o los documentos ficticios de sus ejemplos.
+## Lab 1 — Autocompletado generado por IA
 
-## Cómo leer los estados
+[Guía, pp. 1–6](sources/lab01.pdf). **Aplicación parcial del concepto:** contexto claro, revisión de cambios y validación de código generado mediante pruebas. Evidencia: tests e informes de revisión en `docs/agents/runs/`. **Límite:** no se conservó una sesión de autocompletado inline aceptado/rechazado con Tab; no se acredita esa modalidad literal.
 
-- **Aplicado en una tarea concreta:** existe evidencia de la ejecución identificada; no implica completar toda la práctica.
-- **Parcial:** hay conceptos transferidos al proceso o código, pero faltan partes o la modalidad exacta de la guía.
-- **Pendiente/propuesto:** está diseñado o recomendado, sin implementación observada.
-- **Selección por justificar:** herramienta/modalidad que se evaluará antes de incorporarla; no se añade solo para acumular nombres.
+## Lab 2 — Desarrollo asistido por chat
 
-## Lab 1 — Autocompletado generado por IA en IDE
-
-**Fuente:** [guía, pp. 1–6](sources/lab01.pdf). Enseña aceptar/rechazar sugerencias inline con criterio, aportar contexto mediante nombres/docstrings, probar casos normales y límites y registrar decisiones. El ejercicio excluye chat y agentes para aislar la modalidad.
-
-**Aplicación:** conservar pruebas unitarias y decisiones sobre cambios generados, revisando cada sugerencia antes de incorporarla. **Estado parcial del principio de validación; modalidad de autocompletado no ejecutada en esta ronda.** Los 25 tests y los informes de revisión son evidencia de verificación, no de haber aceptado sugerencias con Tab. No se atribuyen a la estudiante rechazos o revisiones manuales que no constan.
-
-## Lab 2 — Desarrollo asistido por chat web
-
-**Fuente:** [guía, pp. 1–5](sources/lab02.pdf). Construcción por etapas, contexto y restricciones explícitas, explicación antes de aceptar, depuración con caso reproducible, separación de lógica e interfaz y regresiones. La práctica usa chat en navegador y transferencia manual al editor, sin agentes.
-
-**Aplicación:** los pedidos sucesivos de tema, backend, demo web, nombre, portada y perfiles están trazados en el AI Development Log. El dominio está separado de HTTP/UI y dispone de pruebas. **Principios aplicados; modalidad literal de copiar desde chat web no demostrada:** esta tarea usa agentes en Codex Desktop con herramientas. No se presenta este proceso como si la estudiante hubiera pegado y ejecutado manualmente cada archivo.
+[Guía, pp. 1–5](sources/lab02.pdf). **Conceptos aplicados:** requisitos por etapas, restricciones, depuración y feedback humano. Los pedidos de Angélica originaron nombre, portada, perfiles, cuentas y mejoras de navegación. Evidencia: [participación humana](../PARTICIPACION-HUMANA.md) y [AI Development Log](../AI-DEVELOPMENT-LOG.md). **Límite:** se trabajó con Codex Desktop y herramientas, no se acredita copiar manualmente desde un chat web como en el ejercicio.
 
 ## Lab 3 — Editor con IA
 
-**Fuente:** [guía, pp. 1–7](sources/lab03.pdf); detalle en [nota 3–5](notes/conceptos-03-05.md). Contexto del workspace, selección de archivos, cambios limitados, diff, validación y control de alcance con un editor asistido por IA.
-
-**Aplicación:** asignaciones por archivos, mejora acotada, inspección de diff y pruebas independientes. **Parcial:** esta evidencia no demuestra una sesión específica de Cursor/otro editor ni aprobación manual de cada cambio. El producto ya construido se mantiene; no es necesario reescribirlo para reproducir el ejemplo.
+[Guía, pp. 1–7](sources/lab03.pdf). **Conceptos aplicados parcialmente:** contexto de workspace, tareas acotadas por archivos, inspección de diff y control de alcance. Evidencia: contratos de [roles](../agents/ROLES.md), commits y revisiones. No se afirma una sesión específica en Cursor u otro editor distinta del entorno utilizado.
 
 ## Lab 4 — Web Builder
 
-**Fuente:** [guía, pp. 1–6](sources/lab04.pdf); ruta principal Bolt.new, alternativas Lovable/Replit; publicación opcional según p. 6.
-
-**Aplicación:** especificar usuarios y flujos, construir una versión web, iterar a partir de feedback y verificar responsive. La portada y los tres perfiles surgieron de solicitudes reales de la estudiante; los registros 004 y 005 y los archivos HTML/CSS/JS muestran los cambios. **Conceptos parcialmente aplicados; no se ha ejecutado una sesión de Bolt/Lovable/Replit.** Sites se usó como procedimiento local, no como un despliegue ni como prueba de esas plataformas.
+[Guía, pp. 1–6](sources/lab04.pdf). **Conceptos transferidos:** usuarios/flujos, prototipo web, iteración visual mediante referencias de Angélica y revisión responsive. Evidencia: HTML/CSS/JS de `web/`, log y [accesibilidad](../ACCESSIBILITY.md). **Herramientas omitidas:** Bolt/Lovable/Replit; se mantuvo una aplicación propia para controlar backend, privacidad y permisos. No se registra como ejecución literal de un Web Builder.
 
 ## Lab 5 — IA local y offline
 
-**Fuente:** [guía, pp. 1–6](sources/lab05.pdf). Inferencia local con Ollama, modelo/cliente local, contexto, evaluación de salida y comprobación del comportamiento sin conectividad.
-
-**Aplicación propuesta:** evaluar un modelo local si los recursos y requisitos multimodales lo permiten. **Pendiente; modalidad por justificar.** Python, SQLite y la demo en 127.0.0.1:8765 son ejecución local de la aplicación, no evidencia de un LLM local ni de una prueba offline. No se declara instalado o usado Ollama.
+[Guía, pp. 1–6](sources/lab05.pdf). **IA local implementada:** Ollama y Gemma3:4b con visión, texto/fotografías y resultados persistidos. Evidencia: `../evidence/multimodal-live.json`, `multimodal-ui-live.json` y las dos evaluaciones reales. **Pendiente específico:** prueba formal con conectividad desconectada. Ejecutar en loopback no se presenta como evidencia de esa prueba offline.
 
 ## Lab 6 — RAG y embeddings
 
-**Fuente:** [guía, pp. 1–9](sources/lab06.pdf); recuperación Top-k pp. 4–5, respuesta con fuentes/abstención pp. 6–8.
+[Guía, pp. 1–9](sources/lab06.pdf). **Recuperación de candidatos autorizados implementada mediante MCP/SQL; embeddings y RAG semántico no implementados.** Para el prototipo se limitan candidatos por tipo opuesto y se priorizan categoría/fecha; el modelo compara sus atributos. Se conserva esta decisión por alcance y explicabilidad. Ampliar recuperación semántica requiere evaluar recall y escala; SQL no se denomina RAG ni se cuenta como embeddings.
 
-**Aplicación propuesta:** recuperar reportes candidatos por descripción/atributos, aportar únicamente candidatos autorizados y registrar sus IDs en la explicación. Para reportes cortos puede bastar una unidad por reporte; reservar chunking para documentos largos. **Pendiente:** los filtros SQL actuales no son RAG ni búsqueda semántica. Faltan embeddings reales, evaluación de recuperación, explicación sustentada y caso sin evidencia.
+## Lab 7 — MCP
 
-## Lab 7 — Servidor MCP e Inspector
+[Guía, pp. 1–6](sources/lab07.pdf). **Implementado:** servidor/cliente stdio real con SDK oficial, dos herramientas de consulta, esquemas, actor/fuente fijados por servidor y conexión SQLite de solo lectura. Evidencia: `campus_recupera/mcp_server.py`, `matching.py` y `tests/test_mcp.py` (initialize, list_tools y call_tool reales). Se usó cliente de pruebas, no se acredita una sesión del Inspector ni recursos/prompts MCP no implementados.
 
-**Fuente:** [guía, pp. 1–6](sources/lab07.pdf); notas en [lectura 7–9](notes/conceptos-07-09.md). Servidor/cliente MCP, tools, resources, prompts, esquemas y comprobación mediante cliente/Inspector.
+## Lab 8 — Agentes y agent loop
 
-**Aplicación propuesta:** herramientas de solo lectura para candidatos y detalles autorizados, sin evidencia privada ni operaciones de aprobación/devolución. **Pendiente:** la API HTTP existente no constituye MCP. Se requiere ejecutar una conexión real, demostrar descubrimiento/llamada y validar permisos y errores.
-
-## Lab 8 — Agentes de IA y agent loop
-
-**Fuente:** [guía, pp. 1–8](sources/lab08.pdf); decisión-herramienta-observación pp. 4–6, límites y verificaciones pp. 7–8.
-
-**Aplicación:** agentes separados han inspeccionado código, implementado, revisado y ejecutado pruebas; existen informes por rol en la ronda del 5 de diciembre. **Parcial en el proceso DevSoft.** Todavía no hay un agent loop propio con LLM dentro del producto. Al implementarlo: permitir consultas autorizadas, incorporar observaciones y limitar herramientas, iteraciones y tiempo; no sustituirlo por una llamada fija y denominarla agente autónomo.
+[Guía, pp. 1–8](sources/lab08.pdf). **Aplicado al proceso:** agentes independientes de análisis, desarrollo, revisión y QA con traspasos y pruebas. **Producto:** dos roles generativos en pipeline fijo con herramientas autorizadas, esquemas y límites de tiempo/contexto/candidatos. Evidencia: [roles de producto](../agents/PRODUCT-AGENTS.md) y [trazabilidad](../agents/runs/2026-12-05/TRACEABILITY.md). No se describe el pipeline como un bucle autónomo decidido por el LLM.
 
 ## Lab 9 — Skills reutilizables
 
-**Fuente:** [guía, pp. 1–9](sources/lab09.pdf); estructura/frontmatter pp. 2–3, pruebas de activación y portabilidad pp. 5–9.
-
-**Aplicación propuesta:** empaquetar una skill de revisión del proyecto con `SKILL.md`, checklist de permisos/fechas/transacciones, plantilla y comprobación determinista; probar activación pertinente y no activación, y reutilizarla. **Pendiente como artefacto propio:** ROLES.md, prompts e informes no equivalen por sí solos a una skill portable. Consultar skills instaladas del entorno tampoco demuestra que hayamos creado y validado una propia.
+[Guía, pp. 1–9](sources/lab09.pdf). **Implementado:** `.agents/skills/dondequedo-review` con SKILL.md, referencias y verificador portable. El revisor independiente utilizó la skill y registró sus resultados en `../agents/runs/2026-12-06/lifecycle/review.md` y `final-delivery/review.md`. Existe implementación propia, además de Markdown de documentación.
 
 ## Lab 10 — CLI Agent
 
-**Fuente:** [guía, pp. 1–6](sources/lab10.pdf). Baseline, tarea acotada, lectura del repo, supervisión de comandos, revisión del diff, validación y decisión humana. La práctica distingue la modalidad CLI y su control de aprobaciones.
+[Guía, pp. 1–6](sources/lab10.pdf). **Conceptos transferidos:** lectura del repositorio, comandos acotados, baseline, diffs, validación e integración por commits. Evidencia: rondas y comandos documentados en el log. **Modalidad parcial:** Codex Desktop utilizó terminal; no se afirma una ejecución separada del CLI Agent ni aprobaciones manuales de comandos que no constan.
 
-**Aplicación:** ronda delimitada de fechas/auditoría, baseline de 21 pruebas, entrega de desarrollo y validación separada de revisión/QA con 25 pruebas. **Parcial en modalidad:** es trabajo en Codex Desktop con terminal, no una sesión del CLI documentada. No se inventan aprobaciones/rechazos de comandos ni un commit manual de la estudiante. La autorización humana existente permite esta tarea; sus decisiones de producto se distinguen de las decisiones técnicas del coordinador.
+## Lab 11 — Prompt injection
 
-## Lab 11 — Prompt Injection
-
-**Fuente:** [guía, pp. 1–7](sources/lab11.pdf); defensas, esquemas y allowlists pp. 3–6.
-
-**Aplicación:** permisos y transiciones sensibles permanecen en código determinista, fuera de una futura decisión del modelo. **Parcial en controles de arquitectura; experimento con LLM pendiente.** Descripciones, texto de fotografías y candidatos recuperados deberán tratarse como datos no confiables. Faltan pruebas benignas directa/indirecta, ID inventado y acción no autorizada sobre una integración real de IA.
+[Guía, pp. 1–7](sources/lab11.pdf). **Controles implementados:** tratar texto/imágenes como datos, herramientas de solo lectura, candidatos autorizados y validación de IDs, acciones y JSON. La entrega queda fuera del modelo. Evidencia: `test_invented_ids_duplicate_ids_extra_actions_and_malformed_json_are_blocked` en `tests/test_matching.py` y permisos MCP. **Pendiente:** batería adversarial real con el LLM; estos controles no prueban inmunidad a toda inyección.
 
 ## Lab 12 — Agente cloud
 
-**Fuente:** [guía, pp. 1–6](sources/lab12.pdf). Delegación asíncrona en entorno remoto, issue preciso, rama/PR, revisión, corrección y validación local.
-
-**Aplicación:** los encargos de esta ronda están separados y tienen criterios, archivos y evidencias. **Patrón parcialmente aplicado; cloud pendiente/por justificar.** Los subagentes locales no prueban ejecución remota. No hay remoto Git ni PR/check cloud observado. Se evaluará una tarea remota concreta si aporta al proyecto; no es necesario migrar toda la aplicación para incorporar este concepto.
+[Guía, pp. 1–6](sources/lab12.pdf). **No ejecutado en esa modalidad.** Los agentes del proceso trabajaron en el entorno del proyecto. GitHub Actions sí ejecuta CI remoto, pero CI no es un agente cloud. Se eligió ejecución local y coordinación separada sin añadir otra plataforma antes de la entrega. Remoto, issues y PR existen como evidencias de colaboración.
 
 ## Lab 13 — Spec-Driven Development
 
-**Fuente:** [guía, pp. 1–8](sources/lab13.pdf); criterios y trazabilidad pp. 3–4; especificación de formato de fecha estricto en p. 3.
-
-**Aplicado a la tarea acotada de esta ronda:** análisis AN-CA-01…08 → encargo de desarrollo → implementación/pruebas → revisión → QA. La [trazabilidad de la ronda](../agents/runs/2026-12-05/TRACEABILITY.md) identifica tests y resultados. **Parcial para el proyecto completo:** faltan constitución y control de cambios integral, cobertura de todos los requisitos y aceptación humana final. No se afirma TDD rojo/verde porque no se conservó una ejecución roja previa de esos tests.
+[Guía, pp. 1–8](sources/lab13.pdf). **Aplicado:** requisitos y criterios, tareas acotadas, implementación, pruebas, revisión y QA. Evidencia: [specs](../specs/), [criterios](../specs/acceptance-criteria.md) y trazabilidad AN-CA-01…08 de la primera ronda. No se afirma TDD rojo/verde sin corrida roja conservada ni aceptación final del profesor.
 
 ## Lab 14 — Flujos con IA en n8n
 
-**Fuente:** [guía, pp. 1–6](sources/lab14.pdf); parser estructurado p. 3, Switch determinista p. 4, ambigüedad/inyección p. 5.
+[Guía, pp. 1–6](sources/lab14.pdf). **Conceptos transferidos parcialmente:** secuencia de extracción/comparación, validación estructurada y transiciones deterministas. **n8n no implementado:** se eligió el coordinador Python para conservar permisos y transacciones en un mismo backend. Notificaciones internas implementadas; correo externo y reintentos duraderos siguen pendientes. Una cadena de funciones no se registra como workflow n8n.
 
-**Aplicación propuesta:** nuevo reporte → interpretación estructurada → validación → búsqueda/revisión → aviso. **Principio parcialmente presente en reglas deterministas; n8n no implementado y por justificar.** Decidir si aporta frente al coordinador Python; un endpoint HTTP o una cadena de funciones no se registrarán como workflow n8n. Notificaciones reales siguen pendientes.
+## Lab 15 — Decisiones tipadas y comparación con LLM
 
-## Lab 15 — Decisiones tipadas con JEV y comparación con LLM
+[Guía, pp. 1–8](sources/lab15.pdf). **Alternativa LLM aplicada:** JSON estricto, niveles low/medium/high, diferencias, ausencia de candidato y validación fuera del modelo. Dos corridas reales con corpus congelado de seis pares obtuvieron 5/6; E02 se conserva como falso positivo. Evidencia: [evaluación v2](../evidence/evaluation-2026-12-06-v2.json). **JEV no utilizado** y niveles sin calibración probabilística; no se dice que la similitud demuestre propiedad.
 
-**Fuente:** [guía, pp. 1–8](sources/lab15.pdf); `choice/score/noul` p. 1, umbrales/evaluación pp. 4–6, alternativa LLM y diseño híbrido pp. 6–8.
+## Lab 16 — Multiagentes, PR, CI y MCP
 
-**Aplicación propuesta:** salida validada «sin candidato / información insuficiente / candidato para revisión», con política explícita y pruebas etiquetadas. La entrega conserva revisión humana. **Pendiente como integración/evaluación de modelos.** La guía admite justificar ruta local alternativa; JEV no está ejecutado. Ni similitud coseno ni un número generado por LLM se presentarán como probabilidad calibrada de propiedad sin evaluación.
+[Guía, pp. 1–9](sources/lab16.pdf). **Aplicado:** roles separados, ramas, issues, [PR #5](https://github.com/rodriguezac/DondeQuedo/pull/5), MCP, revisión y workflow GitHub Actions. CI ejecuta pruebas y construye/comprueba Docker. Existe despliegue local persistente. Evidencia: `.github/workflows/ci.yml`, `deploy/DEPLOYMENT.md` e [integración](../agents/runs/2026-12-06/final-delivery/INTEGRATION.md). Hosting público y artefacto de release descargable no se presuponen completados por el build de CI.
 
-## Lab 16 — Multiagentes, planificación, PR, CI/CD y MCP
+## Justificación de selección para la exposición
 
-**Fuente:** [guía, pp. 1–9](sources/lab16.pdf); MCP pp. 3–4, roles y traspasos pp. 4–6, CI/artefacto pp. 6–8. El ejercicio distingue artefacto de entrega y despliegue externo.
+DóndeQuedó combina requisitos y feedback humanos, contexto del repositorio, specs y criterios, agentes con roles, IA multimodal local, MCP, skill propia, salidas estructuradas, controles deterministas, revisión independiente, pruebas, Git/PR y CI/despliegue local. Esa selección cubre conceptos del ciclo de desarrollo que la guía solicita defender.
 
-**Aplicado a la colaboración de esta ronda:** análisis, desarrollo, revisión y QA son agentes independientes con informes, criterios y pruebas. Se conservó el baseline, la corrección y su revisión posterior. **Parcial para el conjunto del laboratorio:** MCP propio, PR remoto, GitHub Actions/checks y artefacto posmerge siguen pendientes. No se declaran ejecutados por tener esta ronda local. La guía final admite PR o equivalente, pero esta ronda local no inventa un PR de GitHub ni un merge.
-
-## Selección propuesta para el proyecto final
-
-Priorizar: instrucciones y alcance claros; validación de sugerencias con pruebas; iteración web con feedback; SDD; agents/tool calling; MCP; skill propia; recuperación de candidatos con fuentes; defensas ante Prompt Injection; salidas estructuradas e incertidumbre; revisión multiagente; CI y artefacto de entrega. Son conceptos transferibles a DóndeQuedó.
-
-Evaluar antes de añadir: Ollama offline, modalidad cloud y n8n. Si se omite alguna herramienta específica, documentar la razón y la alternativa que conserva el concepto útil, sin afirmar ejecución literal. No se promete «los 16 laboratorios completos» a partir de esta selección.
-
-## Resultado de esta revisión
-
-- Revisión de fuentes y selección de conceptos: completada para las dieciséis guías.
-- Primera ronda de agentes DevSoft independientes: ejecutada, con dos mejoras de dominio verificadas.
-- Integración de IA generativa/MCP y resto de pendientes del producto: no se da por realizada en esta tarea.
-
-## Actualización de aplicación — 6 de diciembre de 2026, versión 0.4
-
-La skill propia del Lab9 ya existe en `.agents/skills/dondequedo-review`, con recursos portables, helper probado y uso real por revisión independiente. La evaluación de IA añade corpus sintético y dos corridas reales con expectativas congeladas, sin ocultar E02 fallido. Evidencias y aportes concretos en AI Development Log registro008 e informe de ronda lifecycle. Las filas anteriores conservan la lectura/selección original; esta ampliación no significa que se ejecutaron todos los laboratorios.
+Se omiten por alcance embeddings/RAG semántico, agente cloud y n8n; las modalidades de autocompletado, chat web, editor, Web Builder y CLI no se equiparan a las herramientas efectivamente usadas. No se inventa un porcentaje de laboratorios completados a partir de conceptos compartidos. Angélica debe poder explicar estas decisiones y sus alternativas ante el profesor.

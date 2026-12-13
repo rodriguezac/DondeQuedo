@@ -1,43 +1,66 @@
-# Consigna verificada en Teams
+# Consigna del proyecto final
 
-Consultada el 4 de diciembre de 2026 desde Microsoft Teams, equipo `DSAIA-1GS242-II2026`, asignación **Proyecto Final - IA + multiagentes para acelerar ciclo DevSoft**, adjunto **DSaIA-ProyectoFinal-1GS242.pdf**, una página. Esta es una síntesis de lo observado, no el PDF original.
+## Fuente original verificada
 
-## Propósito y requisitos
+Revisión directa del PDF **DSaIA-ProyectoFinal-1GS242.pdf**, aportado por Angélica el **13 de diciembre de 2026**: una página, autor Regis Rivera, curso **Tópicos Especiales II, 1GS-242 II 2026, UTP-FISC**. Se inspeccionó la página renderizada completa y se extrajo su texto. SHA-256: `934429fe087dc3c37c5ea0d5f223e63f05a5898f70a1591e1e49f102ad1297bb`.
 
-Construir una solución con IA generativa sobre el tema libre previamente enviado al profesor y basada en la arquitectura de alto nivel. Usar todos o la mayoría de conceptos del semestre, practicados en los 16 laboratorios. La pregunta guía es cómo acelerar el ciclo completo de desarrollo con IA y multiagentes sin sacrificar calidad.
+Este archivo resume la guía; el documento del profesor conserva la autoridad sobre los requisitos. La guía no establece una rúbrica detallada de puntos por funcionalidad: indica que los parámetros se explicarán antes de las presentaciones.
 
-El ciclo sugerido incluye idea, descubrimiento, requerimientos, backlog, UX/UI, arquitectura, desarrollo, revisión de código, pruebas, despliegue, feedback y mejoras. Se deben definir roles por agente, con el estudiante como director. Se permite cualquier LLM, trabajo local, nube o híbrido, y cualquier lenguaje. La guía solicita MCP para integraciones relacionadas con IA, y skills/Markdown como complemento.
+## Pregunta central
 
-## Entregables de la guía
+Cómo utilizar IA y multiagentes para acelerar el ciclo completo de desarrollo de software sin sacrificar calidad.
 
-- Repositorio Git con ramas.
-- Issues.
-- Commits que identifiquen humano o agente.
-- PRs o equivalente, humano y/o agente.
-- Pruebas automatizadas y unitarias.
-- Historial de cambios.
-- Modelo de datos.
-- Diagrama de arquitectura final.
-- README.
-- AI Development Log.
-- Specs: outcome, architecture, business-rules, api, acceptance criteria, ai-log y otras necesarias.
+## Aspectos funcionales
 
-## Presentación
+- Tema libre, problema/necesidad claramente definidos y arquitectura de alto nivel, enviados previamente al profesor. La estudiante debe confirmar que realizó ese envío; la existencia de los archivos en Git no acredita el envío.
+- IA generativa aplicada al tema elegido y todos o la mayoría de los conceptos del semestre, practicados en los 16 laboratorios.
+- Ciclo sugerido: idea, descubrimiento, requerimientos, backlog, UX/UI, arquitectura, desarrollo, revisión de código, pruebas, despliegue, feedback y mejoras.
 
-Máximo 4 minutos y no más de 5 láminas. Incluir diagramas con arquitectura original y final si cambió, cuatro elementos de la sección de entregables, AI Development Log y demo. Responder preguntas. Se considera la asistencia a las exposiciones.
+## Aspectos técnicos
 
-El PDF indica **14 de diciembre, 6:30 p. m. a 8:30 p. m., salón 3-418**.
+- Multiagentes según las necesidades, con un rol definido para cada uno.
+- La estudiante es la jefa/directora del proyecto; los agentes apoyan distintas fases.
+- Elección libre de LLM y lenguaje, con trabajo local, nube o combinación.
+- MCP para integrar tecnologías relacionadas con IA generativa o afines.
+- Skills y Markdown como complemento de la elaboración del proyecto.
 
-## Fechas que requieren aclaración
+## Elementos que se deben entregar
 
-Teams muestra vencimiento **14 de diciembre de 2026, 5:30 p. m.**, cierre **14 de diciembre, 8:30 p. m.**, con múltiples entregas permitidas. El PDF indica entrega máxima **16 de diciembre, 5:30 p. m.**. Se adopta el 14 como plazo de trabajo por ser más temprano; el documento no demuestra que exista una extensión.
+1. [Repositorio Git y ramas](https://github.com/rodriguezac/DondeQuedo/branches).
+2. [Issues](https://github.com/rodriguezac/DondeQuedo/issues).
+3. [Commits identificables](https://github.com/rodriguezac/DondeQuedo/commits/main/) y [atribución humana/agentes](PARTICIPACION-HUMANA.md).
+4. [PR o equivalente](https://github.com/rodriguezac/DondeQuedo/pull/5), humano y/o agente.
+5. [Pruebas automatizadas y CI](../.github/workflows/ci.yml).
+6. [Historial de cambios](CHANGELOG.md).
+7. [Pruebas unitarias](../tests/).
+8. [Modelo de datos](specs/data-model.md).
+9. [Arquitectura final](specs/architecture-final.png) y [editable](specs/architecture-final.drawio).
+10. [README](../README.md).
+11. [AI Development Log](AI-DEVELOPMENT-LOG.md).
+12. Specs: [outcome](specs/outcome.md), [architecture](specs/architecture.md), [business-rules](specs/business-rules.md), [API](specs/api.md), [acceptance criteria](specs/acceptance-criteria.md) y [ai-log](specs/ai-log.md), más las que se consideren necesarias.
 
-La guía pondera 40% repositorio/issues/commits/specs/aplicación/temas aplicados y 60% presentación/respuestas. La asignación en Teams vale 100 puntos.
+Las referencias para encontrar estos elementos están en README y en las specs. La [participación humana](PARTICIPACION-HUMANA.md) distingue las decisiones de Angélica de la ejecución de los agentes.
 
-## Pendiente de información
+## Presentación y respuestas
 
-Revisar el contenido concreto de los 16 laboratorios para relacionarlo con el proyecto; no se inventará cobertura del curso. No se ha enviado nada al profesor, adjuntado archivos ni pulsado «Entregar».
+- **Máximo cuatro minutos y no más de cinco diapositivas**, incluida la portada.
+- Arquitectura de alto nivel original y final cuando hubo cambios.
+- Mostrar cuatro elementos de la sección de entrega y, además, AI Development Log.
+- Demo del proyecto y respuestas breves a preguntas de compañeros/profesor.
+- Presenciar todas las exposiciones, permanecer hasta la última y participar en el cierre. Se considera la asistencia.
 
-## Actualización — 5 de diciembre de 2026
+La presentación preparada muestra repositorio/ramas, issues/PR, pruebas/CI y specs, además de AI Development Log. El [guion y recorrido de demo](presentation/README.md) reserva 3:40 y 20 segundos de margen. Un guion preparado no demuestra que la exposición ya se ensayó o realizó.
 
-La revisión de las 16 guías se completó y está trazada en `docs/course/LABORATORIOS.md`, con fuentes en SOURCES.md. Se ejecutó la primera ronda real de agentes DevSoft con informes independientes; ello no da por integrados IA del producto, MCP, cloud o CI. No se ha enviado ni entregado el proyecto en Teams desde esta tarea.
+## Ponderación y fechas del PDF
+
+- **40 %:** repositorio, issues, commits, specs, aplicación y temas aplicados.
+- **60 %:** presentación y respuestas a dudas.
+- Exposición: **14 de diciembre, 6:30 p. m.–8:30 p. m., salón 3-418**, con puntualidad.
+- Entrega del proyecto en la asignación «Proyecto Final» de MS Teams: **16 de diciembre, 5:30 p. m.**, como máximo según el PDF. Una entrega tardía resta puntos.
+- Respuestas incorrectas también pueden restar puntos. Entregar todos los elementos no garantiza por sí solo una calificación máxima.
+
+## Diferencia con Teams y tareas humanas pendientes
+
+La consulta histórica de Teams del 4 de diciembre mostró vencimiento el **14 de diciembre de 2026 a las 5:30 p. m.** y cierre ese día a las 8:30 p. m. Esto difiere del plazo del PDF. No se ha verificado de nuevo el estado de Teams en esta revisión ni se presupone una prórroga: confirmar con el profesor y trabajar con el plazo más temprano mientras se aclara.
+
+Pendientes de la estudiante: confirmar el envío previo de tema/outcome/arquitectura, ensayar exposición y preguntas, confirmar fecha efectiva y realizar la entrega en Teams. Esta tarea no envía mensajes ni realiza la entrega en su nombre.

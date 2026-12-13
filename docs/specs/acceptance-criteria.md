@@ -1,0 +1,31 @@
+# Criterios de aceptación y evidencia
+
+Estado documental: 13 de diciembre de 2026. Aplicación principal autenticada de DóndeQuedó. Los nombres de pruebas permiten encontrar la evidencia en `tests/`; los resultados de IA real están separados de los tests simulados. Los IDs CA-01…13 conservan la trazabilidad original de las reglas.
+
+## Reportes y permisos
+
+- **CA-01:** al registrar un reporte válido, el miembro recibe un identificador y puede consultarlo. Evidencia: `test_app_server.py` y `test_service.py`, creación y filtros. Implementado.
+- **CA-02:** una solicitud sin sesión no obtiene los datos de reportes de la API principal. Evidencia: `test_authentication_csrf_and_no_role_escalation` en `test_app_server.py`. Implementado. La API antigua de demostración no define el contrato principal.
+- **CA-03:** un tercero no lee evidencia de una reclamación ajena. Evidencia: `test_evidence_visible_only_to_claimant_and_staff` en `test_service.py` y controles HTTP en `test_app_server.py`. Implementado.
+- **CA-04:** dos aprobaciones concurrentes para el mismo objeto no producen dos reclamaciones aprobadas. Evidencia: `test_two_simultaneous_approvals_only_one_succeeds` en `test_service.py`. Implementado.
+- **CA-05:** una devolución autorizada cierra el hallazgo y registra rechazos automáticos/auditoría en una transacción. Evidencia: `test_return_closes_report_rejects_pending_and_audits` y pruebas de rollback en `test_service.py`. Implementado; CA-12 amplía al par vinculado.
+- **CA-06:** JSON malformado produce 400 sin crear datos. Evidencia: `test_malformed_json_and_non_object` en `test_api.py` y validación de encuadre/cuerpo en `test_deployment.py`. Implementado.
+
+## Fotografías e IA
+
+- **CA-07:** se validan contenido, tamaño, dimensiones, cantidad y acceso de fotografías privadas. Evidencia: `test_media.py` y `test_private_photo_and_report_ownership` en `test_app_server.py`. Implementado.
+- **CA-08:** una ejecución real del modelo puede guardar una coincidencia explicada para reportes autorizados. Evidencia histórica: `../evidence/multimodal-live.json`, `multimodal-ui-live.json` y evaluación real v2. Implementado y probado con imágenes sintéticas; no acredita precisión con objetos naturales ni nuevas inferencias de cada versión.
+- **CA-09:** el modelo no dispone de herramientas para aprobar o entregar y el código rechaza IDs, acciones y esquemas inválidos. Evidencia: `test_invented_ids_duplicate_ids_extra_actions_and_malformed_json_are_blocked` en `test_matching.py`. Controles implementados. Resistencia a todas las formas de prompt injection y un experimento adversarial amplio siguen sin demostrarse.
+- **CA-10:** MCP consulta candidatos/detalles autorizados sin evidencia de propiedad ni operaciones de escritura. Evidencia: `test_stdio_initialize_list_and_calls_are_real_and_read_only` y contexto no falsificable en `test_mcp.py`. Implementado con MCP stdio real.
+- **CA-11:** si falta el modelo, el reporte sigue guardado y se conserva la búsqueda manual. Evidencia: `test_model_unavailable_preserves_report_and_creates_no_run` en `test_matching.py`. Implementado.
+
+## Recuperación y cuentas
+
+- **CA-12:** vincular pérdida/hallazgo requiere personal autorizado y reclamación aprobada; devolver cierra ambos y cuenta una recuperación. Evidencia: `test_requires_staff_approved_claim_and_matching_owner`, `test_link_then_return_closes_both_and_counts_once` y rollback en `test_lifecycle.py`. Implementado.
+- **CA-13:** autenticación y permisos reales para comunidad y personal del prototipo de un campus. Evidencia: `test_auth.py`, `test_app_server.py`, `test_deployment.py`. Implementado. La propuesta inicial mencionaba permisos «por institución»: multitenencia entre universidades y SSO institucional no forman parte de la implementación actual y no se dan por aprobados.
+- **CA-14:** contraseñas con mayúscula/número, confirmación y tokens verify/reset de un uso; restablecer revoca sesiones. Evidencia: `test_lifecycle.py` y `test_http_lifecycle.py`. Implementado con buzón local; recepción SMTP real pendiente.
+- **CA-15:** cada miembro consulta sus avisos y el personal accede a métricas según su rol. Evidencia: privacidad, idempotencia y permisos de métricas en `test_lifecycle.py`. Implementado.
+
+## Límites de aceptación
+
+La suite automática no sustituye la comprobación de propiedad física, la prueba con proveedores externos ni la aceptación final de la estudiante/profesor. La evaluación de seis pares sintéticos cumple cinco criterios y conserva el falso positivo E02. Google/Microsoft requieren credenciales, la demo se ejecuta localmente y no se declara un piloto universitario real.

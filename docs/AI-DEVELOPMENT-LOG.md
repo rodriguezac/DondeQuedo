@@ -184,3 +184,15 @@ Se añadió al prompt una instrucción más explícita sobre contradicciones dis
 **Cambio:** se añade PARTICIPACION-HUMANA.md con decisiones presentes en el chat y referencias a commits existentes; se visibiliza el rol en README y este log. Los nuevos commits conjuntos identifican dirección humana y ejecución de agente por separado. Se conservan los mensajes históricos como registro del ejecutor y se añade atribución retrospectiva explícita.
 
 **Límite de la evidencia:** no se afirma que la estudiante escribió manualmente el código, ejecutó pruebas, revisó cada diff o aprobó formalmente un PR si eso no consta. La evidencia registra las decisiones y encargos que sí realizó. La documentación de esta corrección es redactada y publicada por el agente por solicitud expresa de Angélica.
+
+## Registro 011 — 13 de diciembre de 2026 — alineación con la guía original
+
+**Dirección humana:** Angélica aportó el PDF original y pidió que el proyecto cumpla los criterios para aspirar a la nota máxima. El documento se leyó visualmente completo y se extrajo su texto; SHA-256 registrado en CONSIGNA.md.
+
+**Hallazgos:** el PDF asigna 40 % al proyecto/evidencias y 60 % a presentación/respuestas, exige hasta cinco láminas y cuatro minutos, arquitectura original/final, cuatro entregables y AI Development Log. Define a la estudiante como directora. La fecha del PDF sigue discrepando con la consulta histórica de Teams; no se ha afirmado una extensión ni una entrega.
+
+**Ejecución del agente:** actualizar consigna desde la fuente original; corregir nombre del curso a Tópicos Especiales II; consolidar criterios de aceptación y spec ai-log; retirar estados obsoletos de reglas/API/mapa de laboratorios; justificar tecnologías no utilizadas; preparar preguntas y ensayo. Se actualizó la presentación de cinco láminas conservando su diseño, haciendo explícita la dirección de Angélica y mostrando pruebas/CI entre cuatro entregables, además del AI Development Log.
+
+**Límites:** no se modifica la evidencia de IA para mejorar artificialmente el resultado; E02 sigue abierto. La guía no detalla todos los parámetros de puntuación, que serán explicados antes de exponer. Ensayo, defensa, asistencia, confirmación de fechas y entrega en Teams requieren intervención de la estudiante; no se registran como realizados ni se garantiza una nota.
+
+**Comprobación del cierre documental:** 112 pruebas Python aprobadas (26.864s), seis pruebas Node aprobadas, JavaScript y diff correctos. La presentación guardada conserva cinco láminas; se renderizaron e inspeccionaron completas y se sincronizaron los PNG del repositorio. Ollama respondió con Gemma3:4b instalado y capacidad de visión; esta consulta de metadatos no es una nueva inferencia.

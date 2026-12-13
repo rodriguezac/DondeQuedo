@@ -1,4 +1,4 @@
-# API local v0.3 — cuentas, fotografías, MCP y coincidencias
+# API de DóndeQuedó — cuentas, fotografías, MCP y coincidencias
 
 ## Extensión 0.4
 
@@ -19,19 +19,19 @@ Las rutas nuevas usan sesión/CSRF/Origin salvo los POST públicos de recuperaci
 `return` cierra ambos reportes si hay vínculo válido y envía avisos dentro de la misma transacción. Se conserva entrega sin vínculo. Google/Microsoft/SMTP externos aún requieren configuración real; ver guía de correo/SSO.
 
 
-Estado de implementación documentado al **6 de diciembre de 2026**. Aplicación principal: `python -m campus_recupera.app_server`, base `http://127.0.0.1:8765`. Solo loopback; no constituye despliegue de producción ni autenticación institucional.
+Estado documental revisado al **13 de diciembre de 2026**. Aplicación principal: `python -m campus_recupera.app_server`, base `http://127.0.0.1:8765`. Desarrollo en loopback; el perfil ASGI/Docker/HTTPS está descrito en `../../deploy/DEPLOYMENT.md` y no constituye una publicación pública ni SSO institucional.
 
 ## Sesión y controles HTTP
 
-La aplicación principal autentica con cookie `dq_session` HttpOnly, SameSite=Strict, vida máxima de 12 horas y token almacenado en base solo como hash. Los POST exigen un `Origin` exacto del host local autorizado. Tras login/registro, los POST autenticados exigen además `X-CSRF-Token`, entregado por el servidor al iniciar/consultar sesión. No se acepta el rol por un encabezado de demo.
+La aplicación principal autentica con cookie `dq_session` HttpOnly, SameSite=Strict, vida máxima de 12 horas y token almacenado en base solo como hash. Los POST exigen un `Origin` exacto autorizado; producción fija el origen HTTPS de despliegue. Tras login/registro, los POST autenticados exigen además `X-CSRF-Token`, entregado por el servidor al iniciar/consultar sesión. No se acepta el rol por un encabezado de demo.
 
-JSON UTF-8, máximo 32 KiB salvo carga binaria de fotografías. Cada cuenta pública expone `id`, `name`, `email`, `role`, `profile`, `email_verified`; nunca el hash de contraseña o sesión. `email_verified` empieza en false: no se ha implementado verificación por correo.
+JSON UTF-8, máximo 32 KiB salvo carga binaria de fotografías. Cada cuenta pública expone `id`, `name`, `email`, `role`, `profile`, `email_verified`; nunca el hash de contraseña o sesión. `email_verified` empieza en false y se confirma al consumir un token de verificación válido.
 
 ### Acceso público
 
 - `GET /`, `/app`, `/login` y recursos estáticos: documentos y recursos de la interfaz; consultar datos requiere sesión.
-- `GET /health`: salud HTTP. Su indicador `ai_enabled` describe la integración habilitada en código; **no prueba que el modelo esté instalado, disponible o que se haya realizado una inferencia**.
-- `POST /api/auth/register`: JSON `name`, `email`, `password`, `profile` opcional (`student` o `finder`). Crea siempre miembro y sesión; 201. Un rol/ID/verificación enviado por el cliente no eleva permisos.
+- `GET /health`: salud HTTP. Su indicador `ai_configured` describe la integración habilitada en código; **no prueba que el modelo esté instalado, disponible o que se haya realizado una inferencia**.
+- `POST /api/auth/register`: JSON `name`, `email`, `password`, `password_confirmation`, `profile` opcional (`student` o `finder`). Crea siempre miembro y sesión; 201. Un rol/ID/verificación enviado por el cliente no eleva permisos.
 - `POST /api/auth/login`: JSON `email`, `password`; 200 con `user` y `csrf_token`, cookie de sesión. Intentos limitados por correo y cliente, ventana de 15 minutos; error genérico ante credenciales incorrectas.
 
 ### Sesión autenticada
@@ -40,7 +40,7 @@ JSON UTF-8, máximo 32 KiB salvo carga binaria de fotografías. Cada cuenta púb
 - `POST /api/auth/logout`: revoca la sesión y elimina cookie.
 - `POST /api/auth/profile`: `profile` (`student`/`finder`) para miembros. Cambia experiencia de usuario, **no** el rol. El personal responsable se administra por CLI.
 
-Las contraseñas deben tener entre 12 y 128 caracteres y se guardan con Argon2id. Crear personal responsable no es una ruta web: `python -m campus_recupera.manage create-custodian --name ... --email ...`, con contraseña pedida de forma oculta y base predeterminada `var/app.sqlite3`.
+Las contraseñas deben tener entre 12 y 128 caracteres, una mayúscula y un número, y se guardan con Argon2id. Crear personal responsable no es una ruta web: `python -m campus_recupera.manage create-custodian --name ... --email ...`, con contraseña pedida de forma oculta y base predeterminada `var/app.sqlite3`.
 
 ## Reportes y reclamaciones
 
@@ -90,7 +90,7 @@ Son únicamente dos herramientas de lectura; no hay operaciones MCP de aprobar/d
 
 Forma `{ "error": "mensaje" }`: 400 validación; 401 sesión ausente/caducada; 403 permisos/Origin/CSRF; 404 recurso; 409 estado o duplicado; 413 tamaño; 415 formato de contenido; 429 límite de acceso/cola; 503 modelo/servicio no disponible. Un fallo del análisis conserva reportes y permite reintentar.
 
-Pendientes: paginación completa, OpenAPI, verificación de correo/SSO, recuperación de contraseña, correo de notificaciones, vínculo de cierre entre pérdida y hallazgo, evaluación semántica ampliada y despliegue con HTTPS/servidor de producción.
+Pendientes: paginación completa, OpenAPI, activación real de Google/Microsoft/SMTP, notificaciones por correo, evaluación ampliada con fotografías naturales y hosting HTTPS público. Verificación, recuperación, vínculo pérdida-hallazgo y perfil ASGI/HTTPS ya están implementados.
 
 ## Compatibilidad con demostraciones anteriores
 

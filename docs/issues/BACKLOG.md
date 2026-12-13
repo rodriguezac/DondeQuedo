@@ -2,6 +2,12 @@
 
 Seguimiento detallado local, vinculado a los issues públicos #1–4 y PR #5 de https://github.com/rodriguezac/DondeQuedo.
 
+## Cierre documental — 13 de diciembre de 2026
+
+Se contrastó el PDF original aportado por Angélica. Consigna, mapa de laboratorios, API y criterios quedaron actualizados, con specs explícitas de acceptance criteria y ai-log. La presentación mantiene cinco láminas y muestra cuatro entregables además del AI Development Log; preguntas de defensa preparadas. El índice de entrega está en [CONSIGNA.md](../CONSIGNA.md).
+
+Pendiente humano: confirmar el envío inicial, ensayar, defender el proyecto, asistir y realizar la entrega en Teams. La fecha efectiva debe aclararse por la diferencia entre PDF y consulta histórica de Teams. No se garantiza puntuación ni se declara una entrega realizada.
+
 ## Actualización 0.4 — 6 de diciembre de 2026
 
 - **CR-021 · Evaluación de IA · COMPLETADA como evaluación técnica inicial.** Seis pares sintéticos, corpus con hashes y esperado previo. Dos corridas reales: 5/6, E02 sigue falso positivo medium y debe mejorarse; no se declara calibración o calidad de piloto.
