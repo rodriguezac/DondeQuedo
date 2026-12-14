@@ -10,7 +10,7 @@ function setup(options={}){
  const form=query('#auth-form');form.elements={name:node('Nombre ficticio'),email:node('fixture@example.test'),password:node('Cuenta ficticia 2026!'),password_confirmation:node(),profile:node('student')};
  let requests=[],assigned='';const rules={message:'Contraseña inválida',valid:()=>true,refresh(input,confirmation){if(confirmation)confirmation.setCustomValidity(confirmation.value&&confirmation.value!==input.value?'Las contraseñas no coinciden.':'');}};
  const document={querySelector:query};const location={search:'',assign(url){assigned=url;}};
- async function fetch(url,options){if(url==='/api/auth/config')return {json:async()=>({providers:{},mail:{transport:'local'}})};requests.push({url,payload:JSON.parse(options.body)});return options.response?await options.response():{ok:true,json:async()=>({})};}
+ async function fetch(url,requestOptions){if(url==='/api/auth/config')return {json:async()=>({providers:{},mail:{transport:'local'}})};requests.push({url,payload:JSON.parse(requestOptions.body)});return options.response?await options.response():{ok:true,json:async()=>({})};}
  vm.runInNewContext(source,{document,location,URLSearchParams,fetch,DQPassword:rules,DQA11y:{error(el,text){el.textContent=text;}}});
  return {form,query,requests,get assigned(){return assigned;},input(){form.elements.password.handlers.input();},mode(name){query('#'+name+'-mode').handlers.click();},async submit(){
   // Native HTML validation ignores disabled controls, even if hidden controls retain custom errors.
