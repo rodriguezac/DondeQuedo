@@ -49,3 +49,19 @@ Una coincidencia persistida entre reportes abiertos de pérdida y hallazgo crea 
 Cada pareja pérdida/hallazgo genera un solo aviso y una sola preparación de correo durante el funcionamiento normal, aunque se repita la búsqueda en sentido inverso. La tabla privada match_alerts conserva el trabajo pendiente: si falla la preparación, se reintenta al iniciar el servicio o completar otra búsqueda. mail_queued solo confirma aceptación por el transporte, no entrega al buzón. Como en otros envíos SMTP, un fallo posterior conserva el .eml privado y requiere revisión manual. Un cierre abrupto entre preparar el mensaje y marcarlo puede producir un duplicado al recuperar; no se promete entrega exactamente una vez.
 
 El transporte local no envía al correo real. Para probar recepción externa, configurar SMTP y un remitente autorizado. Las pruebas automatizadas usan un buzón temporal y no contactan personas reales. No se envían retroactivamente avisos para coincidencias históricas anteriores a esta función.
+
+## Ruta recomendada con Brevo
+
+1. Crear una cuenta en [Brevo](https://www.brevo.com/) y verificar el acceso. No se ha creado una cuenta externa desde el proyecto.
+2. Configurar un remitente del proyecto y preferentemente un dominio propio autenticado. Brevo permite verificar un remitente no autenticado mediante un código enviado a su dirección, pero los dominios gratuitos no permiten autenticar DKIM/DMARC y pueden presentar advertencias/problemas de entrega. Para un uso real recomendamos dominio autenticado. Ver [crear remitente](https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email).
+3. En la página SMTP de Brevo, obtener el login SMTP y generar una **clave SMTP**, diferente de la clave API y de la contraseña personal.
+4. Completar localmente `var/brevo.env` (privado, excluido de Git): `DQ_SMTP_USERNAME`, `DQ_SMTP_PASSWORD` y un `DQ_SMTP_FROM` autorizado. Host `smtp-relay.brevo.com`, puerto 587 y TLS `starttls`. La plantilla privada queda en transporte local hasta que se cambie explícitamente a smtp.
+5. Detener el servidor propio anterior y arrancar desde la raíz con carga explícita del archivo:
+
+```sh
+.venv/bin/python -m dotenv -f var/brevo.env run -- .venv/bin/python -m campus_recupera.app_server
+```
+
+6. Probar con una cuenta/dirección propia: verificación, recuperación y coincidencia; confirmar recepción y revisar registros transaccionales del proveedor. `external_delivery=true` solo indica transporte activo. No demuestra recepción. El modo local seguirá disponible para la presentación.
+
+Los enlaces a 127.0.0.1 solo funcionan en el equipo de la demo; antes de probarlos desde otro dispositivo hace falta un despliegue HTTPS y actualizar `DQ_BASE_URL`. [Configuración SMTP oficial](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP).

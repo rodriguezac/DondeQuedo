@@ -37,7 +37,7 @@ jobs:
               assert (skill.parent / path).is_file(), path
           PY
       - name: Test accessible keyboard and error behavior
-        run: node --test tests/accessibility.test.cjs
+        run: node --test tests/*.test.cjs
       - name: Validate deployment configuration
         env:
           DQ_PUBLIC_ORIGIN: https://dondequedo.example

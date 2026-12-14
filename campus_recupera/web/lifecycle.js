@@ -17,8 +17,15 @@ async function openLinkDialog(claimId){
  try{const result=await api('/api/claims/'+claimId+'/recovery-candidates');$('#link-claim-id').value=claimId;$('#link-found-id').value=claim.report_id;$('#link-object-title').textContent=claim.report_title;$('#link-error').textContent='';$('#link-lost-id').innerHTML=result.items.map(item=>`<option value="${item.id}">${escapeHTML(item.title)} · ${dateLabel(item.event_date)}</option>`).join('');$('#link-submit').disabled=!result.items.length;$('#link-guidance').textContent=result.items.length?'Selecciona la pérdida de la persona cuya reclamación aprobaste. Ambos reportes se cerrarán al registrar la entrega.':'Esta persona todavía no tiene un reporte de pérdida abierto disponible. Puedes registrar la entrega sin vínculo; se contará por separado.';DQA11y.openDialog($('#link-dialog'));}
  catch(error){toast(error.message);}
 }
+async function openNotificationTarget(path){
+ const destination=new URL(path,location.origin);
+ if(destination.origin!==location.origin||destination.pathname!=='/app')throw new Error('Destino no permitido');
+ if(destination.searchParams.has('object')){setView('reports');await showDetail(destination.searchParams.get('object'));}
+ else if(destination.searchParams.get('view')==='matches'){state.matchSource=destination.searchParams.get('source')||'';setView('matches');}
+ else setView('claims');
+}
 document.addEventListener('click',async event=>{
- const notice=event.target.closest('[data-notice]');if(notice){notice.disabled=true;try{await api('/api/notifications/'+notice.dataset.notice+'/read',{method:'POST'});const destination=new URL(notice.dataset.noticeTarget,location.origin);if(destination.origin!==location.origin||destination.pathname!=='/app')throw new Error('Destino no permitido');const view=destination.searchParams.get('view');if(view==='matches'){state.matchSource=destination.searchParams.get('source')||'';setView('matches');}else setView('claims');await loadNotifications();}catch(error){toast(error.message);}finally{notice.disabled=false;}return;}
+ const notice=event.target.closest('[data-notice]');if(notice){notice.disabled=true;try{await api('/api/notifications/'+notice.dataset.notice+'/read',{method:'POST'});await openNotificationTarget(notice.dataset.noticeTarget);await loadNotifications();}catch(error){toast(error.message);}finally{notice.disabled=false;}return;}
  const link=event.target.closest('[data-link-claim]');if(link)await openLinkDialog(link.dataset.linkClaim);
 });
 $('#verification-request').addEventListener('click',async event=>{event.target.disabled=true;try{const result=await api('/api/auth/request-verification',{method:'POST'});$('#verification-result').textContent=result.message;}catch(error){$('#verification-result').textContent=error.message;}finally{event.target.disabled=false;}});
@@ -27,7 +34,7 @@ async function initLifecycle(){
  if(!state.user)return;
  $('#metrics-nav').hidden=!isStaff();$('#verification-request').hidden=state.user.email_verified;
  await loadNotifications();clearInterval(notificationTimer);notificationTimer=setInterval(()=>{if(!document.hidden&&state.user)loadNotifications();},20000);
- try{const config=await api('/api/auth/config');$('#account-mail-mode').textContent=config.mail?.transport==='local'?'Modo de desarrollo: los mensajes de verificación y recuperación se guardan en un buzón local privado. No se envía correo externo.':'';
+ try{const config=await api('/api/auth/config');$('#account-mail-mode').textContent=config.mail?.transport==='local'?'Modo de desarrollo: los mensajes de verificación, recuperación y coincidencias se guardan en un buzón local privado. No se envía correo externo.':'';
  for(const provider of ['google','microsoft']){const button=$('#link-'+provider);button.disabled=!config.providers?.[provider];button.addEventListener('click',()=>location.assign('/api/auth/oauth/'+provider+'/start?link=1'));}
  }catch(error){}
 }
