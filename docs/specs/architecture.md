@@ -1,4 +1,29 @@
-# Arquitectura — implementación y objetivo
+# Arquitectura — local y publicación en nube
+
+## Adaptación de nube — 14 de diciembre de 2026
+
+Implementada y probada localmente con PostgreSQL real; activación de cuentas, URL pública e inferencia real en Groq pendientes. La vista de nube representa el diseño preparado, no una publicación observada.
+
+```mermaid
+flowchart LR
+  U[Comunidad y personal] -->|HTTPS| R[Render: interfaz y API Python ASGI]
+  R --> D[(Supabase: PostgreSQL privado)]
+  R --> S[Supabase Storage: fotos privadas]
+  R --> A[Pipeline: analista y comparador]
+  A --> M[MCP stdio: dos herramientas de lectura]
+  M -->|Transacción READ ONLY| D
+  A -->|Texto y fotos autorizadas| G[Groq: modelo multimodal]
+  R --> N[Cola de correo PostgreSQL]
+  N -.->|HTTPS; credenciales pendientes| B[Brevo]
+  R -.->|Credenciales pendientes| O[Google y Microsoft OIDC]
+```
+
+`database.py` mantiene SQLite para local y PostgreSQL para nube, con esquema sin acceso PUBLIC y transacciones de dominio. `cloud_storage.py` exige bucket privado; `cloud_ai.py` fija el endpoint de Groq y valida JSON; `cloud_migrate.py` importa una instantánea sin sobrescribir un destino poblado. `render.yaml` configura una única instancia Free y no provisiona recursos de pago. Render no puede guardar SQLite/fotos en su disco efímero: el arranque comprueba las dependencias de nube. El correo usa API HTTPS de Brevo en lugar de SMTP bloqueado por el plan gratuito. Detalles de secretos, recuperación y pruebas en `../../deploy/RENDER-SUPABASE.md`.
+
+La fotografía requiere autorización explícita del usuario que la subió para adjuntarla a una petición externa. Las fotos anteriores conservan ai_consent=0. Cada búsqueda externa exige además confirmación; sin autorización fotográfica puede usar solo texto. Las pruebas privadas de reclamación nunca forman parte de MCP/modelo. La IA propone; el responsable verifica y entrega.
+
+## Antecedente local verificado
+
 
 ## Extensión 0.4 implementada
 
@@ -9,7 +34,7 @@ Google/Microsoft y SMTP están preparados pero **sin credenciales activas**; la 
 La evaluación reproducible de seis casos usa Ollama y MCP reales con imágenes sintéticas, corpus congelado y archivos de resultados nuevos por corrida. Resultado observado: 5/6; persiste un falso positivo. La skill propia `.agents/skills/dondequedo-review` incluye verificador probado; es un procedimiento del agente de desarrollo, no un tercer agente autónomo del producto.
 
 
-Estado documentado al **6 de diciembre de 2026**. Se conserva `architecture-original.png` y `.drawio` como propuesta original; el diagrama final está disponible en `architecture-final.png`, `.svg` y `.drawio`.
+Antecedente documentado al **6 de diciembre de 2026**. Se conserva `architecture-original.png` y `.drawio` como propuesta original; el diagrama final está disponible en `architecture-final.png`, `.svg` y `.drawio`.
 
 ## Aplicación principal integrada
 

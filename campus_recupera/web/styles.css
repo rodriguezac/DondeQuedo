@@ -12,3 +12,6 @@
 .match-next-steps h3{margin-top:0}
 @keyframes match-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.match-spinner{animation:none}}
+
+.cloud-photo-consent,#cloud-ai-consent-label,.detail-tools label:has(#detail-ai-consent){display:flex;flex-direction:row;gap:10px;align-items:flex-start;padding:14px;border:1px solid #c2cafb;background:#f4f5ff;line-height:1.6}
+.cloud-photo-consent input,#cloud-ai-consent,#detail-ai-consent{width:20px;min-height:20px;height:20px;flex:0 0 auto;margin:3px 0 0;accent-color:#244cf0}

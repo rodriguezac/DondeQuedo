@@ -4,6 +4,10 @@ Ningún transporte imprime enlaces o credenciales. SMTP se despacha en segundo
 plano para no condicionar la respuesta pública a la existencia de una cuenta.
 """
 import os
+import time
+import email
+from email import policy
+import httpx
 import re
 import smtplib
 import ssl
@@ -24,9 +28,10 @@ class Mailer:
     def __init__(self, transport='local', base_url='http://127.0.0.1:8765',
                  mailbox_dir='var/private-mailbox', smtp_host='', smtp_port=587,
                  smtp_username='', smtp_password='',
-                 sender='DóndeQuedó <no-reply@dondequedo.local>', smtp_tls='starttls'):
-        if transport not in ('local', 'smtp'):
-            raise ValueError('El transporte de correo debe ser local o smtp')
+                 sender='DóndeQuedó <no-reply@dondequedo.local>', smtp_tls='starttls',
+                 brevo_api_key='', service=None, http_client=None):
+        if transport not in ('local', 'smtp', 'brevo'):
+            raise ValueError('El transporte de correo debe ser local, smtp o brevo')
         parsed = urlsplit(base_url)
         if (parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username
                 or parsed.password or parsed.query or parsed.fragment or parsed.path not in ('', '/')
@@ -38,6 +43,11 @@ class Mailer:
             raise ValueError('El puerto del origen de aplicación es inválido') from None
         if not isinstance(sender, str) or '\r' in sender or '\n' in sender or '@' not in parseaddr(sender)[1]:
             raise ValueError('Configura un remitente de correo válido')
+        if transport == 'brevo' and not brevo_api_key:
+            raise ValueError('Configura la clave privada API de Brevo')
+        self.brevo_api_key = brevo_api_key
+        self.service = service
+        self.http_client = http_client or httpx.Client(timeout=15,follow_redirects=False,trust_env=False)
         self.transport = transport
         self.base_url = base_url.rstrip('/')
         self.mailbox_dir = Path(mailbox_dir).resolve()
@@ -55,14 +65,22 @@ class Mailer:
         if transport == 'smtp' and (not smtp_host or smtp_tls not in ('starttls', 'ssl')
                                     or not 1 <= self.smtp_port <= 65535):
             raise ValueError('Configura host, puerto y TLS SMTP (starttls o ssl)')
-        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='dondequedo-mail') if transport == 'smtp' else None
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='dondequedo-mail') if transport in ('smtp','brevo') else None
         self._slots = threading.BoundedSemaphore(20)
         self._futures = []
         self._lock = threading.Lock()
         self._closed = False
+        if self.service:
+            with self.service.connection() as db:
+                db.executescript("""CREATE TABLE IF NOT EXISTS mail_outbox (
+                    id TEXT PRIMARY KEY, payload TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('pending','sent')),
+                    attempts INTEGER NOT NULL DEFAULT 0, created_at DOUBLE PRECISION NOT NULL
+                );""")
+            self.retry_pending()
 
     @classmethod
-    def from_env(cls, base_urlfallback='http://127.0.0.1:8765'):
+    def from_env(cls, base_urlfallback='http://127.0.0.1:8765', *, service=None):
         return cls(transport=os.environ.get('DQ_MAIL_TRANSPORT', 'local'),
                    base_url=os.environ.get('DQ_BASE_URL', base_urlfallback),
                    mailbox_dir=os.environ.get('DQ_MAILBOX_DIR', 'var/private-mailbox'),
@@ -71,10 +89,11 @@ class Mailer:
                    smtp_username=os.environ.get('DQ_SMTP_USERNAME', ''),
                    smtp_password=os.environ.get('DQ_SMTP_PASSWORD', ''),
                    sender=os.environ.get('DQ_SMTP_FROM', 'DóndeQuedó <no-reply@dondequedo.local>'),
-                   smtp_tls=os.environ.get('DQ_SMTP_TLS', 'starttls'))
+                   smtp_tls=os.environ.get('DQ_SMTP_TLS', 'starttls'),
+                   brevo_api_key=os.environ.get('DQ_BREVO_API_KEY',''),service=service)
 
     def public_status(self):
-        return {'transport': self.transport, 'external_delivery': self.transport == 'smtp'}
+        return {'transport': self.transport, 'external_delivery': self.transport in ('smtp','brevo')}
 
     def _message(self, recipient, name, subject, body):
         if (not isinstance(recipient, str) or not recipient.isascii() or '\n' in recipient
@@ -126,20 +145,76 @@ class Mailer:
         finally:
             self._slots.release()
 
+    def _brevo_delivery(self, message, queued_path):
+        try:
+            sender_name,sender_email=parseaddr(message['From'])
+            response=self.http_client.post('https://api.brevo.com/v3/smtp/email',
+                headers={'api-key':self.brevo_api_key},json={'sender':{'name':sender_name,'email':sender_email},
+                'to':[{'email':parseaddr(message['To'])[1]}], 'subject':str(message['Subject']),
+                'textContent':message.get_payload(decode=True).decode('utf-8'),
+                'headers':{'IdempotencyKey':str(message['Message-ID'])}})
+            if response.status_code!=201:
+                return False
+            queued_path.unlink(missing_ok=True)
+            return True
+        except Exception:
+            return False
+        finally:
+            self._slots.release()
+
+    def _durable_delivery(self, identifier, message, path):
+        delivery=self._brevo_delivery if self.transport=='brevo' else self._smtp_delivery
+        success=delivery(message,path)
+        with self.service.connection() as db:
+            db.execute('UPDATE mail_outbox SET status=?,attempts=attempts+1 WHERE id=?',
+                       ('sent' if success else 'pending',identifier))
+            # Delivered tokens/content have no reason to remain in the durable spool.
+            if success:
+                db.execute('DELETE FROM mail_outbox WHERE id=?',(identifier,))
+        return success
+
+    def retry_pending(self):
+        if not self.service or self.transport=='local':
+            return
+        with self.service.connection() as db:
+            # Expired recovery/verification links must not be replayed days later.
+            db.execute('DELETE FROM mail_outbox WHERE created_at<?',(time.time()-3600,))
+            rows=db.execute("SELECT * FROM mail_outbox WHERE status='pending' AND attempts<3 ORDER BY created_at LIMIT 10").fetchall()
+        for row in rows:
+            if not self._slots.acquire(blocking=False):
+                break
+            message=email.message_from_string(row['payload'],policy=policy.default)
+            try:
+                path=self._store(message)
+                self._futures.append(self._executor.submit(self._durable_delivery,row['id'],message,path))
+            except Exception:
+                self._slots.release()
+                raise MailDeliveryError('No se pudo recuperar el correo pendiente') from None
+
     def _send(self, message):
         with self._lock:
             if self._closed:
                 raise MailDeliveryError('El servicio de correo está detenido')
-            if self.transport == 'smtp' and not self._slots.acquire(blocking=False):
+            if self.transport in ('smtp','brevo') and not self._slots.acquire(blocking=False):
                 raise MailDeliveryError('El servicio de correo está ocupado')
             try:
                 path = self._store(message)
-                if self.transport == 'smtp':
-                    future = self._executor.submit(self._smtp_delivery, message, path)
+                if self.service:
+                    identifier=uuid4().hex
+                    with self.service.connection() as db:
+                        db.execute('DELETE FROM mail_outbox WHERE created_at<?',(time.time()-3600,))
+                        db.execute("INSERT INTO mail_outbox(id,payload,status,created_at) VALUES(?,?,'pending',?)",
+                                   (identifier,message.as_string(),time.time()))
+                if self.transport in ('smtp','brevo'):
+                    if self.service:
+                        future=self._executor.submit(self._durable_delivery,identifier,message,path)
+                    else:
+                        delivery=self._brevo_delivery if self.transport=='brevo' else self._smtp_delivery
+                        future=self._executor.submit(delivery,message,path)
                     self._futures = [item for item in self._futures if not item.done()]
                     self._futures.append(future)
             except Exception:
-                if self.transport == 'smtp':
+                if self.transport in ('smtp','brevo'):
                     self._slots.release()
                 raise
 

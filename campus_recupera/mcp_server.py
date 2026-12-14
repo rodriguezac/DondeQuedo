@@ -4,8 +4,8 @@ El backend fija actor y reporte fuente al crear el proceso. No se exponen accion
 sobre reclamaciones ni datos de identidad o evidencia privada.
 """
 import argparse
+import os
 import re
-import sqlite3
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -14,6 +14,7 @@ from typing import Annotated
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import Field
+from .database import connection as database_connection, is_postgres, table_exists
 
 PUBLIC_FIELDS = ('id', 'kind', 'title', 'description', 'category', 'location',
                  'event_date', 'status', 'created_at')
@@ -23,7 +24,11 @@ EMAIL = re.compile(r'\b[A-Za-z0-9.!#$%&\x27*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za
 
 class ReadOnlyContext:
     def __init__(self, database, actor_id, source_report_id):
-        self.database = Path(database).resolve()
+        if database == 'postgres-env':
+            database = os.environ.get('DQ_MCP_DATABASE_URL', '')
+            if not is_postgres(database):
+                raise ValueError('Contexto PostgreSQL no configurado')
+        self.database = str(database) if is_postgres(database) else Path(database).resolve()
         self.actor_id = actor_id
         self.source_report_id = source_report_id
         self._retrieved = set()
@@ -35,17 +40,11 @@ class ReadOnlyContext:
 
     @contextmanager
     def connection(self):
-        db = None
         try:
-            db = sqlite3.connect(self.database.as_uri()+'?mode=ro', uri=True, timeout=5)
-            db.row_factory = sqlite3.Row
-            db.execute('PRAGMA query_only=ON')
-            yield db
-        except sqlite3.Error:
+            with database_connection(self.database, readonly=True) as db:
+                yield db
+        except Exception:
             raise ValueError('No se pudo consultar el contexto autorizado') from None
-        finally:
-            if db is not None:
-                db.close()
 
     def authorize(self, db):
         user = db.execute('SELECT id,role FROM users WHERE id=?', (self.actor_id,)).fetchone()
@@ -66,7 +65,7 @@ class ReadOnlyContext:
         for name in ('title', 'description', 'category', 'location'):
             result[name] = EMAIL.sub('[correo omitido]', result[name])
         result['photos'] = []
-        has_photos = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='photos'").fetchone()
+        has_photos = table_exists(db, 'photos')
         if has_photos:
             for photo in db.execute('SELECT id FROM photos WHERE report_id=? ORDER BY id LIMIT 3', (row['id'],)):
                 if REPORT_ID.fullmatch(photo['id']):
@@ -82,9 +81,10 @@ class ReadOnlyContext:
             if source['status'] != 'open':
                 raise ValueError('El reporte fuente está cerrado')
             opposite = 'found' if source['kind'] == 'lost' else 'lost'
-            rows = db.execute('''SELECT * FROM reports WHERE kind=? AND status='open' AND id<>?
+            distance = 'abs(event_date::date - ?::date)' if is_postgres(self.database) else 'abs(julianday(event_date)-julianday(?))'
+            rows = db.execute(f'''SELECT * FROM reports WHERE kind=? AND status='open' AND id<>?
                 ORDER BY CASE WHEN lower(category)=lower(?) THEN 0 ELSE 1 END,
-                         abs(julianday(event_date)-julianday(?)), created_at DESC, id LIMIT ?''',
+                         {distance}, created_at DESC, id LIMIT ?''',
                 (opposite, source['id'], source['category'], source['event_date'], limit)).fetchall()
             with self._lock:
                 self._retrieved.update(row['id'] for row in rows)
