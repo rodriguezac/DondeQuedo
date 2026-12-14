@@ -109,7 +109,7 @@ class HandlerApplication:
         # Reject ambiguous framing, duplicate security headers and noncanonical
         # lengths before allocating a body or invoking account/domain services.
         names = [key.lower() for key, _ in headers]
-        guarded = (b'host', b'origin', b'content-length', b'cookie', b'x-csrf-token', b'x-dq-client-ip')
+        guarded = (b'host', b'origin', b'content-length', b'cookie', b'x-csrf-token', b'x-dq-client-ip', b'x-dq-ai-consent')
         invalid = any(names.count(key) > 1 for key in guarded)
         lengths = [value for key, value in headers if key.lower() == b'content-length']
         size = None
@@ -170,7 +170,7 @@ def create_application():
     if mode not in ('production', 'local'):
         raise ValueError('DQ_DEPLOY_MODE inválido')
     proxies = trusted_proxy_ips(os.environ.get('DQ_TRUSTED_PROXY_IPS', ''))
-    origin = validate_public_origin(os.environ.get('DQ_PUBLIC_ORIGIN', ''), allow_local=mode == 'local')
+    origin = validate_public_origin(os.environ.get('DQ_PUBLIC_ORIGIN') or os.environ.get('RENDER_EXTERNAL_URL', ''), allow_local=mode == 'local')
     if os.environ.get('DQ_BASE_URL', origin).rstrip('/') != origin:
         raise ValueError('DQ_BASE_URL debe coincidir con DQ_PUBLIC_ORIGIN')
     raw_data = Path(os.environ.get('DQ_DATA_DIR', '/data'))
@@ -183,13 +183,32 @@ def create_application():
     # Mailbox is fixed under the same private data volume in production.
     os.environ['DQ_MAILBOX_DIR'] = str(data / 'private-mailbox')
     os.umask(0o077)
-    service = Service(data / 'app.sqlite3')
-    (data / 'app.sqlite3').chmod(0o600)
+    database_url=os.environ.get('DQ_DATABASE_URL','')
+    cloud=os.environ.get('RENDER')=='true'
+    from .database import is_postgres
+    if (cloud and not database_url) or (database_url and not is_postgres(database_url)):
+        raise ValueError('Render requiere DQ_DATABASE_URL; no se permite SQLite efímero')
+    service = Service(database_url or data / 'app.sqlite3')
+    if not database_url:
+        (data / 'app.sqlite3').chmod(0o600)
     auth = AuthStore(service)
-    media = MediaStore(service, data / 'private-photos')
-    mailer = Mailer.from_env(base_urlfallback=origin)
+    object_store=None
+    if os.environ.get('DQ_STORAGE_BACKEND')=='supabase':
+        from .cloud_storage import SupabasePhotos
+        object_store=SupabasePhotos(os.environ.get('DQ_SUPABASE_URL',''),
+            os.environ.get('DQ_SUPABASE_SERVICE_ROLE_KEY',''),os.environ.get('DQ_SUPABASE_BUCKET','dondequedo-photos'))
+    elif cloud:
+        raise ValueError('Render requiere almacenamiento privado Supabase')
+    media = MediaStore(service, data / 'private-photos',object_store=object_store)
+    mailer = Mailer.from_env(base_urlfallback=origin, service=service if database_url else None)
     oauth = OAuthStore(auth, base_url=origin)
-    matching = MatchingService(service, media, model=os.environ.get('DQ_MODEL', 'gemma3:4b'),
+    cloud_model=None
+    if os.environ.get('DQ_AI_PROVIDER')=='groq':
+        from .cloud_ai import GroqModel
+        cloud_model=GroqModel(os.environ.get('DQ_GROQ_API_KEY',''),os.environ.get('DQ_GROQ_MODEL','qwen/qwen3.8-27b'))
+    elif cloud:
+        raise ValueError('Render requiere un proveedor de IA en la nube')
+    matching = MatchingService(service, media, cloud_model=cloud_model, model=os.environ.get('DQ_MODEL', 'gemma3:4b'),
         ollama_url=os.environ.get('DQ_OLLAMA_URL', 'http://127.0.0.1:11434'),
         allow_container_ollama=os.environ.get('DQ_OLLAMA_ALLOW_CONTAINER') == '1', mailer=mailer)
     def close():

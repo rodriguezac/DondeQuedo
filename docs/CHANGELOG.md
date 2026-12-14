@@ -77,3 +77,14 @@ Cuentas persistentes y permisos reales, sesiones/cookies/CSRF, CLI de responsabl
 - Pérdidas/hallazgos vinculados, devolución atómica de ambos e indicadores.
 - Skill propia portable creada, validada y usada en revisión independiente.
 - 94 pruebas únicas; evaluación real de seis casos, dos corridas con 5/6 y falso positivo E02 conservado.
+
+## 2026-12-14 — preparación de nube
+
+- Render Free: contenedor Python/ASGI, origen HTTPS de plataforma y arranque que rechaza persistencia efímera.
+- Adaptador PostgreSQL (Supabase), esquema privado, parámetros SQL, auditoría con identidad y MCP READ ONLY; SQLite continúa disponible en local.
+- Bucket Supabase privado, acceso autenticado mediante backend y autorización opcional por foto para IA externa.
+- Proveedor Groq multimodal con JSON validado y cuota/error controlados; confirmación antes de iniciar búsquedas externas.
+- Transporte Brevo HTTPS y cola de correo PostgreSQL recuperable al reiniciar; SMTP local conservado.
+- Migración con snapshot, cantidades verificadas, destino vacío y exclusión de sesiones/tokens; no modifica datos locales.
+- CI con PostgreSQL real y nueve nuevas pruebas de nube; 126 Python + 10 JavaScript aprobadas localmente. Docker probado sin privilegios con 512 MiB.
+- Arquitectura/guías actualizadas como **preparadas**, sin afirmar publicación o inferencia real externa. Activación de cuentas/secretos todavía pendiente.

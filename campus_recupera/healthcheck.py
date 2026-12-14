@@ -6,7 +6,7 @@ from .deployment import validate_public_origin
 
 
 def main():
-    origin = validate_public_origin(os.environ.get('DQ_PUBLIC_ORIGIN', ''), allow_local=os.environ.get('DQ_DEPLOY_MODE') == 'local')
+    origin = validate_public_origin(os.environ.get('DQ_PUBLIC_ORIGIN') or os.environ.get('RENDER_EXTERNAL_URL', ''), allow_local=os.environ.get('DQ_DEPLOY_MODE') == 'local')
     request = Request('http://127.0.0.1:'+os.environ.get('PORT', '8766')+'/health',
                       headers={'Host': urlsplit(origin).netloc})
     with urlopen(request, timeout=3) as response:

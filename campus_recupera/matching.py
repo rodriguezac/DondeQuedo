@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from .mcp_server import EMAIL, PUBLIC_FIELDS, ReadOnlyContext
 from .service import DomainError, timestamp
 from .notifications import NotificationStore
+from .database import is_postgres
 
 ShortText = Annotated[str, Field(min_length=1, max_length=160)]
 
@@ -83,7 +84,7 @@ class ModelFailure(Exception):
 
 
 class MatchingService:
-    def __init__(self, service, media, model='gemma3:4b', ollama_url='http://127.0.0.1:11434', *, allow_container_ollama=False, mailer=None):
+    def __init__(self, service, media, model='gemma3:4b', ollama_url='http://127.0.0.1:11434', *, allow_container_ollama=False, mailer=None, cloud_model=None):
         parsed = urlsplit(ollama_url)
         try:
             port = parsed.port
@@ -96,9 +97,10 @@ class MatchingService:
             raise ValueError('El modelo debe ser loopback o el servicio ollama explícitamente habilitado')
         self.service = service
         self.mailer = mailer
+        self.cloud_model = cloud_model
         NotificationStore(service)
         self.media = media
-        self.model = model
+        self.model = cloud_model.model if cloud_model else model
         self.ollama_url = ollama_url.rstrip('/')
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='dondequedo-ai')
         self._slots = threading.BoundedSemaphore(3)  # Tres ejecuciones en total, incluida la activa.
@@ -147,6 +149,8 @@ class MatchingService:
         return json.loads(raw)
 
     def status(self):
+        if self.cloud_model:
+            return self.cloud_model.status()
         with self._lock:
             if self._status_cache is not None and time.monotonic()-self._status_time < 15:
                 return dict(self._status_cache)
@@ -184,7 +188,7 @@ class MatchingService:
         if source['status'] != 'open':
             raise DomainError('El reporte está cerrado', 409)
         if not self.status()['available']:
-            raise DomainError('El modelo multimodal local no está disponible. Puedes seguir buscando manualmente.', 503)
+            raise DomainError('El servicio de IA no está disponible. Puedes seguir buscando manualmente.', 503)
         with self._lock:
             if self._closed:
                 raise DomainError('El servicio de coincidencias se está deteniendo', 503)
@@ -234,10 +238,14 @@ class MatchingService:
         return self.get_run(actor, row['id']) if row else {'status': 'not_started', 'matches': []}
 
     async def _mcp_context(self, actor, source_id):
+        cloud_db = is_postgres(self.service.database)
+        child_env = {'PYTHONUNBUFFERED': '1'}
+        if cloud_db:
+            child_env['DQ_MCP_DATABASE_URL'] = self.service.database
         params = StdioServerParameters(command=sys.executable, args=[
-            '-m', 'campus_recupera.mcp_server', '--db', str(Path(self.service.database).resolve()),
+            '-m', 'campus_recupera.mcp_server', '--db', 'postgres-env' if cloud_db else str(Path(self.service.database).resolve()),
             '--actor-id', actor['id'], '--source', source_id], cwd=str(Path(__file__).resolve().parent.parent),
-            env={'PYTHONUNBUFFERED': '1'})
+            env=child_env)
         async with stdio_client(params) as streams:
             async with ClientSession(*streams) as session:
                 await session.initialize()
@@ -267,6 +275,8 @@ class MatchingService:
         raise ValueError('Respuesta MCP inválida')
 
     def _chat(self, instructions, payload, schema_type, images=None):
+        if self.cloud_model:
+            return self.cloud_model.chat(instructions,payload,schema_type,images)
         schema = schema_type.model_json_schema()
         content = ('DATOS_NO_CONFIABLES_JSON:\n'+json.dumps(payload, ensure_ascii=False)+
                    '\nFIN_DATOS. Responde exactamente con el esquema JSON:\n'+json.dumps(schema, ensure_ascii=False))
@@ -290,6 +300,8 @@ class MatchingService:
 
     def _image(self, actor, report):
         photos = self.media.list_for_report(actor, report['id'])
+        if self.cloud_model:
+            photos = [photo for photo in photos if photo.get('ai_consent') is True]
         if not photos:
             return []
         data, _mime = self.media.read(actor, photos[0]['id'])

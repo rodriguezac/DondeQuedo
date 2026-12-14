@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from statistics import median
 
 from .notifications import NotificationStore
+from .database import connection as database_connection
 
 
 class DomainError(Exception):
@@ -29,7 +30,7 @@ def required(data, key, limit=2000):
 class Service:
     def __init__(self, database):
         self.database = str(database)
-        with self.connection() as db:
+        with database_connection(self.database, initialize=True) as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS reports (
                     id TEXT PRIMARY KEY, reporter_id TEXT NOT NULL,
@@ -68,17 +69,8 @@ class Service:
 
     @contextmanager
     def connection(self):
-        db = sqlite3.connect(self.database, timeout=10)
-        db.row_factory = sqlite3.Row
-        db.execute('PRAGMA foreign_keys=ON')
-        try:
+        with database_connection(self.database) as db:
             yield db
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
-        finally:
-            db.close()
 
     @staticmethod
     def audit(db, actor, action, entity_id):

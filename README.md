@@ -108,6 +108,10 @@ El registro web crea cuentas de la comunidad. Para crear personal autorizado, ej
 
 La herramienta solicita y confirma la contraseña de forma interactiva. Después, inicia sesión en `/login` con esa cuenta: aparecerá «Panel del responsable» e «Indicadores». El registro público nunca concede este rol.
 
+### Publicar en Render y Supabase
+
+La opción en nube utiliza Render (Python/ASGI), Supabase PostgreSQL + Storage privado y Groq para IA multimodal. Conserva SQLite/Ollama como alternativa local. La preparación está implementada y probada con PostgreSQL real; **la activación pública y las credenciales externas siguen pendientes**. Consulta [la guía paso a paso](deploy/RENDER-SUPABASE.md) y [render.yaml](render.yaml). Las cuentas existentes se pueden importar con la herramienta de migración, sin copiar sesiones ni modificar el origen local.
+
 ### Ejecutar con Docker
 
 Como alternativa, con Docker y Docker Compose disponibles:

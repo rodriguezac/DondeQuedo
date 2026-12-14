@@ -7,6 +7,7 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from uuid import uuid4
+from .database import table_exists
 
 
 class NotificationStore:
@@ -32,7 +33,7 @@ class NotificationStore:
 
     @staticmethod
     def _has_users(db):
-        return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone() is not None
+        return table_exists(db, 'users')
 
     @staticmethod
     def insert_into(db, user_id, *, event_key, type, title, message, target_path):

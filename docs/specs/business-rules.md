@@ -29,3 +29,7 @@ Los criterios CA-01…15 y su estado se mantienen en [acceptance-criteria.md](ac
 La verificación escrita y la decisión del personal no prueban automáticamente la propiedad física: el personal aplica el procedimiento universitario y registra la entrega. El prototipo trabaja para un campus; no implementa multitenencia entre instituciones.
 
 - BR-15. Una coincidencia persistida entre una pérdida y un hallazgo abiertos genera un aviso para el usuario registrado que reportó la pérdida y prepara un correo a su email de cuenta. Se aplica en ambos sentidos de búsqueda, deduplicado por pareja. El correo no incluye contactos de terceros ni prueba privada ni confirma propiedad. El transporte local no realiza entrega externa; SMTP requiere configuración.
+
+- BR-16. En nube no se guardan datos oficiales en el disco efímero de Render: PostgreSQL y Storage privado son obligatorios. Las claves de infraestructura/modelo/correo solo están en backend. El esquema SQL no concede permisos a PUBLIC.
+- BR-17. Adjuntar una foto a una IA externa requiere autorización al subirla; por defecto no está autorizada. Iniciar una búsqueda externa exige confirmación adicional. Sin autorización fotográfica puede usarse texto. Ninguna prueba privada de reclamación ni email de cuenta se entrega al modelo.
+- BR-18. La migración usa snapshot sin modificar el origen, rechaza destinos poblados, conserva permisos/hashes y no copia sesiones ni tokens. El envío por correo depende de transporte externo configurado y no se presenta aceptación de API como recepción confirmada.

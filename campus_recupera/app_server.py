@@ -227,10 +227,12 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *,
                     if self.command == 'GET' and action == 'photos':
                         return self.send(200,{'items':media.list_for_report(actor,report_id)})
                     if self.command == 'POST' and action == 'photos':
-                        return self.send(201,media.upload(actor,report_id,self.body(6*1024*1024,True),self.headers.get_content_type()))
+                        return self.send(201,media.upload(actor,report_id,self.body(6*1024*1024,True),self.headers.get_content_type(),ai_consent=self.headers.get('X-DQ-AI-Consent')=='true'))
                     if self.command == 'POST' and action == 'claims':
                         return self.send(201,service.create_claim(actor,report_id,self.body()))
                     if self.command == 'POST' and action == 'match-runs':
+                        if getattr(matching,'cloud_model',None) and self.body().get('cloud_ai_consent') is not True:
+                            raise DomainError('Confirma el análisis con IA en la nube antes de continuar')
                         return self.send(202,matching.start(actor,report_id))
                     if self.command == 'GET' and action == 'matches':
                         return self.send(200,matching.for_report(actor,report_id))

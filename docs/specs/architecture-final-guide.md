@@ -1,33 +1,22 @@
 # Arquitectura final de DóndeQuedó
 
-Versión representada: **0.4.0**, revisada el **6 de diciembre de 2026**. Es una vista de alto nivel de la aplicación local implementada; no acredita un despliegue público.
+Vista revisada el **14 de diciembre de 2026**: arquitectura en nube **preparada en código**, con PostgreSQL real probado localmente y APIs externas simuladas. Activación de cuentas, publicación pública y prueba de Groq/Brevo reales pendientes. No se afirma un despliegue ya realizado.
 
 ## Archivos
 
-- `architecture-final.drawio`: fuente editable; abrir en diagrams.net mediante Archivo → Abrir desde → Dispositivo. Los componentes, textos y conectores son objetos editables.
-- `architecture-final.svg`: vector para incorporar en documentos y presentación; lienzo 2400 × 1500.
-- `architecture-final.png`: imagen de 3600 × 2250, relación 8:5, para enviar o insertar directamente.
+- `architecture-final.drawio`: fuente editable en diagrams.net, con objetos y conectores independientes.
+- `architecture-final.svg`: vector 2400 × 1500.
+- `architecture-final.png`: imagen 2400 × 1500 para documentos/presentación.
+- El diagrama original se conserva como antecedente. SQLite/Ollama siguen disponibles para la versión local, representada en Git antes de esta revisión.
 
-## Lectura y límites
+## Lectura
 
-La línea continua representa componentes y comunicaciones locales implementados. La línea discontinua representa integraciones externas preparadas: Google/Microsoft OIDC y entrega SMTP/TLS. No se configuraron credenciales externas ni se verificó un inicio de sesión o una entrega real con esos proveedores. El buzón local `.eml` sí forma parte de la aplicación.
+El recuadro representa componentes lógicos del sistema; no significa que Supabase esté dentro del contenedor de Render. Render ejecuta interfaz/API/pipeline/MCP. Supabase aloja PostgreSQL y Storage privado; Groq realiza inferencia multimodal por HTTPS. OIDC y Brevo necesitan credenciales. Todos los servicios externos están pendientes de activación/verificación real; las líneas describen rutas implementadas en código, no disponibilidad observada.
 
-El recuadro agrupa componentes lógicos del sistema Python; no dibuja contenedores, servidores independientes ni una topología de despliegue. Ollama aparece fuera de ese recuadro porque es otro proceso local, no un servicio de nube. Las flechas dobles representan solicitud y respuesta; no conceden autorización para escribir.
+Las fotos requieren sesión para lectura, permiso para subida y autorización explícita para adjuntarlas a la IA externa. La evidencia privada de reclamación no forma parte del contexto del modelo. MCP usa actor/fuente fijados por backend y transacciones READ ONLY; no expone correos ni pruebas privadas ni herramientas para devolver objetos. Los roles analista/comparador tienen orden fijo y salida validada; no deciden propiedad. El responsable verifica y registra la entrega.
 
-«SQLite + archivos» resume persistencia sin convertirla en un único almacén físico: la base contiene registros y los archivos privados se guardan fuera del directorio web. Las fotos de reportes requieren autenticación para leerlas, y solo el propietario o personal autorizado puede subirlas. La evidencia privada de reclamaciones no forma parte del contexto del modelo. El servidor MCP consulta SQLite en modo de solo lectura y expone únicamente reportes autorizados y saneados; no accede al buzón, cuentas o evidencia privada ni proporciona herramientas para efectuar devoluciones.
+Los agentes DevSoft de la franja inferior pertenecen al proceso de construcción del software y no son agentes autónomos de la aplicación. La dirección humana y sus aportes se registran en AI Development Log.
 
-Los dos roles del pipeline se ejecutan en orden fijo: analista de atributos y comparador con explicación. No representan un equipo autónomo que decide la propiedad. La IA propone posibles coincidencias; una persona responsable verifica la reclamación y autoriza la devolución. Los cuatro agentes DevSoft de la franja inferior colaboran en la construcción y validación del software y están fuera de la aplicación en ejecución.
+## Referencias
 
-## Fuentes de la vista
-
-La fuente principal fue el código actual, no una inferencia a partir del nombre de las funciones pendientes:
-
-- `pyproject.toml`: versión 0.4.0.
-- `campus_recupera/web/` y `campus_recupera/app_server.py`: navegador, API, autorización y rutas.
-- `campus_recupera/auth.py`, `oauth.py` y `mailer.py`: sesiones, contraseña, tokens de cuenta, OIDC y correo.
-- `campus_recupera/service.py`: reportes, reclamaciones, vínculos pérdida/hallazgo, devolución, auditoría, avisos y métricas.
-- `campus_recupera/media.py`: almacenamiento privado y normalización de fotografías.
-- `campus_recupera/matching.py` y `mcp_server.py`: pipeline, modelo local, validación y contexto de solo lectura.
-- `docs/specs/architecture.md` y diagrama original: antecedentes; ante diferencias históricas, prevalece el código de la versión indicada.
-
-La agrupación busca legibilidad: no enumera cada tabla, endpoint, validación o límite operativo. El diagrama original se conserva separado como antecedente.
+La guía de operación y límites está en `../../deploy/RENDER-SUPABASE.md`. Las pruebas nuevas están en `../../tests/test_cloud.py`; no sustituyen probar los servicios reales con credenciales de la propietaria. La implementación local anterior y sus resultados de Ollama no se presentan como inferencia de Groq. El diagrama se actualizará a estado publicado solo después de comprobar URL, persistencia y búsqueda real.

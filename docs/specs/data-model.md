@@ -55,3 +55,7 @@ Activación externa de Google/Microsoft y SMTP, migraciones versionadas y evalua
 ## Cola de avisos de coincidencias
 
 `match_alerts(lost_report_id, found_report_id, user_id, mail_queued)` tiene clave primaria compuesta por pérdida/hallazgo. Se inserta junto al aviso interno y resultados; el correo se prepara después de confirmar la transacción. user_id corresponde al reporter_id real de la pérdida; el email y nombre se consultan en users al despachar y no se añaden al resultado público. mail_queued indica aceptación por el transporte, no entrega confirmada. Los pendientes se recuperan al iniciar/completar búsquedas y solo si ambos reportes siguen abiertos. Ver límites SMTP/reintento en CONFIGURACION-CORREO-SSO.md.
+
+## Variante PostgreSQL / Supabase (preparada)
+
+Las mismas tablas viven en el esquema privado `dondequedo`; audit.id usa identidad PostgreSQL y los tiempos Unix usan DOUBLE PRECISION. `photos.ai_consent` es 0 por defecto: autoriza adjuntar esa fotografía a la IA externa, sin conceder acceso público. El objeto JPEG vive en el bucket privado y la tabla conserva solo su clave opaca/medidas. `mail_outbox(id,payload,status,attempts,created_at)` conserva correo pendiente en PostgreSQL; el contenido se elimina al aceptar el proveedor el envío y no se expone por API. Sesiones/tokens de cuenta siguen en PostgreSQL y no dependen del disco de Render. La migración excluye sesiones y tokens locales.

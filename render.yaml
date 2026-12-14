@@ -1,0 +1,33 @@
+# Free application only: no paid database or persistent disk is provisioned here.
+services:
+  - type: web
+    name: dondequedo
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DQ_DEPLOY_MODE
+        value: production
+      - key: DQ_DATA_DIR
+        value: /tmp/dondequedo
+      - key: DQ_DATABASE_URL
+        sync: false
+      - key: DQ_STORAGE_BACKEND
+        value: supabase
+      - key: DQ_SUPABASE_URL
+        sync: false
+      - key: DQ_SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DQ_SUPABASE_BUCKET
+        value: dondequedo-photos
+      - key: DQ_AI_PROVIDER
+        value: groq
+      - key: DQ_GROQ_MODEL
+        value: qwen/qwen3.8-27b
+      - key: DQ_GROQ_API_KEY
+        sync: false
+      - key: DQ_MAIL_TRANSPORT
+        value: local

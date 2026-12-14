@@ -105,17 +105,17 @@ async function showDetail(id){
     const canClaim=report.kind==='found'&&report.status==='open'&&!isStaff()&&!report.can_manage&&!alreadyClaimed;
     const photos=(report.photos||[]).filter(photo=>photoURL(photo));
     const gallery=photos.length?`<div class="photo-gallery">${photos.map(photo=>`<img src="${photoURL(photo)}" alt="Fotografía del objeto ${escapeHTML(report.title)}" loading="lazy">`).join('')}</div>`:illustration(report.category,'detail-visual');
-    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO'}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${photos.length<3?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${report.kind==='found'?'¿Crees que es tuyo? Comparte un detalle privado para que el personal revise tu solicitud.':'¿Reconoces este objeto perdido? Si lo encontraste, registra un hallazgo y entrégalo al personal responsable del campus para que pueda verificar la devolución.'}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${canClaim?'<button class="button primary" id="begin-claim">Creo que es mío</button>':alreadyClaimed?'<button class="button primary" id="see-my-claim">Ver mi reclamación</button>':''}</div>`;
+    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO'}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${state.ai.provider==='groq'?'<label class="form-note"><input type="checkbox" id="detail-ai-consent"> Permito analizar la nueva foto con Groq para buscar similitudes.</label>':''}${photos.length<3?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${report.kind==='found'?'¿Crees que es tuyo? Comparte un detalle privado para que el personal revise tu solicitud.':'¿Reconoces este objeto perdido? Si lo encontraste, registra un hallazgo y entrégalo al personal responsable del campus para que pueda verificar la devolución.'}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${canClaim?'<button class="button primary" id="begin-claim">Creo que es mío</button>':alreadyClaimed?'<button class="button primary" id="see-my-claim">Ver mi reclamación</button>':''}</div>`;
     if(!$('#detail-dialog').open)DQA11y.openDialog($('#detail-dialog'));else DQA11y.focus($('#detail-content h2'));
   }catch(error){toast(error.message);}
 }
 function setKind(kind){state.kind=kind;all('.filter-tab').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});renderReports();}
-function openReport(kind='lost'){$('#report-form').reset();$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();DQA11y.openDialog($('#report-dialog'));}
+function openReport(kind='lost'){$('#report-form').reset();all('.cloud-photo-consent').forEach(el=>el.hidden=state.ai.provider!=='groq');$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();DQA11y.openDialog($('#report-dialog'));}
 function validateFiles(files,limit=3){
   if(files.length>limit)throw new Error(`Puedes añadir hasta ${limit} ${limit===1?'fotografía':'fotografías'} en esta carga.`);
   for(const file of files){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige fotografías JPEG, PNG o WebP.');if(file.size>6*1024*1024)throw new Error('Cada fotografía debe ocupar como máximo 6 MiB.');}
 }
-async function uploadPhotos(id,files){for(const file of files)await api(`/api/reports/${id}/photos`,{method:'POST',headers:{'Content-Type':file.type},body:file});}
+async function uploadPhotos(id,files,consent=false){for(const file of files)await api(`/api/reports/${id}/photos`,{method:'POST',headers:{'Content-Type':file.type,'X-DQ-AI-Consent':String(consent)},body:file});}
 function matchCandidates(){
   const reports=[...(isStaff()?state.reports:state.mine)];
   if(state.selected?.can_manage&&state.selected.status==='open'&&!reports.some(report=>report.id===state.selected.id))reports.push(state.selected);
@@ -127,7 +127,9 @@ function renderMatchControls(){
   $('#match-source').innerHTML=candidates.length?candidates.map(report=>`<option value="${report.id}">${escapeHTML(report.title)} · ${report.kind==='lost'?'Perdido':'Encontrado'}</option>`).join(''):'<option value="">Primero registra un objeto</option>';
   $('#match-source').value=state.matchSource;
   const busy=state.matchStarting||['queued','running'].includes(state.matchRun?.status);
-  $('#start-matching').disabled=!state.matchSource||!state.ai.available||busy;
+  const cloud=state.ai.provider==='groq';
+  $('#cloud-ai-consent-label').hidden=!cloud;
+  $('#start-matching').disabled=!state.matchSource||!state.ai.available||busy||(cloud&&!$('#cloud-ai-consent').checked);
   $('#start-matching').classList.toggle('is-searching',busy);
   $('#start-matching').innerHTML=busy?'<span class="match-spinner" aria-hidden="true"></span> Buscando coincidencias…':'Buscar coincidencias con IA';
   $('#match-source').disabled=busy;
@@ -172,17 +174,18 @@ $('#role').addEventListener('change',async event=>{
 });
 $('#logout').addEventListener('click',async event=>{event.target.disabled=true;try{await api('/api/auth/logout',{method:'POST'});clearTimeout(state.pollTimer);state.user=null;state.csrf='';location.assign('/login');}catch(error){toast(error.message);event.target.disabled=false;}});
 $('#new-report').addEventListener('click',()=>openReport(profile()==='finder'?'found':'lost'));
+$('#cloud-ai-consent').addEventListener('change',renderMatchControls);
 $('#match-source').addEventListener('change',event=>openMatches(event.target.value));
 $('#refresh-matching').addEventListener('click',async()=>{try{state.ai=await api('/api/ai/status');await openMatches(state.matchSource);}catch(error){$('#matching-error').textContent=error.message;}});
 $('#start-matching').addEventListener('click',async event=>{
   state.matchStarting=true;$('#matching-error').textContent='';const source=state.matchSource;renderMatchRun();
-  try{const run=await api(`/api/reports/${source}/match-runs`,{method:'POST'});state.matchStarting=false;state.matchRun=run;renderMatchRun();await fetchRun(run.id,source);}
+  try{const run=await api(`/api/reports/${source}/match-runs`,{method:'POST',body:JSON.stringify({cloud_ai_consent:$('#cloud-ai-consent').checked})});state.matchStarting=false;state.matchRun=run;renderMatchRun();await fetchRun(run.id,source);}
   catch(error){state.matchStarting=false;$('#matching-error').textContent=error.message;renderMatchRun();}
 });
 document.addEventListener('change',async event=>{
   if(event.target.id!=='detail-photo-input')return;
   const files=[...event.target.files];if(!files.length)return;event.target.disabled=true;
-  try{validateFiles(files,1);const id=state.selected.id;await uploadPhotos(id,files);await load();await showDetail(id);toast('Fotografía guardada sin metadatos de ubicación.');}
+  try{validateFiles(files,1);const id=state.selected.id;await uploadPhotos(id,files,$('#detail-ai-consent')?.checked===true);await load();await showDetail(id);toast('Fotografía guardada sin metadatos de ubicación.');}
   catch(error){toast(error.message);event.target.disabled=false;}
 });
 document.addEventListener('click',async event=>{
@@ -198,7 +201,7 @@ function submit(form,errorSelector,operation){form.addEventListener('submit',asy
 submit($('#report-form'),'#report-error',async data=>{
   const files=[...$('#report-photos').files];validateFiles(files);const payload=Object.fromEntries(data);delete payload.photos;
   const report=await api('/api/reports',{method:'POST',body:JSON.stringify(payload)});$('#report-dialog').close();
-  let photoError='';try{await uploadPhotos(report.id,files);}catch(error){photoError=error.message;}
+  let photoError='';try{await uploadPhotos(report.id,files,$('#report-ai-consent').checked);}catch(error){photoError=error.message;}
   $('#search').value='';$('#category').value='';setKind('mine');setView('reports');await load();await showDetail(report.id);
   toast(photoError?'Tu reporte está guardado. No se completó la carga de todas las fotos: '+photoError:'Reporte guardado. Ya puedes buscar coincidencias.');
 });

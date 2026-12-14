@@ -9,6 +9,7 @@ from uuid import uuid4
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .service import DomainError, timestamp
+from .database import ensure_photo_consent
 
 MAX_UPLOAD_BYTES = 6 * 1024 * 1024
 MAX_IMAGE_PIXELS = 16_000_000
@@ -17,8 +18,9 @@ FORMATS = {'JPEG': 'image/jpeg', 'PNG': 'image/png', 'WEBP': 'image/webp'}
 
 
 class MediaStore:
-    def __init__(self, service, storage_dir):
+    def __init__(self, service, storage_dir, *, object_store=None):
         self.service = service
+        self.object_store = object_store
         self.storage_dir = Path(storage_dir).resolve()
         web_dir = (Path(__file__).parent / 'web').resolve()
         if self.storage_dir.is_relative_to(web_dir):
@@ -33,6 +35,7 @@ class MediaStore:
                 );
                 CREATE INDEX IF NOT EXISTS photos_report ON photos(report_id);
             ''')
+            ensure_photo_consent(db)
 
     @staticmethod
     def _authenticated(actor):
@@ -43,7 +46,7 @@ class MediaStore:
     @staticmethod
     def _public(row):
         return {'id': row['id'], 'report_id': row['report_id'], 'url': '/api/photos/'+row['id'],
-                'width': row['width'], 'height': row['height'], 'mime_type': row['mime_type']}
+                'width': row['width'], 'height': row['height'], 'mime_type': row['mime_type'], 'ai_consent':bool(row['ai_consent'])}
 
     def _report_for_upload(self, db, actor, report_id):
         row = db.execute('SELECT * FROM reports WHERE id=?', (report_id,)).fetchone()
@@ -88,6 +91,8 @@ class MediaStore:
                         clean.paste(oriented.convert('RGB'))
                     encoded = io.BytesIO()
                     clean.save(encoded, format='JPEG', quality=88, optimize=True, exif=b'', icc_profile=None)
+                    if encoded.tell()>MAX_UPLOAD_BYTES:
+                        raise DomainError('La fotografía recodificada supera 6 MiB. Reduce sus dimensiones antes de subirla.',413)
                     return encoded.getvalue(), clean.width, clean.height
         except DomainError:
             raise
@@ -104,8 +109,10 @@ class MediaStore:
             raise DomainError('Fotografía no disponible', 404)
         return path
 
-    def upload(self, actor, report_id, raw, declared_mime):
+    def upload(self, actor, report_id, raw, declared_mime, *, ai_consent=False):
         self._authenticated(actor)
+        if type(ai_consent) is not bool:
+            raise DomainError('Consentimiento de fotografía inválido')
         with self.service.connection() as db:
             self._report_for_upload(db, actor, report_id)
         encoded, width, height = self._encode(raw, declared_mime)
@@ -120,17 +127,27 @@ class MediaStore:
                 count = db.execute('SELECT count(*) FROM photos WHERE report_id=?', (report_id,)).fetchone()[0]
                 if count >= MAX_REPORT_PHOTOS:
                     raise DomainError('Cada reporte admite como máximo tres fotografías', 409)
-                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-                created_file = True
-                with os.fdopen(fd, 'wb') as destination:
-                    destination.write(encoded)
-                db.execute('''INSERT INTO photos(id,report_id,storage_name,width,height,mime_type,created_at)
-                    VALUES(?,?,?,?,?,'image/jpeg',?)''',
-                    (photo_id, report_id, storage_name, width, height, timestamp()))
+                if self.object_store:
+                    self.object_store.put(storage_name, encoded)
+                    created_file = True
+                else:
+                    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                    created_file = True
+                    with os.fdopen(fd, 'wb') as destination:
+                        destination.write(encoded)
+                db.execute('''INSERT INTO photos(id,report_id,storage_name,width,height,mime_type,created_at,ai_consent)
+                    VALUES(?,?,?,?,?,'image/jpeg',?,?)''',
+                    (photo_id, report_id, storage_name, width, height, timestamp(),int(ai_consent)))
                 row = db.execute('SELECT * FROM photos WHERE id=?', (photo_id,)).fetchone()
         except Exception:
             if created_file:
-                path.unlink(missing_ok=True)
+                try:
+                    if self.object_store:
+                        self.object_store.delete(storage_name)
+                    else:
+                        path.unlink(missing_ok=True)
+                except (DomainError, OSError):
+                    pass  # Unreferenced private object can be cleaned by administration.
             raise
         return self._public(row)
 
@@ -151,6 +168,6 @@ class MediaStore:
         if row is None:
             raise DomainError('Fotografía no encontrada', 404)
         try:
-            return self._path(row['storage_name']).read_bytes(), 'image/jpeg'
+            return (self.object_store.get(row['storage_name']) if self.object_store else self._path(row['storage_name']).read_bytes()), 'image/jpeg'
         except FileNotFoundError:
             raise DomainError('Fotografía no disponible', 404)

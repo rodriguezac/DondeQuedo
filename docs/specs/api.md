@@ -99,3 +99,7 @@ Pendientes: paginación completa, OpenAPI, activación real de Google/Microsoft/
 ### Destinatarios de coincidencias
 
 Al completar una búsqueda se conserva match.completed para su dueño. Por cada pareja pérdida/hallazgo abierta, match.found notifica a quien registró la pérdida, con destino `/app?object=<hallazgo>`. Se prepara correo a su email de cuenta mediante el transporte configurado, fuera de la transacción de resultados. La deduplicación se mantiene por pareja, independientemente del sentido de la búsqueda. No se exponen emails entre usuarios ni se cambia el proceso de reclamación humana.
+
+### Variante de nube
+
+Las rutas del navegador se conservan. Subir una fotografía acepta `X-DQ-AI-Consent: true` para permitir su uso externo; se valida un único encabezado y se devuelve ai_consent. Para iniciar match-runs con proveedor Groq el JSON debe incluir `cloud_ai_consent: true`, además de sesión/CSRF. `/api/ai/status` identifica provider=groq; la cuota o fallo externo no cambia reportes ni permite acciones del responsable. Storage y proveedores solo se acceden desde backend, con claves fuera de respuestas públicas. `/health` y los callbacks usan el origen HTTPS fijo de Render.

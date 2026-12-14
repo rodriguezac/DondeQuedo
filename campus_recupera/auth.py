@@ -157,7 +157,7 @@ class AuthStore:
             if not denied:
                 for key, _ in keys:
                     db.execute('''INSERT INTO login_limits(key_hash,attempts,window_start)
-                        VALUES(?,1,?) ON CONFLICT(key_hash) DO UPDATE SET attempts=attempts+1''',
+                        VALUES(?,1,?) ON CONFLICT(key_hash) DO UPDATE SET attempts=login_limits.attempts+1''',
                         (key, now))
         if denied:
             raise DomainError('Demasiados intentos. Intenta de nuevo más tarde', 429)
@@ -238,7 +238,7 @@ class AuthStore:
             if allowed:
                 for key, _ in keys:
                     db.execute('''INSERT INTO auth_request_limits(key_hash,attempts,window_start)
-                        VALUES(?,1,?) ON CONFLICT(key_hash) DO UPDATE SET attempts=attempts+1''', (key, now))
+                        VALUES(?,1,?) ON CONFLICT(key_hash) DO UPDATE SET attempts=auth_request_limits.attempts+1''', (key, now))
         return allowed
 
     @staticmethod
