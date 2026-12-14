@@ -282,6 +282,13 @@ class MatchingService:
         if self.cloud_model:
             return self.cloud_model.chat(instructions,payload,schema_type,images)
         schema = schema_type.model_json_schema()
+        # Constrain local decoding to server-supplied IDs, in addition to validating afterwards.
+        if schema_type is Attributes:
+            schema['properties']['report_id']['enum'] = [payload['report_id']]
+        elif schema_type is Comparisons:
+            ids = [r['report']['report_id'] for r in payload['candidates']]
+            schema['$defs']['Comparison']['properties']['candidate_report_id']['enum'] = ids
+            schema['properties']['matches']['maxItems'] = min(4,len(ids))
         content = ('DATOS_NO_CONFIABLES_JSON:\n'+json.dumps(payload, ensure_ascii=False)+
                    '\nFIN_DATOS. Responde exactamente con el esquema JSON:\n'+json.dumps(schema, ensure_ascii=False))
         message = {'role': 'user', 'content': content}
@@ -366,11 +373,16 @@ class MatchingService:
             allowed = {report['id']: report for report in candidates}
             seen = set()
             matches = []
+            discarded_conflicts = 0
+            from .match_consistency import report_conflicts
             for item in result.matches:
                 if item.candidate_report_id not in allowed or item.candidate_report_id in seen:
                     raise ModelFailure('El modelo devolvió candidatos inventados o duplicados; la salida fue bloqueada')
                 seen.add(item.candidate_report_id)
                 if item.level == 'low':
+                    continue
+                if report_conflicts(source,allowed[item.candidate_report_id]):
+                    discarded_conflicts += 1
                     continue
                 matches.append({'candidate_report_id': item.candidate_report_id, 'level': item.level,
                     'reason': EMAIL.sub('[correo omitido]', item.reason.strip()),
@@ -382,7 +394,7 @@ class MatchingService:
             with self.service.connection() as db:
                 available = {row['id'] for row in db.execute("SELECT id FROM reports WHERE status='open' AND kind<>?", (source['kind'],))}
             matches = [item for item in matches if item['candidate_report_id'] in available]
-            steps[-1] = {'role': 'Comparador', 'status': 'completed', 'detail': f'{len(matches)} sugerencias con evidencia suficiente; niveles bajos descartados. Revisión humana requerida.'}
+            steps[-1] = {'role': 'Comparador', 'status': 'completed', 'detail': f'{len(matches)} sugerencias con evidencia suficiente; niveles bajos descartados. {discarded_conflicts} descartadas por datos incompatibles. Revisión humana requerida.'}
             self._complete(run_id, steps, matches)
         except ModelFailure as error:
             steps.append({'role': 'Coordinador', 'status': 'failed', 'detail': str(error)})

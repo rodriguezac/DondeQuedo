@@ -61,7 +61,11 @@ class GeminiDemoTests(unittest.TestCase):
     def test_only_exact_catalog_text_and_clean_fixture_images_allowed(self):
         for rid,item in catalog().items():
             self.assertTrue(allowed_report(item['report']))
-            self.assertTrue(allowed_image(rid,demo_image(rid)))
+            if item.get('image'):
+                self.assertTrue(allowed_image(rid,demo_image(rid)))
+            else:
+                self.assertFalse(allowed_image(rid,b'not-a-fixture'))
+                with self.assertRaises(ValueError):demo_image(rid)
             changed={**item['report'],'description':'texto agregado real'}
             self.assertFalse(allowed_report(changed))
             self.assertFalse(allowed_image(rid,b'another image'))

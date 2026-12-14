@@ -17,6 +17,8 @@ def main():
     access=Path('var/cloud-demo-access.txt')
     access.parent.mkdir(exist_ok=True)
     for rid,item in catalog().items():
+        if item.get('purpose')=='evaluation':
+            continue  # Evaluation examples stay in isolated temporary databases.
         report=item['report'];email='demo.'+report['kind']+'@dondequedo.test'
         with service.connection() as db:
             user=db.execute('SELECT * FROM users WHERE email=?',(email,)).fetchone()

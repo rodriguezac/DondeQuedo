@@ -20,8 +20,11 @@ def allowed_report(report):
 
 def allowed_image(report_id, raw):
     expected=catalog().get(report_id)
-    return bool(expected and hashlib.sha256(raw).hexdigest()==expected['jpeg_sha256'])
+    return bool(expected and expected.get('image') and hashlib.sha256(raw).hexdigest()==expected['jpeg_sha256'])
 
 
 def demo_image(report_id):
-    return (Path(__file__).resolve().parent/'demo_assets'/catalog()[report_id]['image']).read_bytes()
+    image=catalog()[report_id].get('image')
+    if not image:
+        raise ValueError('Este ejemplo ficticio es solo texto')
+    return (Path(__file__).resolve().parent/'demo_assets'/image).read_bytes()

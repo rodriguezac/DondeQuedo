@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "manifest_sha256": "1bccb87885c597ca9cd495cbc89e97c22c292eb04bbfcf7132617afd3a4a596b",
+  "cases": {
+    "E01": {
+      "source": "c6f3c078ce5c5273b04bb15272e70ee0",
+      "candidate": "5eddea4368715e238ba89c0e788eba6a"
+    },
+    "E02": {
+      "source": "34c4cc4e0f305ccca1dc90fdb0412ec5",
+      "candidate": "919b651b70a255df983a7d4ed78c31a6"
+    },
+    "E03": {
+      "source": "54bacd37476057569c30d9f5dc44558b",
+      "candidate": "c9a53b4dc0f9568ab0cb6004573b684f"
+    },
+    "E04": {
+      "source": "2866af7afe1c5a7eb4314ef92f2134e9",
+      "candidate": "73ee283545dc5150b9ffdb5178278664"
+    },
+    "E05": {
+      "source": "f901748236d75bd9a7e036d3ca27d47e",
+      "candidate": "738e971da2705403979d2718625cb193"
+    },
+    "E06": {
+      "source": "93f999b614695c47ae271e78b7919516",
+      "candidate": "973b09f5b1d750479b133f306a3dfb6f"
+    }
+  }
+}

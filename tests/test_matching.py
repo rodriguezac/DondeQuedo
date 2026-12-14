@@ -91,6 +91,20 @@ class MatchingTests(unittest.TestCase):
             time.sleep(.02)
         self.fail('La ejecución de prueba no terminó')
 
+    def test_ollama_schema_binds_ids_and_known_conflicts_veto_positive_output(self):
+        with self.service.connection() as db:
+            db.execute('UPDATE reports SET description=? WHERE id=?',('Botella con etiqueta ABC',self.source['id']))
+            db.execute('UPDATE reports SET description=? WHERE id=?',('Botella con etiqueta XYZ',self.candidate['id']))
+        result=self.wait(self.matcher.start(self.actors['owner'],self.source['id']))
+        self.assertEqual(result['status'],'completed',result)
+        self.assertEqual(result['matches'],[])
+        extractor=self.inputs[0]['format']
+        self.assertEqual(extractor['properties']['report_id']['enum'],[self.source['id']])
+        comparator=self.inputs[-1]['format']
+        self.assertEqual(comparator['$defs']['Comparison']['properties']['candidate_report_id']['enum'],[self.candidate['id']])
+        self.assertEqual(comparator['properties']['matches']['maxItems'],1)
+        self.assertIn('1 descartadas por datos incompatibles',result['steps'][-1]['detail'])
+
     def test_pipeline_real_mcp_mock_model_with_image_and_persistence(self):
         with self.service.connection() as db:
             before_reports = [tuple(row) for row in db.execute('SELECT * FROM reports ORDER BY id')]

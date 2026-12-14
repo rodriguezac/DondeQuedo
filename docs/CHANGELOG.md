@@ -1,11 +1,13 @@
 # Historial de cambios
 
-## 2026-12-14 — Demo pública sin tarjeta
+## 2026-12-14 — Demo pública sin tarjeta, Brevo activo y evaluación 6/6
 
 - Publicar DóndeQuedó en Railway Free con PostgreSQL y fotos privadas en Supabase; comprobar persistencia tras reinicio.
-- Conectar Gemini gratuito solo con el catálogo ficticio y sus imágenes verificadas; probar búsqueda multimodal real desde el servidor público.
-- Conservar registro de fallos y correcciones, CI y evidencia de privacidad; actualizar README, arquitectura y guías.
-- Render no se activó por requerir tarjeta. Brevo y OAuth continúan pendientes de configuración externa.
+- Activar y verificar correo transaccional Brevo HTTPS en Railway (`external_delivery: true`), incluyendo verificación, recuperación, coincidencias, coordinación de retiro, agradecimiento por reencuentro y reintento en `mail_outbox` (#4).
+- Resolver el falso positivo histórico E02 en Ollama (`gemma3:4b`) mediante restricción `enum` de IDs en esquema local y verificación determinista de conflictos explícitos (`match_consistency.py`), alcanzando `6/6` en los casos sintéticos congelados (#3).
+- Implementar evaluador aislado de nube (`cloud_evaluation.py`) y completar dos corridas reales de Gemini (`gemini-3.5-flash-lite`) sobre los 6 pares sintéticos congelados con `6/6` aprobados y cero filtración de datos reales (#12).
+- Rediseñar panel del responsable, coordinación de retiro, pestaña Reencuentros, catálogo de edificios UTP con autocompletado, confetti y paginación en servidor (#14–#19).
+- Render no se activó por requerir tarjeta. Google/Microsoft OIDC permanecen ocultos mientras no estén configurados.
 
 
 ## Preparación del semestral — 2026-12-13

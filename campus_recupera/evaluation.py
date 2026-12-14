@@ -193,6 +193,9 @@ def _case_worker(output, case, assets, fixture_dir, folder, model, ollama_url, s
                 response=original_request(path,payload,timeout=min(timeout,remaining))
                 event.update({'response_received':True,'model':response.get('model'),'done':response.get('done'),
                               'eval_count':response.get('eval_count')})
+                if path=='/api/chat':
+                    try:event['structured_output']=json.loads(response.get('message',{}).get('content',''))
+                    except (ValueError,TypeError):event['structured_output_valid_json']=False
                 return response
             except Exception as error:
                 event.update({'response_received':False,'error_code':type(error).__name__})
