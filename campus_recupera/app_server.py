@@ -186,6 +186,9 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *,
                 m = re.fullmatch(r'/api/notifications/([a-f0-9]{32})/read',path)
                 if self.command == 'POST' and m:
                     return self.send(200,notifications.mark_read(actor,m[1]))
+                m = re.fullmatch(r'/api/notifications/([a-f0-9]{32})/(dismiss|restore)',path)
+                if self.command == 'POST' and m:
+                    return self.send(200,notifications.set_dismissed(actor,m[1],dismissed=m[2]=='dismiss'))
                 if self.command == 'GET' and path == '/api/metrics':
                     return self.send(200,service.metrics(actor))
                 if self.command == 'POST' and path == '/api/report-links':

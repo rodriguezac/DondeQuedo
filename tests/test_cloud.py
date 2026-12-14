@@ -122,6 +122,19 @@ class PostgresIntegrationTests(unittest.TestCase):
         self.assertEqual(reloaded.metrics(self.staff)['paired_returns'],1)
         with reloaded.connection() as db:self.assertGreater(db.execute('SELECT max(id) FROM audit').fetchone()[0],0)
 
+    def test_postgres_notification_dismiss_restore_and_legacy_schema(self):
+        from campus_recupera.notifications import NotificationStore
+        with self.s.connection() as db:
+            db.execute('ALTER TABLE notifications DROP COLUMN dismissed_at')
+        store=NotificationStore(self.s)
+        with self.s.connection() as db:
+            notice=store.insert_into(db,self.owner['id'],event_key='pg-dismiss',type='test',title='Prueba',message='Aviso ficticio.',target_path='/app')
+        store.set_dismissed(self.owner,notice,dismissed=True)
+        self.assertEqual(store.list(self.owner)['unread_count'],0)
+        with self.assertRaises(DomainError):store.set_dismissed(self.staff,notice,dismissed=False)
+        store.set_dismissed(self.owner,notice,dismissed=False)
+        self.assertIn(notice,[item['id'] for item in store.list(self.owner)['items']])
+
     def test_real_postgres_mcp_stdio_and_readonly_permission(self):
         context=ReadOnlyContext(self.url,self.owner['id'],self.lost['id'])
         self.assertEqual(context.search()['candidates'][0]['id'],self.found['id'])
