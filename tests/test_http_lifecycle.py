@@ -86,3 +86,35 @@ class HTTPLifecycleTests(unittest.TestCase):
         self.assertEqual(self.request('/api/notifications',cookie=cookie)[0],200)
         self.assertEqual(self.request('/api/metrics',cookie=cookie)[0],403)
         self.assertEqual(self.request('/api/notifications/'+'a'*32+'/read',{},cookie,session['csrf_token'])[0],404)
+    def test_approval_and_return_prepare_coordination_and_reunion_thanks_emails_without_evidence(self):
+        _,finder_s,finder_h=self.register('finder-mail@example.test')
+        _,owner_s,owner_h=self.register('owner-mail@example.test')
+        finder_cookie=finder_h['Set-Cookie'].split(';')[0]
+        owner_cookie=owner_h['Set-Cookie'].split(';')[0]
+        self.auth.create_custodian('Responsable Correo','staff-mail@example.test','Cuenta prueba 2026!')
+        _,staff_s,staff_h=self.request('/api/auth/login',{'email':'staff-mail@example.test','password':'Cuenta prueba 2026!'})
+        staff_cookie=staff_h['Set-Cookie'].split(';')[0]
+        _,report,_=self.request('/api/reports',{'kind':'found','title':'Celular rosado','description':'Teléfono plegable','category':'Tecnología','location':'Edificio 1','event_date':'2026-12-10'},finder_cookie,finder_s['csrf_token'])
+        _,claim,_=self.request('/api/reports/'+report['id']+'/claims',{'evidence':'EVIDENCIA-PRIVADA-SECRETA'},owner_cookie,owner_s['csrf_token'])
+        before=set(self.mail.mailbox_dir.glob('*.eml'))
+        self.assertEqual(self.request('/api/claims/'+claim['id']+'/review',{'decision':'approved','pickup_instructions':'Retira en Bienestar Estudiantil de 8 a 4.'},staff_cookie,staff_s['csrf_token'])[0],200)
+        after_approve=set(self.mail.mailbox_dir.glob('*.eml'))-before
+        self.assertEqual(len(after_approve),1)
+        approve_msg=email.message_from_bytes(next(iter(after_approve)).read_bytes())
+        approve_body=approve_msg.get_payload(decode=True).decode('utf-8')
+        self.assertEqual(approve_msg['To'],'owner-mail@example.test')
+        self.assertIn('Celular rosado',approve_body)
+        self.assertIn('Retira en Bienestar Estudiantil de 8 a 4.',approve_body)
+        self.assertIn('#'+claim['id'][:8].upper(),approve_body)
+        self.assertNotIn('EVIDENCIA-PRIVADA-SECRETA',approve_body)
+        before_return=set(self.mail.mailbox_dir.glob('*.eml'))
+        self.assertEqual(self.request('/api/claims/'+claim['id']+'/return',{},staff_cookie,staff_s['csrf_token'])[0],200)
+        after_return=set(self.mail.mailbox_dir.glob('*.eml'))-before_return
+        self.assertEqual(len(after_return),1)
+        thanks_msg=email.message_from_bytes(next(iter(after_return)).read_bytes())
+        thanks_body=thanks_msg.get_payload(decode=True).decode('utf-8')
+        self.assertEqual(thanks_msg['To'],'owner-mail@example.test')
+        self.assertIn('Celular rosado',thanks_body)
+        self.assertIn('Gracias por usar DóndeQuedó',thanks_body)
+        self.assertIn('reencontrar',thanks_body)
+        self.assertNotIn('EVIDENCIA-PRIVADA-SECRETA',thanks_body)

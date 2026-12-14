@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../campus_recupera/web/accessibility.js'),'utf8');
-function element(){return {isConnected:true,disabled:false,attrs:{},focused:false,setAttribute(key,value){this.attrs[key]=value;},focus(){this.focused=true;},closest(){return null;}};}
+function element(){return {isConnected:true,disabled:false,attrs:{},focused:false,focusOptions:null,setAttribute(key,value){this.attrs[key]=value;},focus(options){this.focused=true;this.focusOptions=options;},closest(){return null;}};}
 function setup(){
  const origin=element(),heading=element(),fallback=element();let anotherModal=false;
  const document={activeElement:origin,addEventListener(){},querySelector(selector){return selector==='dialog[open]'?(anotherModal?{}:null):fallback;}};
@@ -30,4 +30,13 @@ test('non-Tab keys remain available inside a modal',()=>{
  const s=setup();let prevented=false;
  s.api.trapTab({}, {key:'Escape',preventDefault(){prevented=true;}});
  assert.equal(prevented,false);
+});
+test('programmatic focus and dialog transitions preserve scroll position',()=>{
+ const s=setup();
+ s.api.openDialog(s.dialog);
+ assert.equal(s.heading.focusOptions?.preventScroll,true);
+ s.close();
+ assert.equal(s.origin.focusOptions?.preventScroll,true);
+ s.api.focus(s.fallback);
+ assert.equal(s.fallback.focusOptions?.preventScroll,true);
 });

@@ -10,7 +10,7 @@ window.DQA11y={
   if(event.shiftKey&&(active===first||!controls.includes(active))){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&(active===last||!dialog.contains(active))){event.preventDefault();first.focus();}
  },
- focus(element){if(!element)return;element.setAttribute('tabindex','-1');element.focus();},
+ focus(element){if(!element)return;element.setAttribute('tabindex','-1');element.focus({preventScroll:true});},
  focusHeading(container){this.focus(container?.querySelector('h1'));},
  status(element,text){if(element&&element.textContent!==text)element.textContent=text;},
  error(element,message){element.textContent=message;this.focus(element);},
@@ -19,7 +19,7 @@ window.DQA11y={
   const origin=document.activeElement;
   dialog.addEventListener('close',()=>requestAnimationFrame(()=>{
    if(document.querySelector('dialog[open]'))return;
-   if(origin?.isConnected&&!origin.closest('[hidden],dialog:not([open])')&&!origin.disabled)origin.focus();
+   if(origin?.isConnected&&!origin.closest('[hidden],dialog:not([open])')&&!origin.disabled)origin.focus({preventScroll:true});
    else this.focus(document.querySelector('main section:not([hidden]) h1')||document.querySelector('main h1'));
   }),{once:true});
   dialog.showModal();this.focus(dialog.querySelector('h2'));

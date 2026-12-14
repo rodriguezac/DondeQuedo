@@ -324,7 +324,7 @@ all('.nav-item').forEach(button=>button.addEventListener('click',()=>setView(but
 all('.filter-tab[data-kind]').forEach(button=>button.addEventListener('click',()=>setKind(button.dataset.kind)));
 all('[data-claim-filter]').forEach(button=>button.addEventListener('click',()=>setClaimFilter(button.dataset.claimFilter)));
 $('#search').addEventListener('input',renderReports);$('#category').addEventListener('change',renderReports);
-$('#show-found').addEventListener('click',()=>{setKind('found');$('#reports-title').scrollIntoView({behavior:'smooth',block:'start'});});
+$('#show-found').addEventListener('click',()=>{setKind('found');});
 $('#role').addEventListener('change',async event=>{
   const selected=event.target.value,previous=state.user.profile;event.target.disabled=true;
   try{const result=await api('/api/auth/profile',{method:'POST',body:JSON.stringify({profile:selected})});state.user=result.user;renderProfile();}

@@ -54,8 +54,8 @@ Todas las rutas siguientes requieren sesión. Los POST requieren Origin y CSRF.
 - `POST /api/reports/{id}/claims`: `evidence` privada. Crea reclamación pendiente; 201.
 - `GET /api/claims`: hasta cien reclamaciones propias; el responsable ve todas. Incluye datos públicos y fotografías del hallazgo (`report_photos`), título de pérdida vinculada si existe, `pickup_instructions` y, solo para personal responsable, `claimant_name`/`claimant_email`.
 - `GET /api/claims/{id}`: reclamante o responsable.
-- `POST /api/claims/{id}/review`: solo responsable; `decision` (`approved`/`rejected`) y `pickup_instructions` opcional (hasta 600 caracteres al aprobar). Prohíbe revisar reclamación propia.
-- `POST /api/claims/{id}/return`: solo responsable; requiere aprobación previa y registra entrega. Cierra el hallazgo y rechaza reclamaciones pendientes del mismo objeto, con auditoría individual en una transacción.
+- `POST /api/claims/{id}/review`: solo responsable; `decision` (`approved`/`rejected`) y `pickup_instructions` opcional (hasta 600 caracteres al aprobar). Prohíbe revisar reclamación propia. Al aprobar, prepara correo al reclamante con código de caso e instrucciones de retiro (sin evidencia privada).
+- `POST /api/claims/{id}/return`: solo responsable; requiere aprobación previa y registra entrega. Cierra el hallazgo y rechaza reclamaciones pendientes del mismo objeto, con auditoría individual en una transacción; al cerrar prepara correo de agradecimiento y celebración del reencuentro al propietario (sin evidencia privada).
 
 Reporte: `id`, `kind`, `title`, `description`, `category`, `location`, `event_date`, `status`, `created_at`, `photos` y `can_manage`. La identidad interna del reportante no se devuelve en el catálogo. Reclamación autorizada: `id`, `report_id`, `claimant_id`, `evidence`, `status`, `reviewed_by`, `created_at`. La evidencia no se entrega al modelo ni se publica en los reportes.
 

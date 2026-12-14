@@ -251,6 +251,39 @@ class Mailer:
             'El personal responsable revisará la reclamación y registrará la entrega. '
             'No respondas a este correo con contraseñas ni pruebas de propiedad.'))
 
+    def send_claim_approved(self, recipient, name, claim_id, report_title, pickup_instructions=None):
+        if not isinstance(claim_id, str) or not re.fullmatch(r'[0-9a-f]{32}', claim_id):
+            raise MailDeliveryError('No se pudo preparar el correo')
+        title = (report_title if isinstance(report_title, str) else 'tu objeto').replace('\r', ' ').replace('\n', ' ').strip()[:120] or 'tu objeto'
+        code = '#'+claim_id[:8].upper()
+        link = self.base_url+'/app?view=claims&claim='+claim_id
+        details = ''
+        if isinstance(pickup_instructions, str):
+            cleaned = pickup_instructions.replace('\r\n', '\n').replace('\r', '\n').strip()[:600]
+            if cleaned:
+                details = f'Instrucciones de retiro:\n{cleaned}\n\n'
+        if not details:
+            details = 'Coordina el retiro con el personal responsable del campus presentando tu identificación y tu código de solicitud.\n\n'
+        self._send(self._message(recipient, name, 'Tu reclamación fue aprobada · DóndeQuedó',
+            f'¡Buenas noticias! El personal responsable aprobó tu reclamación sobre «{title}».\n\n'
+            f'Código de solicitud: {code}\n\n'
+            f'{details}'
+            f'Puedes consultar los detalles en tu cuenta:\n{link}\n\n'
+            'No respondas a este correo con contraseñas ni pruebas privadas de propiedad.'))
+
+    def send_reunion_thanks(self, recipient, name, claim_id, report_title):
+        if not isinstance(claim_id, str) or not re.fullmatch(r'[0-9a-f]{32}', claim_id):
+            raise MailDeliveryError('No se pudo preparar el correo')
+        title = (report_title if isinstance(report_title, str) else 'tu objeto').replace('\r', ' ').replace('\n', ' ').strip()[:120] or 'tu objeto'
+        code = '#'+claim_id[:8].upper()
+        link = self.base_url+'/app?view=claims&claim='+claim_id
+        self._send(self._message(recipient, name, '¡Qué alegría! Tu objeto volvió contigo · DóndeQuedó',
+            f'¡Nos alegra muchísimo saber que «{title}» ya está de vuelta contigo y que se pudieron reencontrar!\n\n'
+            'Gracias por usar DóndeQuedó y por ser parte de una comunidad universitaria que cuida lo que importa. '
+            'Cada objeto tiene una historia, y nos hace muy felices haber ayudado a cerrar la tuya con éxito.\n\n'
+            f'Tu caso ({code}) quedó cerrado como devuelto. Puedes consultar el historial en tu cuenta:\n{link}\n\n'
+            '¡Gracias por confiar en nosotros!'))
+
     def flush(self, timeout=15):
         """Solo operación local de administración/pruebas, nunca un endpoint público."""
         with self._lock:

@@ -253,9 +253,25 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *,
                         return self.send(200,self.claim(actor,service.get_claim(actor,claim_id)))
                     if self.command == 'POST' and action == 'review':
                         body = self.body()
-                        return self.send(200,self.claim(actor,service.review_claim(actor,claim_id,body.get('decision'),body.get('pickup_instructions'))))
+                        result = service.review_claim(actor,claim_id,body.get('decision'),body.get('pickup_instructions'))
+                        if mailer and result.get('status') == 'approved' and result.get('claimant_email'):
+                            try:
+                                mailer.send_claim_approved(
+                                    result['claimant_email'],result.get('claimant_name',''),
+                                    result['id'],result.get('report_title',''),result.get('pickup_instructions'))
+                            except Exception:
+                                pass
+                        return self.send(200,self.claim(actor,result))
                     if self.command == 'POST' and action == 'return':
-                        return self.send(200,self.claim(actor,service.return_object(actor,claim_id)))
+                        result = service.return_object(actor,claim_id)
+                        if mailer and result.get('status') == 'returned' and result.get('claimant_email'):
+                            try:
+                                mailer.send_reunion_thanks(
+                                    result['claimant_email'],result.get('claimant_name',''),
+                                    result['id'],result.get('report_title',''))
+                            except Exception:
+                                pass
+                        return self.send(200,self.claim(actor,result))
                 raise DomainError('Ruta o método no disponible',404)
             except DomainError as error:
                 self.send(error.status,{'error':str(error)})
