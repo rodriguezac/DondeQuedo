@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 from campus_recupera.app_server import make_app_handler
 from campus_recupera.auth import AuthStore, CLIENT_ATTEMPTS, REQUEST_CLIENT_ATTEMPTS, digest
-from campus_recupera.deployment import HandlerApplication, MAX_BODY, create_application, validate_public_origin, trusted_proxy_ips
+from campus_recupera.deployment import HandlerApplication, MAX_BODY, create_application, validate_public_origin, trusted_proxy_ips, configured_public_origin
 from campus_recupera.matching import MatchingService
 from campus_recupera.media import MediaStore
 from campus_recupera.service import Service
@@ -30,9 +30,9 @@ class DeploymentTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def request(self, path='/health', method='GET', data=None, headers=(), app=None, peer='127.0.0.1'):
+    def request(self, path='/health', method='GET', data=None, headers=(), app=None, peer='127.0.0.1', host='campus.example'):
         body = json.dumps(data).encode() if data is not None else b''
-        h = [(b'host', b'campus.example')]
+        h = [(b'host', host.encode())]
         if data is not None:
             h.extend([(b'content-type', b'application/json'), (b'content-length', str(len(body)).encode())])
         h.extend(headers)
@@ -136,6 +136,24 @@ class DeploymentTests(unittest.TestCase):
         with patch.dict('os.environ', {'DQ_PUBLIC_ORIGIN': 'https://campus.example', 'DQ_BASE_URL': 'https://evil.example'}):
             with self.assertRaises(ValueError):
                 create_application()
+
+    def test_railway_origin_and_cloud_database_requirement(self):
+        with patch.dict('os.environ', {'RAILWAY_PUBLIC_DOMAIN':'demo.up.railway.app',
+                'RAILWAY_ENVIRONMENT_ID':'fixture','DQ_DATA_DIR':self.tmp.name}, clear=True):
+            self.assertEqual(configured_public_origin(),'https://demo.up.railway.app')
+            with self.assertRaisesRegex(ValueError,'DQ_DATABASE_URL'):create_application()
+        with patch.dict('os.environ', {'RAILWAY_PUBLIC_DOMAIN':'bad.example/path'}, clear=True):
+            with self.assertRaises(ValueError):configured_public_origin()
+
+    def test_railway_health_host_cannot_access_other_routes(self):
+        app=HandlerApplication(make_app_handler(self.service,self.auth,self.media,ModelDouble(),
+            public_origin='https://campus.example',healthcheck_hosts=('healthcheck.railway.app',)))
+        self.assertEqual(self.request(app=app,host='healthcheck.railway.app')[0],200)
+        for path in ('/','/api/reports','/api/config'):
+            self.assertEqual(self.request(path=path,app=app,host='healthcheck.railway.app')[0],403)
+        self.assertEqual(self.request(method='POST',data={},app=app,host='healthcheck.railway.app')[0],403)
+        self.assertEqual(self.request(app=app,host='evil.example')[0],403)
+        self.assertEqual(self.request(host='healthcheck.railway.app')[0],403)
 
     def test_local_http_mode_is_explicit_and_loopback_only(self):
         self.assertEqual(validate_public_origin('http://127.0.0.1:8780', allow_local=True), 'http://127.0.0.1:8780')

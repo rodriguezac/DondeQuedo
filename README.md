@@ -174,3 +174,5 @@ Proyecto final de **DSaIA-242**, **Tópicos Especiales II**, en la **Universidad
 ### Estado de publicación
 
 Supabase ya conserva los datos y fotografías privadas migrados. El despliegue público en Render sigue pendiente. Se preparó Gemini como opción gratuita exclusivamente para dos ejemplos ficticios: los reportes reales no se envían a Google. Gemini completó una búsqueda real con MCP y una sugerencia entre los ejemplos ficticios. Consulta la [guía de nube](deploy/RENDER-SUPABASE.md) para configuración y límites.
+
+La alternativa actual sin tarjeta es [Railway Free + Supabase](deploy/RAILWAY-SUPABASE.md). Render solicitó tarjeta antes de publicar; no se activó. Railway está en configuración y todavía no tiene URL pública verificada.
