@@ -122,6 +122,11 @@ class PostgresIntegrationTests(unittest.TestCase):
         self.assertEqual(reloaded.metrics(self.staff)['paired_returns'],1)
         with reloaded.connection() as db:self.assertGreater(db.execute('SELECT max(id) FROM audit').fetchone()[0],0)
 
+    def test_postgres_pages_search_and_private_notices_beyond_100(self):
+        from tests.test_pagination import exercise_report_pages, exercise_notice_pages
+        exercise_report_pages(self,self.s,self.owner,self.finder)
+        exercise_notice_pages(self,self.s,self.owner,self.finder)
+
     def test_postgres_notification_dismiss_restore_and_legacy_schema(self):
         from campus_recupera.notifications import NotificationStore
         with self.s.connection() as db:

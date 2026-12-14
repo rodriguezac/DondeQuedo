@@ -35,6 +35,8 @@ class NotificationStore:
         elif 'dismissed_at' not in [row['name'] for row in db.execute('PRAGMA table_info(notifications)')]:
             db.execute('ALTER TABLE notifications ADD COLUMN dismissed_at TEXT')
 
+        db.execute('CREATE INDEX IF NOT EXISTS notifications_recipient_page ON notifications(user_id,created_at DESC,id DESC) WHERE dismissed_at IS NULL')
+
     @staticmethod
     def _has_users(db):
         return table_exists(db, 'users')
@@ -81,14 +83,21 @@ class NotificationStore:
     def _public(row):
         return {key: row[key] for key in ('id','type','title','message','target_path','read_at','created_at')}
 
-    def list(self, actor):
+    def list(self, actor, *, page=1, page_size=100, snapshot=None):
+        from .pagination import page_options, page_metadata
+        page, page_size, snapshot = page_options(page, page_size, snapshot)
         with self.service.connection() as db:
             user_id = self._user(db, actor)
-            rows = db.execute('''SELECT * FROM notifications WHERE user_id=? AND dismissed_at IS NULL
-                ORDER BY created_at DESC,id DESC LIMIT 100''', (user_id,)).fetchall()
+            condition = 'user_id=? AND dismissed_at IS NULL AND created_at<=?'
+            total = db.execute('SELECT count(*) FROM notifications WHERE '+condition,
+                               (user_id, snapshot)).fetchone()[0]
+            result = page_metadata(page, page_size, total, snapshot)
+            rows = db.execute('SELECT * FROM notifications WHERE '+condition+
+                ' ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',
+                (user_id, snapshot, page_size, (result['page']-1)*page_size)).fetchall()
             unread = db.execute('SELECT count(*) FROM notifications WHERE user_id=? AND read_at IS NULL AND dismissed_at IS NULL',
                                 (user_id,)).fetchone()[0]
-        return {'items': [self._public(row) for row in rows], 'unread_count': unread}
+        return {**result, 'items': [self._public(row) for row in rows], 'unread_count': unread}
 
     def mark_read(self, actor, notification_id):
         from .service import DomainError

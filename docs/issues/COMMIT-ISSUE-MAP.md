@@ -13,4 +13,4 @@ Railway publicó el código acumulado de **c6134be**. Se observaron ACTIVE y Dep
 
 La CI del último commit aprobó 144 pruebas Python; la ejecución local aprobó 31 de JavaScript. La revisión fue focalizada en permisos, migraciones, privacidad, escape, correo y cambios de interfaz.
 
-Se mantienen abiertos [#17](https://github.com/rodriguezac/DondeQuedo/issues/17), para paginación del servidor más allá de sus primeras 100 filas, y [#18](https://github.com/rodriguezac/DondeQuedo/issues/18), para validar el tipo del JSON de celebración en localStorage. No se confundió correo preparado con entrega externa: Brevo sigue en #4.
+Seguimiento posterior: [#17](https://github.com/rodriguezac/DondeQuedo/issues/17), para paginación del servidor más allá de sus primeras 100 filas, y [#18](https://github.com/rodriguezac/DondeQuedo/issues/18), para validar el tipo del JSON de celebración en localStorage. La implementación posterior de ambas correcciones se registra en sus issues y en el registro 022 del AI Development Log. No se confundió correo preparado con entrega externa: Brevo sigue en #4.

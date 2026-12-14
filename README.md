@@ -31,7 +31,7 @@ Una misma cuenta de la comunidad puede reportar pérdidas y hallazgos. El perfil
 
 - **Cuentas de usuario:** registro, inicio y cierre de sesión, verificación de correo y recuperación de contraseña mediante enlaces de un solo uso.
 - **Reportes de objetos:** registro de pérdidas y hallazgos con descripción, categoría, ubicación, fecha y hasta tres fotografías.
-- **Búsqueda y filtros:** consulta de reportes por texto, categoría y tipo de reporte.
+- **Búsqueda y filtros:** consulta en el servidor por texto, categoría, lugar y tipo; páginas de 9 reportes y 6 avisos que permiten recorrer más de 100 registros.
 - **Coincidencias con IA:** comparación de descripciones y fotografías, con una explicación de similitudes y diferencias.
 - **Reclamaciones:** envío de información privada que ayude a demostrar la propiedad y consulta del estado de la solicitud.
 - **Gestión de devoluciones:** revisión de reclamaciones, vinculación de pérdida y hallazgo y cierre de ambos reportes al registrar la entrega.

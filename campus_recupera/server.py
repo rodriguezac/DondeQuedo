@@ -49,9 +49,8 @@ def make_handler(service, tokens):
                     raise DomainError('Credencial de desarrollo requerida', 401)
                 if url.path == '/api/reports':
                     if self.command == 'GET':
-                        qs = parse_qs(url.query)
-                        return self.respond(200, {'items': service.list_reports(
-                            qs.get('kind', [None])[0], qs.get('category', [None])[0])})
+                        qs = parse_qs(url.query, keep_blank_values=True)
+                        return self.respond(200, service.reports_page(**{k:qs[k][0] for k in ('page','page_size','snapshot','kind','category','q','location','status') if k in qs}))
                     if self.command == 'POST':
                         return self.respond(201, service.create_report(actor, self.body()))
                 if self.command == 'GET' and url.path == '/api/claims':

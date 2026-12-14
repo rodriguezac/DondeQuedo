@@ -124,6 +124,9 @@ def connection(database, *, readonly=False, initialize=False):
         target = Path(database).resolve().as_uri()+'?mode=ro' if readonly else str(database)
         db = sqlite3.connect(target, uri=readonly, timeout=10)
         db.row_factory = sqlite3.Row
+        from .pagination import normalize_text, normalize_location
+        db.create_function('dq_normalize', 1, normalize_text, deterministic=True)
+        db.create_function('dq_location', 1, normalize_location, deterministic=True)
         db.execute('PRAGMA foreign_keys=ON')
         if readonly:
             db.execute('PRAGMA query_only=ON')

@@ -32,3 +32,6 @@ Estado documental: 14 de diciembre de 2026. Aplicación principal autenticada de
 ## Límites de aceptación
 
 La suite automática no sustituye la comprobación de propiedad física, la prueba con proveedores externos ni la aceptación final de la estudiante/profesor. La evaluación de seis pares sintéticos cumple cinco criterios y conserva el falso positivo E02. La demo pública se ejecuta en Railway/Supabase y Gemini solo con objetos ficticios; no se declara un piloto universitario real. Google/Microsoft no activos se ocultan por decisión de Angélica.
+
+- **CA-18:** reportes y avisos se recorren con páginas del servidor, orden estable, total y snapshot. Buscar/filtrar encuentra reportes fuera de los primeros cien; Mis reportes y avisos conservan el alcance de sesión. Pruebas con 207 registros en SQLite/PostgreSQL verifican recorrido sin duplicados/omisiones y altas posteriores al snapshot; la interfaz muestra 9 reportes/6 avisos por página y descarta respuestas antiguas. Cambios de estado/eliminaciones no quedan congelados entre páginas.
+- **CA-19:** celebrar una devolución tolera JSON malformado, null, objetos o arrays con tipos inesperados en localStorage; conserva solo IDs de texto, guarda una lista válida y no repite una celebración ya registrada. No cambia el cierre ni los permisos del servidor.
