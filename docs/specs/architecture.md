@@ -2,7 +2,7 @@
 
 ## Adaptación de nube — 14 de diciembre de 2026
 
-Publicada y verificada en [Railway Free](https://dondequedo-production.up.railway.app/), con PostgreSQL/Storage privados de Supabase y búsqueda multimodal Gemini solo sobre ejemplos ficticios. La búsqueda completa se ejecutó desde el servidor público; correo externo y OAuth siguen pendientes.
+Publicada y verificada en [Railway Free](https://dondequedo-production.up.railway.app/), con PostgreSQL/Storage privados de Supabase y búsqueda multimodal Gemini solo sobre ejemplos ficticios. La búsqueda completa se ejecutó desde el servidor público; Brevo HTTPS está activo y verificado; Google/Microsoft OIDC permanecen ocultos e inactivos.
 
 ```mermaid
 flowchart LR
@@ -14,11 +14,11 @@ flowchart LR
   M -->|Transacción READ ONLY| D
   A -->|Texto y fotos autorizadas| G[Gemini: solo ejemplos ficticios]
   R --> N[Cola de correo PostgreSQL]
-  N -.->|HTTPS; credenciales pendientes| B[Brevo]
+  N -->|HTTPS; transporte activo| B[Brevo]
   R -.->|Credenciales pendientes| O[Google y Microsoft OIDC]
 ```
 
-`database.py` mantiene SQLite para local y PostgreSQL para nube, con esquema sin acceso PUBLIC y transacciones de dominio. `cloud_storage.py` exige bucket privado; `cloud_ai.py` fija los endpoints de Gemini/Groq y valida JSON; Gemini demo permite solo el catálogo sintético exacto; `cloud_migrate.py` importa una instantánea sin sobrescribir un destino poblado. Railway ejecuta una única instancia Free. El arranque comprueba dependencias de nube y rechaza SQLite efímero. `render.yaml` conserva una alternativa no activada porque pidió tarjeta. El transporte HTTPS de Brevo está implementado, pendiente de teléfono/clave/remitente; el servicio publicado mantiene correo local sin entrega externa. Detalles de secretos, recuperación y pruebas en `../../deploy/RAILWAY-SUPABASE.md`.
+`database.py` mantiene SQLite para local y PostgreSQL para nube, con esquema sin acceso PUBLIC y transacciones de dominio. `cloud_storage.py` exige bucket privado; `cloud_ai.py` fija los endpoints de Gemini/Groq y valida JSON; Gemini demo permite solo el catálogo sintético exacto; `cloud_migrate.py` importa una instantánea sin sobrescribir un destino poblado. Railway ejecuta una única instancia Free. El arranque comprueba dependencias de nube y rechaza SQLite efímero. `render.yaml` conserva una alternativa no activada porque pidió tarjeta. Brevo HTTPS está activo con cola duradera mail_outbox; la evidencia de aceptación, reintento y recepción está en ../evidence/brevo-live-verification-2026-12-14.json. Detalles de secretos, recuperación y pruebas en `../../deploy/RAILWAY-SUPABASE.md`.
 
 La fotografía requiere autorización explícita del usuario que la subió para adjuntarla a una petición externa. Las fotos anteriores conservan ai_consent=0. Cada búsqueda externa exige además confirmación; sin autorización fotográfica puede usar solo texto. Las pruebas privadas de reclamación nunca forman parte de MCP/modelo. La IA propone; el responsable verifica y entrega.
 
