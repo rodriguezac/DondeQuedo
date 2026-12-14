@@ -8,7 +8,7 @@ La aplicación utiliza IA generativa multimodal para analizar descripciones e im
 
 [![Verificación y construcción](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml/badge.svg)](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml)
 
-**Demo pública:** [Abrir DóndeQuedó](https://dondequedo-production.up.railway.app/) · Railway Free + Supabase. La demo de Gemini usa solo objetos ficticios.
+**Demo pública:** [Abrir DóndeQuedó](https://dondequedo-production.up.railway.app/) · Railway Free + Supabase + Brevo HTTPS. La demo de Gemini usa solo objetos ficticios.
 
 ## El problema
 
@@ -29,27 +29,27 @@ Una misma cuenta de la comunidad puede reportar pérdidas y hallazgos. El perfil
 
 ## Funcionalidades
 
-- **Cuentas de usuario:** registro, inicio y cierre de sesión, verificación de correo y recuperación de contraseña mediante enlaces de un solo uso.
-- **Reportes de objetos:** registro de pérdidas y hallazgos con descripción, categoría, ubicación, fecha y hasta tres fotografías.
-- **Búsqueda y filtros:** consulta en el servidor por texto, categoría, lugar y tipo; páginas de 9 reportes y 6 avisos que permiten recorrer más de 100 registros.
-- **Coincidencias con IA:** comparación de descripciones y fotografías, con una explicación de similitudes y diferencias.
-- **Reclamaciones:** envío de información privada que ayude a demostrar la propiedad y consulta del estado de la solicitud.
-- **Gestión de devoluciones:** revisión de reclamaciones, vinculación de pérdida y hallazgo y cierre de ambos reportes al registrar la entrega.
-- **Notificaciones:** avisos de coincidencias al dueño de la búsqueda y a quien reportó la pérdida; correo al email registrado de esta última persona, mediante SMTP configurado o buzón privado local. Avisos internos para cambios en las reclamaciones, papelera para eliminarlos de tu bandeja y opción Deshacer.
-- **Indicadores:** consulta de recuperaciones y tiempos de devolución para el personal responsable.
+- **Cuentas de usuario:** registro, inicio y cierre de sesión, verificación de correo y recuperación de contraseña mediante enlaces de un solo uso. La portada muestra «Volver a mi cuenta» cuando ya existe sesión activa.
+- **Reportes de objetos:** registro de pérdidas y hallazgos con descripción, categoría, ubicación (con autocompletado en vivo de los 16 edificios del Campus Central UTP), fecha y hasta tres fotografías privadas.
+- **Búsqueda, filtros y Reencuentros:** consulta en el servidor por texto, categoría, edificio del campus y tipo; pestaña dedicada **Reencuentros** para los objetos ya devueltos (sin duplicar pérdida y hallazgo) y paginación real de 9 reportes y 6 avisos por página más allá de 100 registros.
+- **Coincidencias con IA:** comparación multimodal de descripciones y fotografías autorizadas, explicación de similitudes y diferencias, y comprobación determinista de conflictos explícitos (`match_consistency.py`).
+- **Reclamaciones:** envío de evidencia privada que ayude a demostrar la propiedad, seguimiento por etapas con código de caso (`#XXXXXXXX`), consulta de instrucciones de retiro y celebración con confetti al completar el reencuentro.
+- **Panel del responsable:** aterrizaje directo para custodia con resumen operativo, pestañas por etapa (*Por revisar*, *Listas para entrega*, *Historial*), expediente comparativo con fotos y datos del solicitante (solo personal), aprobación guiada con instrucciones de retiro y precarga de pérdida vinculable, y confirmación física atómica con auditoría y confetti.
+- **Notificaciones y correo transaccional:** bandeja interna con papelera reversible (*Deshacer*) y correos reales vía **Brevo API HTTPS** (o SMTP/buzón local en desarrollo) para verificación, recuperación, coincidencias encontradas, aprobación con instrucciones de retiro y agradecimiento al cerrar el reencuentro, respaldados por cola duradera `mail_outbox`.
+- **Indicadores:** consulta de recuperaciones emparejadas, entregas sin pérdida vinculada, tasa y tiempo mediano de devolución para el personal responsable.
 
 ## ¿Cómo funciona?
 
-1. **Reporta:** crea una cuenta y registra el objeto que perdiste o encontraste.
-2. **Busca coincidencias:** explora los reportes o solicita una comparación con IA.
+1. **Reporta:** crea una cuenta y registra el objeto que perdiste o encontraste indicando edificio, detalles visibles y fotografías opcionales.
+2. **Busca coincidencias:** explora los reportes activos del campus o solicita una comparación con IA.
 3. **Reclama:** si identificas un objeto que podría ser tuyo, aporta un detalle privado para su verificación.
-4. **Recupera:** el personal responsable revisa la solicitud y, cuando corresponde, registra la devolución y el cierre del caso.
+4. **Coordina y recupera:** el personal responsable compara la evidencia privada, aprueba con instrucciones de retiro, vincula la pérdida si existe y confirma la entrega física cerrando ambos reportes con auditoría, aviso y correo de reencuentro.
 
 ## IA y arquitectura
 
-El análisis de coincidencias utiliza dos roles en una secuencia controlada: uno extrae atributos del objeto a partir de texto e imágenes y otro compara esos atributos y explica las posibles coincidencias. Las herramientas **MCP** consultan reportes candidatos con acceso de solo lectura. El modelo se ejecuta localmente mediante **Ollama y Gemma 3**.
+El análisis de coincidencias utiliza dos roles en una secuencia controlada por el backend: el **Analista de atributos** extrae características observables de texto e imágenes autorizadas y el **Comparador** contrasta candidatos y explica similitudes y diferencias. Las herramientas **MCP** (stdio real) consultan candidatos con acceso estrictamente de solo lectura y sin evidencia privada. El modelo se ejecuta localmente mediante **Ollama (`gemma3:4b`)** o en la nube con **Gemini (`gemini-3.5-flash-lite`)** limitado al catálogo sintético verificado.
 
-La IA ofrece sugerencias; no acredita la propiedad ni aprueba reclamaciones o entregas.
+Además, el coordinador restringe los IDs por esquema y aplica `match_consistency.py` para descartar sugerencias con categorías específicas o códigos explícitos de etiqueta incompatibles. La IA ofrece sugerencias orientativas; nunca acredita propiedad ni aprueba reclamaciones o entregas.
 
 ![Arquitectura de DóndeQuedó](docs/specs/architecture-final.png)
 
@@ -57,12 +57,13 @@ La IA ofrece sugerencias; no acredita la propiedad ni aprueba reclamaciones o en
 
 ## Tecnologías
 
-- **Interfaz:** HTML, CSS y JavaScript.
-- **Backend:** Python, API HTTP y servidor ASGI con Uvicorn para despliegue.
-- **Persistencia:** SQLite y almacenamiento privado de fotografías.
-- **IA:** Ollama, Gemma 3 con visión y SDK oficial de MCP.
-- **Autenticación:** Argon2id para contraseñas, sesiones y permisos validados en el servidor; integraciones OIDC para Google y Microsoft, ocultas en la interfaz mientras estén inactivas.
-- **Despliegue y calidad:** Docker, Docker Compose, Caddy, GitHub Actions, unittest, Node.js y axe-core.
+- **Interfaz:** HTML, CSS y JavaScript accesibles sin dependencias externas (respetando CSP estricta y `prefers-reduced-motion`).
+- **Backend:** Python 3.14, API HTTP y servidor ASGI con Uvicorn para despliegue.
+- **Persistencia:** SQLite + almacenamiento local privado en desarrollo; PostgreSQL privado y Supabase Storage privado en la nube.
+- **IA:** Ollama (`gemma3:4b` con visión en local), Gemini (`gemini-3.5-flash-lite` para demo sintética en nube) y SDK oficial de MCP.
+- **Correo transaccional:** Brevo API HTTPS activo en producción con cola duradera `mail_outbox` (más soporte SMTP/TLS y buzón `.eml` privado en local).
+- **Autenticación:** Argon2id para contraseñas, sesiones con hash y CSRF; integraciones OIDC para Google y Microsoft implementadas y ocultas en la interfaz mientras estén inactivas.
+- **Despliegue y calidad:** Railway Free, Docker, Docker Compose, Caddy, GitHub Actions, `unittest`, Node.js y `axe-core`.
 
 ## Instalación y ejecución
 
@@ -112,11 +113,11 @@ La herramienta solicita y confirma la contraseña de forma interactiva. Después
 
 ### Publicación en internet
 
-La aplicación está publicada en [dondequedo-production.up.railway.app](https://dondequedo-production.up.railway.app/), con Railway Free, PostgreSQL y Storage privado de Supabase. Funciona sin mantener encendida la Mac. Las cuentas y datos existentes se migraron conservando el origen local como respaldo; hay que iniciar sesión de nuevo.
+La aplicación está publicada en [dondequedo-production.up.railway.app](https://dondequedo-production.up.railway.app/), con Railway Free, PostgreSQL y Storage privado de Supabase, y correo transaccional real mediante **Brevo API HTTPS** (`external_delivery: true`). Funciona sin mantener encendida la Mac.
 
-Gemini gratuito solo analiza los dos ejemplos ficticios autorizados. Se verificó una búsqueda real ejecutada desde Railway con MCP, dos análisis multimodales y una coincidencia guardada. Los reportes reales permanecen fuera de Gemini. Consulta la [guía de Railway](deploy/RAILWAY-SUPABASE.md) y la [evidencia pública](docs/evidence/railway-public-verification-2026-12-14.json).
+Gemini gratuito solo analiza los ejemplos ficticios verificados por hash; los reportes reales permanecen fuera de Gemini. Consulta la [guía de Railway](deploy/RAILWAY-SUPABASE.md), la [evidencia pública](docs/evidence/railway-public-verification-2026-12-14.json) y la [evidencia de Brevo](docs/evidence/brevo-live-verification-2026-12-14.json).
 
-El plan gratuito duerme con inactividad y se detiene si agota su crédito mensual. Brevo y Google/Microsoft OIDC aún necesitan activación externa. [Render](deploy/RENDER-SUPABASE.md) queda como alternativa preparada que no se activó porque pidió tarjeta.
+El plan gratuito duerme con inactividad y se detiene si agota su crédito mensual; al actualizar `main`, aplica el cambio desde Railway (*Settings → Source → Check for updates → Update → Deploy*). Google/Microsoft OIDC permanecen ocultos fuera del alcance actual. [Render](deploy/RENDER-SUPABASE.md) queda como alternativa preparada que no se activó porque pidió tarjeta.
 
 ### Ejecutar con Docker
 
@@ -136,7 +137,7 @@ La aplicación guarda su base de datos, fotografías y buzones de desarrollo den
 
 La plantilla [`.env.example`](.env.example) documenta las variables de correo y proveedores de identidad. La aplicación lee variables de entorno y **no carga automáticamente archivos `.env`**. Las credenciales deben permanecer fuera de Git.
 
-En desarrollo, los mensajes de verificación, recuperación y coincidencias se guardan en un buzón local. El envío por SMTP y el acceso con Google o Microsoft requieren configuración externa. Consulta la [guía de correo e inicio de sesión](docs/CONFIGURACION-CORREO-SSO.md).
+En desarrollo, los correos se guardan en el buzón privado local (`var/private-mailbox`). En Railway está activo **Brevo API HTTPS** (`DQ_MAIL_TRANSPORT=brevo`, `DQ_BREVO_API_KEY`, `DQ_SMTP_FROM`) con cola duradera `mail_outbox` en PostgreSQL y verificación real de entrega y reintento. Consulta la [guía de correo e inicio de sesión](docs/CONFIGURACION-CORREO-SSO.md).
 
 ## Pruebas
 
@@ -144,20 +145,26 @@ Desde la raíz del proyecto, con las dependencias instaladas:
 
 ```sh
 .venv/bin/python -m unittest discover -s tests -v
-node --test tests/accessibility.test.cjs
+node --test tests/*.test.cjs
 ```
 
-Las pruebas cubren reglas de negocio, cuentas, permisos, fotografías, reclamaciones, devoluciones, API, MCP y configuración de despliegue. GitHub Actions también valida JavaScript y construye y comprueba la imagen Docker.
+La suite actual comprende **154 pruebas Python** y **35 pruebas Node.js** que cubren reglas de negocio, cuentas, permisos, fotografías privadas, reclamaciones, coordinación de retiro, devoluciones atómicas, paginación en servidor, API, MCP, consistencia de coincidencias, evaluador en nube, accesibilidad y despliegue. GitHub Actions ejecuta las pruebas y construye y comprueba la imagen Docker.
 
-Las pruebas unitarias del modelo utilizan respuestas simuladas. Las ejecuciones con IA real se documentan por separado en las [evidencias](docs/evidence/evaluation-2026-12-06-v2.json). La revisión de accesibilidad y su alcance están en [ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+Las pruebas unitarias del modelo utilizan respuestas simuladas. Las ejecuciones reales con IA y correo externo se documentan por separado:
+- **Ollama (`gemma3:4b`):** [baseline `4/6`](docs/evidence/evaluation-2026-12-14-ollama-baseline.json) → [reevaluación `6/6` con `match_consistency.py`](docs/evidence/evaluation-2026-12-14-ollama-consistency.json).
+- **Gemini (`gemini-3.5-flash-lite`):** [corrida 1 (`6/6`)](docs/evidence/evaluation-2026-12-14-gemini.json) y [corrida 2 (`6/6`)](docs/evidence/evaluation-2026-12-14-gemini-consistency.json).
+- **Correo externo Brevo HTTPS y despliegue:** [verificación Brevo](docs/evidence/brevo-live-verification-2026-12-14.json) y [verificación Railway](docs/evidence/railway-public-verification-2026-12-14.json).
+- **Accesibilidad:** [ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 ## Estado del proyecto
 
-Prototipo académico funcional con autenticación, reportes, fotografías, coincidencias con IA local y proceso de reclamación y devolución. Incluye despliegue local con Docker y configuración para HTTPS.
+Prototipo académico completo y publicado con autenticación, reportes, fotografías privadas, coincidencias con IA multimodal (local y nube sintética), panel del responsable con coordinación de retiro, correo transaccional real, paginación en servidor, despliegue en Railway/Supabase y Docker/Caddy.
 
-- **Integraciones externas:** Google, Microsoft y SMTP están implementados; su activación y prueba con credenciales reales están pendientes.
-- **Publicación:** el proyecto se ejecuta localmente; el alojamiento público y el dominio no están configurados.
-- **Evaluación de IA:** cinco de seis pares sintéticos cumplen los criterios definidos. Se conserva un falso positivo para seguimiento; este resultado no representa precisión sobre objetos reales. [Seguimiento de IA](https://github.com/rodriguezac/DondeQuedo/issues/3).
+- **Publicación y persistencia:** activo en [dondequedo-production.up.railway.app](https://dondequedo-production.up.railway.app/) (Railway Free + Supabase privado), con persistencia comprobada tras reinicio ([#1](https://github.com/rodriguezac/DondeQuedo/issues/1)).
+- **Correo externo (Brevo HTTPS):** activo y verificado en producción (`external_delivery: true`, [#4](https://github.com/rodriguezac/DondeQuedo/issues/4)); al usar remitente `@gmail.com` sin dominio propio autenticado (DKIM/DMARC), algunos buzones pueden clasificar los envíos en spam. En producción universitaria se recomienda dominio institucional.
+- **Evaluación de IA (`6/6` sintético):** tanto Ollama local (`gemma3:4b`, [#3](https://github.com/rodriguezac/DondeQuedo/issues/3)) como Gemini (`gemini-3.5-flash-lite`, [#12](https://github.com/rodriguezac/DondeQuedo/issues/12)) cumplen `6/6` en el corpus congelado de seis pares sintéticos (`0` falsos positivos, `0` errores, `0` violaciones de seguridad). Este resultado técnico no representa precisión poblacional ni desempeño con fotografías naturales.
+- **Google/Microsoft OIDC:** implementados en servidor y ocultos en la interfaz por decisión de la autora mientras no existan credenciales institucionales activas ([#11](https://github.com/rodriguezac/DondeQuedo/issues/11)).
+- **Pendiente humano de cierre:** ensayo de la presentación final ([#2](https://github.com/rodriguezac/DondeQuedo/issues/2)) y entrega en MS Teams.
 
 ## Documentación
 
