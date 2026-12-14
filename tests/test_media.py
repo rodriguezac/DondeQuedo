@@ -110,9 +110,8 @@ class MediaTests(unittest.TestCase):
             self.assertEqual(dict(cleaned.getexif()),{})
             self.assertNotIn('icc_profile',cleaned.info)
 
-    def test_three_photo_limit_is_transactional_under_concurrent_uploads(self):
-        self.upload()
-        self.upload()
+    def test_five_photo_limit_is_transactional_under_concurrent_uploads(self):
+        for _ in range(4):self.upload()
         def attempt(_):
             try:
                 return self.upload()['id']
@@ -121,8 +120,8 @@ class MediaTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             results=list(pool.map(attempt,range(2)))
         self.assertEqual(results.count(409),1)
-        self.assertEqual(len(self.media.list_for_report(OWNER,self.report['id'])),3)
-        self.assertEqual(len(list(self.folder.iterdir())),3)
+        self.assertEqual(len(self.media.list_for_report(OWNER,self.report['id'])),5)
+        self.assertEqual(len(list(self.folder.iterdir())),5)
 
     def test_failed_database_insert_cleans_reencoded_file_and_metadata(self):
         with self.service.connection() as db:

@@ -3,6 +3,7 @@ const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
 const state = {user:null,csrf:'',view:'reports',kind:'all',reportPage:1,reportMeta:null,reportSnapshot:null,reportRequest:0,matchReports:[],matchReady:false,claimFilter:'pending',claimFilterChosen:false,reports:[],mine:[],claims:[],selected:null,returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,matchStarting:false,pollTimer:null};
 const REPORTS_PER_PAGE = 9;
+const MAX_REPORT_PHOTOS = 5;
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusNames = {pending:'Pendiente de revisión',approved:'Aprobada · lista para entrega',rejected:'No aprobada',returned:'Devuelto',open:'Abierto'};
 const isStaff = () => state.user?.role === 'custodian';
@@ -167,7 +168,10 @@ const CAMPUS_LOCATIONS=[
   'Casa de Música',
   'Casa M2',
   'Muro de Reacción',
-  'Cafetería Administrativa del Campus Central'
+  'Cafetería Administrativa del Campus Central',
+  'Parque Pitágoras',
+  'Parque Ecológico "El Aljibe"',
+  'Puentes'
 ];
 const normalizeText = value => String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 let activeLocationIndex=-1;
@@ -441,13 +445,13 @@ async function showDetail(id){
       :canClaim?'<button class="button primary" id="begin-claim" type="button">Creo que es mío</button>'
       :alreadyClaimed?'<button class="button primary" id="see-my-claim" type="button">Ver mi reclamación</button>':'';
     const detailEyebrow=report.status==='returned'?'REENCUENTRO COMPLETADO':report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO';
-    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${detailEyebrow}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${state.ai.provider==='groq'?'<label class="form-note"><input type="checkbox" id="detail-ai-consent"> Permito analizar la nueva foto con Groq para buscar similitudes.</label>':''}${photos.length<3?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${note}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${primaryAction}</div>`;
+    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${detailEyebrow}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${state.ai.provider==='groq'?'<label class="form-note"><input type="checkbox" id="detail-ai-consent"> Permito analizar la nueva foto con Groq para buscar similitudes.</label>':''}${photos.length<MAX_REPORT_PHOTOS?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${note}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${primaryAction}</div>`;
     if(!$('#detail-dialog').open)DQA11y.openDialog($('#detail-dialog'));else DQA11y.focus($('#detail-content h2'));
   }catch(error){toast(error.message);}
 }
 function setKind(kind){clearTimeout(reportSearchTimer);state.kind=kind;state.reportPage=1;all('.filter-tab[data-kind]').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});return loadReportPage(1,{reset:true});}
 function openReport(kind='lost'){$('#report-form').reset();closeLocationSuggestions();all('.cloud-photo-consent').forEach(el=>el.hidden=state.ai.provider!=='groq');$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();DQA11y.openDialog($('#report-dialog'));}
-function validateFiles(files,limit=3){
+function validateFiles(files,limit=MAX_REPORT_PHOTOS){
   if(files.length>limit)throw new Error(`Puedes añadir hasta ${limit} ${limit===1?'fotografía':'fotografías'} en esta carga.`);
   for(const file of files){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige fotografías JPEG, PNG o WebP.');if(file.size>6*1024*1024)throw new Error('Cada fotografía debe ocupar como máximo 6 MiB.');}
 }
