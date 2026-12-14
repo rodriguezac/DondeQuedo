@@ -5,7 +5,7 @@
 <ns0:text x="70" y="88" font-family="Arial, sans-serif" font-size="50" fill="#161615" font-weight="700" font-style="normal">Dónde</ns0:text>
 <ns0:text x="216" y="88" font-family="Georgia, sans-serif" font-size="56" fill="#244cf0" font-weight="400" font-style="italic">Quedó</ns0:text>
 <ns0:text x="450" y="86" font-family="Arial, sans-serif" font-size="22" fill="#ff6c25" font-weight="700" font-style="normal">CAMPUS EN CONEXIÓN</ns0:text>
-<ns0:text x="70" y="143" font-family="Arial, sans-serif" font-size="27" fill="#73736a" font-weight="400" font-style="normal">Arquitectura final · Supabase activo · 14 de diciembre de 2026</ns0:text>
+<ns0:text x="70" y="143" font-family="Arial, sans-serif" font-size="27" fill="#73736a" font-weight="400" font-style="normal">Arquitectura final · nube activa · 14 de diciembre de 2026</ns0:text>
 <ns0:text x="1540" y="82" font-family="Arial, sans-serif" font-size="20" fill="#161615" font-weight="400" font-style="normal">CONTINUA: FLUJO IMPLEMENTADO</ns0:text>
 <ns0:text x="1540" y="119" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">ACTIVACIÓN EXTERNA TODAVÍA PENDIENTE</ns0:text>
 <ns0:path d="M1480 74h40" stroke="#161615" stroke-width="3" /><ns0:path d="M1480 111h40" stroke="#73736a" stroke-width="3" stroke-dasharray="8 5" />
@@ -24,7 +24,7 @@
 <ns0:text x="494" y="623" font-family="Arial, sans-serif" font-size="23" fill="#161615" font-weight="400" font-style="normal">Argon2id · tokens de cuenta</ns0:text>
 <ns0:text x="494" y="659" font-family="Arial, sans-serif" font-size="23" fill="#161615" font-weight="400" font-style="normal">Verificación / recuperación</ns0:text>
 <ns0:text x="494" y="695" font-family="Arial, sans-serif" font-size="23" fill="#161615" font-weight="400" font-style="normal">Acceso y subida de fotos</ns0:text>
-<ns0:text x="494" y="785" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">HTTPS · Render (Python)</ns0:text>
+<ns0:text x="494" y="785" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">HTTPS · Railway (Python)</ns0:text>
 <ns0:rect x="990" y="330" width="410" height="300" rx="5" fill="#ffffff" stroke="#cfcfc7" stroke-width="2" />
 <ns0:text x="1014" y="373" font-family="Arial, sans-serif" font-size="29" fill="#161615" font-weight="700" font-style="normal">Gestión universitaria</ns0:text>
 <ns0:text x="1014" y="417" font-family="Arial, sans-serif" font-size="23" fill="#161615" font-weight="400" font-style="normal">Reportes y reclamaciones</ns0:text>
@@ -93,5 +93,5 @@
 <ns0:text x="1633" y="1382" font-family="Arial, sans-serif" font-size="25" fill="#244cf0" font-weight="400" font-style="normal">Revisión</ns0:text>
 <ns0:rect x="1895" y="1347" width="255" height="54" rx="5" fill="#f4f5ff" stroke="#d7def9" stroke-width="1" />
 <ns0:text x="1918" y="1382" font-family="Arial, sans-serif" font-size="25" fill="#244cf0" font-weight="400" font-style="normal">QA</ns0:text>
-<ns0:text x="70" y="1470" font-family="Arial, sans-serif" font-size="22" fill="#73736a" font-weight="400" font-style="normal">Supabase activo. Render e inferencia Gemini en activación; correo/OAuth pendientes.</ns0:text>
+<ns0:text x="70" y="1470" font-family="Arial, sans-serif" font-size="22" fill="#73736a" font-weight="400" font-style="normal">Railway y Supabase activos. Gemini: demo ficticia. Correo y OAuth pendientes.</ns0:text>
 </ns0:svg>

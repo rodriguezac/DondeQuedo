@@ -8,6 +8,8 @@ La aplicación utiliza IA generativa multimodal para analizar descripciones e im
 
 [![Verificación y construcción](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml/badge.svg)](https://github.com/rodriguezac/DondeQuedo/actions/workflows/ci.yml)
 
+**Demo pública:** [Abrir DóndeQuedó](https://dondequedo-production.up.railway.app/) · Railway Free + Supabase. La demo de Gemini usa solo objetos ficticios.
+
 ## El problema
 
 En la universidad, la información sobre objetos perdidos suele quedar dispersa entre grupos de mensajería, publicaciones y consultas presenciales. Esto dificulta encontrar reportes relacionados y conocer qué ocurrió con una reclamación.
@@ -108,9 +110,13 @@ El registro web crea cuentas de la comunidad. Para crear personal autorizado, ej
 
 La herramienta solicita y confirma la contraseña de forma interactiva. Después, inicia sesión en `/login` con esa cuenta: aparecerá «Panel del responsable» e «Indicadores». El registro público nunca concede este rol.
 
-### Publicar en Render y Supabase
+### Publicación en internet
 
-La opción en nube utiliza Render (Python/ASGI), Supabase PostgreSQL + Storage privado y Gemini para IA multimodal con objetos ficticios (Groq queda como alternativa implementada). Conserva SQLite/Ollama como alternativa local. La preparación está implementada y probada con PostgreSQL real; **la activación pública y las credenciales externas siguen pendientes**. Consulta [la guía paso a paso](deploy/RENDER-SUPABASE.md) y [render.yaml](render.yaml). Las cuentas existentes se pueden importar con la herramienta de migración, sin copiar sesiones ni modificar el origen local.
+La aplicación está publicada en [dondequedo-production.up.railway.app](https://dondequedo-production.up.railway.app/), con Railway Free, PostgreSQL y Storage privado de Supabase. Funciona sin mantener encendida la Mac. Las cuentas y datos existentes se migraron conservando el origen local como respaldo; hay que iniciar sesión de nuevo.
+
+Gemini gratuito solo analiza los dos ejemplos ficticios autorizados. Se verificó una búsqueda real ejecutada desde Railway con MCP, dos análisis multimodales y una coincidencia guardada. Los reportes reales permanecen fuera de Gemini. Consulta la [guía de Railway](deploy/RAILWAY-SUPABASE.md) y la [evidencia pública](docs/evidence/railway-public-verification-2026-12-14.json).
+
+El plan gratuito duerme con inactividad y se detiene si agota su crédito mensual. Brevo y Google/Microsoft OIDC aún necesitan activación externa. [Render](deploy/RENDER-SUPABASE.md) queda como alternativa preparada que no se activó porque pidió tarjeta.
 
 ### Ejecutar con Docker
 
@@ -170,9 +176,3 @@ Proyecto final de **DSaIA-242**, **Tópicos Especiales II**, en la **Universidad
 **Autora:** Angélica Rodríguez.
 
 **Facilitador:** Regis Rivera.
-
-### Estado de publicación
-
-Supabase ya conserva los datos y fotografías privadas migrados. El despliegue público en Render sigue pendiente. Se preparó Gemini como opción gratuita exclusivamente para dos ejemplos ficticios: los reportes reales no se envían a Google. Gemini completó una búsqueda real con MCP y una sugerencia entre los ejemplos ficticios. Consulta la [guía de nube](deploy/RENDER-SUPABASE.md) para configuración y límites.
-
-La alternativa actual sin tarjeta es [Railway Free + Supabase](deploy/RAILWAY-SUPABASE.md). Render solicitó tarjeta antes de publicar; no se activó. Railway está en configuración y todavía no tiene URL pública verificada.

@@ -2,11 +2,11 @@
 
 ## Adaptación de nube — 14 de diciembre de 2026
 
-Implementada y probada localmente con PostgreSQL real; Supabase activo; URL pública e inferencia real de Gemini pendientes. La vista de nube representa el diseño preparado, no una publicación observada.
+Publicada y verificada en [Railway Free](https://dondequedo-production.up.railway.app/), con PostgreSQL/Storage privados de Supabase y búsqueda multimodal Gemini solo sobre ejemplos ficticios. La búsqueda completa se ejecutó desde el servidor público; correo externo y OAuth siguen pendientes.
 
 ```mermaid
 flowchart LR
-  U[Comunidad y personal] -->|HTTPS| R[Render: interfaz y API Python ASGI]
+  U[Comunidad y personal] -->|HTTPS| R[Railway Free: interfaz y API Python ASGI]
   R --> D[(Supabase: PostgreSQL privado)]
   R --> S[Supabase Storage: fotos privadas]
   R --> A[Pipeline: analista y comparador]
@@ -18,7 +18,7 @@ flowchart LR
   R -.->|Credenciales pendientes| O[Google y Microsoft OIDC]
 ```
 
-`database.py` mantiene SQLite para local y PostgreSQL para nube, con esquema sin acceso PUBLIC y transacciones de dominio. `cloud_storage.py` exige bucket privado; `cloud_ai.py` fija los endpoints de Gemini/Groq y valida JSON; Gemini demo permite solo el catálogo sintético exacto; `cloud_migrate.py` importa una instantánea sin sobrescribir un destino poblado. `render.yaml` configura una única instancia Free y no provisiona recursos de pago. Render no puede guardar SQLite/fotos en su disco efímero: el arranque comprueba las dependencias de nube. El correo usa API HTTPS de Brevo en lugar de SMTP bloqueado por el plan gratuito. Detalles de secretos, recuperación y pruebas en `../../deploy/RENDER-SUPABASE.md`.
+`database.py` mantiene SQLite para local y PostgreSQL para nube, con esquema sin acceso PUBLIC y transacciones de dominio. `cloud_storage.py` exige bucket privado; `cloud_ai.py` fija los endpoints de Gemini/Groq y valida JSON; Gemini demo permite solo el catálogo sintético exacto; `cloud_migrate.py` importa una instantánea sin sobrescribir un destino poblado. Railway ejecuta una única instancia Free. El arranque comprueba dependencias de nube y rechaza SQLite efímero. `render.yaml` conserva una alternativa no activada porque pidió tarjeta. El transporte HTTPS de Brevo está implementado, pendiente de teléfono/clave/remitente; el servicio publicado mantiene correo local sin entrega externa. Detalles de secretos, recuperación y pruebas en `../../deploy/RAILWAY-SUPABASE.md`.
 
 La fotografía requiere autorización explícita del usuario que la subió para adjuntarla a una petición externa. Las fotos anteriores conservan ai_consent=0. Cada búsqueda externa exige además confirmación; sin autorización fotográfica puede usar solo texto. Las pruebas privadas de reclamación nunca forman parte de MCP/modelo. La IA propone; el responsable verifica y entrega.
 
@@ -88,4 +88,4 @@ El resto de la aplicación sigue funcionando sin depender del modelo: guarda el 
 
 ## Objetivo pendiente
 
-Ampliar la evaluación más allá de seis pares sintéticos y resolver el falso positivo E02. Activar Google/Microsoft y SMTP mediante credenciales de la propietaria; configurar dominio y servidor público HTTPS. Los avisos, recuperación de cuenta, vínculos y métricas ya están implementados. Docker local fue ejecutado; las configuraciones de producción no equivalen a una publicación pública. La guía permite local/nube/híbrido; no se presupone una plataforma obligatoria.
+Ampliar la evaluación más allá de seis pares sintéticos y resolver el falso positivo E02. Activar Google/Microsoft y Brevo mediante credenciales, remitente y verificación de la propietaria. El dominio HTTPS público ya funciona en Railway. Los avisos, recuperación de cuenta, vínculos y métricas ya están implementados. Docker local fue ejecutado; el despliegue público actual de Railway se comprobó de forma separada. La guía permite local/nube/híbrido; no se presupone una plataforma obligatoria.

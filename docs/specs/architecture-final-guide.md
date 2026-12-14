@@ -1,6 +1,6 @@
 # Arquitectura final de DóndeQuedó
 
-Vista revisada el **14 de diciembre de 2026**: arquitectura en nube **preparada en código**, con PostgreSQL real probado localmente y APIs externas simuladas. Supabase ya conserva la migración real y se verificó extracción multimodal con Gemini sobre un objeto ficticio. Publicación Render y Brevo pendientes. No se afirma un despliegue ya realizado.
+Vista revisada el **14 de diciembre de 2026**: Railway Free, Supabase privado y Gemini demo ya están activos y verificados mediante el dominio HTTPS público. Se conservan las pruebas simuladas como pruebas unitarias y la evidencia externa como verificación independiente. Brevo y OAuth permanecen pendientes.
 
 ## Archivos
 
@@ -11,7 +11,7 @@ Vista revisada el **14 de diciembre de 2026**: arquitectura en nube **preparada 
 
 ## Lectura
 
-El recuadro representa componentes lógicos del sistema; no significa que Supabase esté dentro del contenedor de Render. Render ejecuta interfaz/API/pipeline/MCP. Supabase aloja PostgreSQL y Storage privado; Gemini realiza inferencia multimodal por HTTPS solo con ejemplos ficticios. OIDC y Brevo necesitan credenciales. Supabase y extracción Gemini ya se verificaron; Render sigue pendiente; las líneas describen rutas implementadas en código, no disponibilidad observada.
+El recuadro representa componentes lógicos del sistema; no significa que Supabase esté dentro del contenedor de Railway. Railway ejecuta interfaz/API/pipeline/MCP. Supabase aloja PostgreSQL y Storage privado; Gemini realiza inferencia multimodal por HTTPS solo con ejemplos ficticios. OIDC y Brevo necesitan credenciales. Se verificó la búsqueda completa desde Railway; las líneas continuas representan el flujo activo y las discontinuas las integraciones todavía pendientes.
 
 Las fotos requieren sesión para lectura, permiso para subida y autorización explícita para adjuntarlas a la IA externa. La evidencia privada de reclamación no forma parte del contexto del modelo. MCP usa actor/fuente fijados por backend y transacciones READ ONLY; no expone correos ni pruebas privadas ni herramientas para devolver objetos. Los roles analista/comparador tienen orden fijo y salida validada; no deciden propiedad. El responsable verifica y registra la entrega.
 
@@ -19,4 +19,4 @@ Los agentes DevSoft de la franja inferior pertenecen al proceso de construcción
 
 ## Referencias
 
-La guía de operación y límites está en `../../deploy/RENDER-SUPABASE.md`. Las pruebas nuevas están en `../../tests/test_cloud.py`; no sustituyen probar los servicios reales con credenciales de la propietaria. La implementación local anterior y sus resultados de Ollama no se presentan como inferencia de Groq. El diagrama se actualizará a estado publicado solo después de comprobar URL, persistencia y búsqueda real.
+La guía de operación y límites está en `../../deploy/RAILWAY-SUPABASE.md`. Las pruebas nuevas están en `../../tests/test_cloud.py`; no sustituyen probar los servicios reales con credenciales de la propietaria. La implementación local anterior y sus resultados de Ollama no se presentan como inferencia de Groq. El diagrama se actualizará a estado publicado solo después de comprobar URL, persistencia y búsqueda real.

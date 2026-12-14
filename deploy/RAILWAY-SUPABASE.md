@@ -1,6 +1,6 @@
 # Railway Free + Supabase + Gemini demo
 
-Ruta alternativa elegida al rechazar tarjeta. El 14 de diciembre de 2026, Render pidió tarjeta con Free seleccionado antes de crear el servicio; no se introdujeron datos financieros ni se publicó allí. Railway ya tenía una cuenta con prueba vencida y cero proyectos: se cambió al plan Free sin tarjeta y se creó DondeQuedo desde su repositorio público. El primer build detectó una instrucción Docker VOLUME incompatible; se retiró. La publicación sigue en preparación.
+Ruta alternativa elegida al rechazar tarjeta. El 14 de diciembre de 2026, Render pidió tarjeta con Free seleccionado antes de crear el servicio; no se introdujeron datos financieros ni se publicó allí. Railway ya tenía una cuenta con prueba vencida y cero proyectos: se cambió al plan Free sin tarjeta y se creó DondeQuedo desde su repositorio público. El primer build detectó una instrucción Docker VOLUME incompatible; se retiró. La publicación quedó activa en [DóndeQuedó](https://dondequedo-production.up.railway.app/).
 
 La [documentación Free actual](https://docs.railway.com/pricing/free-plan) indica $5 de recursos mensuales, 1 proyecto, hasta 3 servicios y 0.5 GB de RAM por servicio, sin tarjeta. Los servicios duermen cuando no hay tráfico saliente y despiertan al recibir una solicitud; se detienen al agotar el crédito. Consultar la cuota que figure en la cuenta, no prometer disponibilidad permanente. No activar Hobby, Pro, cobro ni tarjeta. No crear otra base: usar Supabase ya migrado.
 
@@ -30,3 +30,11 @@ El sistema guarda cuentas, sesiones, reportes, reclamaciones, resultados, avisos
 Gemini gratuito solo admite los dos ejemplos ficticios fijados por catálogo y hash. Ya se completó una búsqueda real con MCP, ambos análisis multimodales y una sugerencia persistida en Supabase; no equivale a medir precisión poblacional. Los reportes reales no se envían a Gemini. Ver [evidencia](../docs/evidence/gemini-demo-pipeline-2026-12-14.json).
 
 Brevo sigue pendiente de verificar teléfono, crear/configurar clave API y validar remitente. El modo local no entrega email externo. Google/Microsoft OIDC conservan su implementación, sin credenciales de producción verificadas.
+
+## Verificación y siguientes despliegues
+
+El servidor público ejecuta el commit `3539aeb` integrado mediante PR #9, con CI aprobada: 134 pruebas Python y diez Node. Se comprobó portada 200, login de miembro y responsable 200, fotos autenticadas 200/anónimas 401, cookies Secure/HttpOnly/SameSite, reclamaciones e indicadores del responsable 200. La búsqueda iniciada mediante HTTPS público terminó en Railway con una coincidencia ficticia; no necesitó el modelo de la Mac.
+
+El repositorio se añadió por URL pública; la interfaz indica **Auto deploy unavailable**. Tras integrar un cambio en main, abrir Settings → Source → Check for updates → Update y aplicar los cambios pendientes con Deploy. No afirmar publicación automática por cada push. Dockerfile se detecta automáticamente, aunque el selector muestre Railpack como valor por defecto.
+
+Se reinició el contenedor y se compararon IDs de reportes y hash de fotografía autenticada antes/después: sin cambios. El login y /health siguieron funcionando. La [evidencia resumida](../docs/evidence/railway-public-verification-2026-12-14.json) no incluye claves ni cuentas.

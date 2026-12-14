@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 2026-12-14 — Demo pública sin tarjeta
+
+- Publicar DóndeQuedó en Railway Free con PostgreSQL y fotos privadas en Supabase; comprobar persistencia tras reinicio.
+- Conectar Gemini gratuito solo con el catálogo ficticio y sus imágenes verificadas; probar búsqueda multimodal real desde el servidor público.
+- Conservar registro de fallos y correcciones, CI y evidencia de privacidad; actualizar README, arquitectura y guías.
+- Render no se activó por requerir tarjeta. Brevo y OAuth continúan pendientes de configuración externa.
+
+
 ## Preparación del semestral — 2026-12-13
 
 - Navegación con botón flotante y encabezado que reaparece al detener el scroll.
