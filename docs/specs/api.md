@@ -11,7 +11,7 @@ Las rutas nuevas usan sesión/CSRF/Origin salvo los POST públicos de recuperaci
 - POST `/api/auth/verify-email`: `{token}`; un uso, confirma email. GET de la página no consume.
 - POST `/api/auth/request-verification`: sesión + CSRF, prepara/reenvía instrucciones con límite.
 - GET `/api/auth/oauth/{google|microsoft}/start` y `/callback`: code flow con PKCE, nonce, state ligado al navegador. `?link=1` exige sesión y conserva su hash como ancla; callback requiere que siga vigente. Proveedor no configurado: 503.
-- GET `/api/notifications`: `{items,unread_count}`, solo destinatario y sin avisos eliminados. POST `/api/notifications/{id}/read`: idempotente propio, 404 ajeno/eliminado.
+- GET `/api/notifications?page=1&page_size=6`: `{items,unread_count,page,page_size,total,total_pages,snapshot}`, solo destinatario y sin avisos eliminados. POST `/api/notifications/{id}/read`: idempotente propio, 404 ajeno/eliminado.
 - POST `/api/notifications/{id}/dismiss` y `/restore`: `{ok:true}`, con sesión y CSRF, solo destinatario (también para personal). Eliminación reversible mediante dismissed_at; no elimina el evento ni reportes. Restaurar conserva read_at; un reintento del evento no resucita un aviso eliminado.
 - GET `/api/claims/{id}/recovery-candidates`: solo personal, pérdidas abiertas del reclamante aprobado.
 - POST `/api/report-links`: `{lost_report_id,found_report_id}`, personal, pares abiertos/únicos y reclamante aprobado coincidente.
@@ -48,9 +48,13 @@ Las contraseñas deben tener entre 12 y 128 caracteres, una mayúscula y un núm
 Todas las rutas siguientes requieren sesión. Los POST requieren Origin y CSRF.
 
 - `POST /api/reports`: `kind` (`lost`/`found`), `title`, `description`, `category`, `location`, `event_date`. Fecha ASCII exacta `YYYY-MM-DD`, calendario válido y no futura según America/Panama; se limpian espacios exteriores. 201.
-- `GET /api/reports?kind=found&category=Botellas`: lista de hasta 100 reportes, más recientes primero. Filtros opcionales; `{ "items": [...] }`.
-- `GET /api/reports/{id}`: detalle; permite enlazar un reporte fuera de la primera lista de cien.
-- `GET /api/me/reports`: hasta cien reportes del usuario autenticado.
+- `GET /api/reports?page=1&page_size=9&kind=found&category=Botellas`: página de reportes autenticados. Devuelve `{items,page,page_size,total,total_pages,snapshot,summary}`. `summary` contiene los totales globales `open`, `found` y `returned` (hallazgos devueltos), sin identidades.
+- Parámetros comunes de paginación: `page` desde 1 (máximo 1.000.000), `page_size` de 1 a 100 (por defecto 100) y `snapshot` UTC devuelto por la primera página. Orden estable `created_at DESC,id DESC`; el corte temporal evita que altas posteriores desplacen páginas existentes. Una página fuera del total se ajusta a la última; vacío es página 1 de 1. Datos inválidos devuelven 400.
+- Filtros de reportes en servidor: `kind=lost|found`, `status=open|returned`, `category` exacta, `q` (título/descripción/lugar, hasta 200 caracteres) y `location` (hasta 200). Búsqueda sin distinción de mayúsculas o tildes; `%`, `_` y `!` son literales. Lugar normaliza también «Edificio No. 1»/«Edificio 1».
+- `GET /api/me/reports` admite los mismos parámetros, fijando siempre el dueño desde la sesión; el cliente no puede sustituirlo con un `reporter_id`.
+- `GET /api/notifications` admite los parámetros comunes y devuelve únicamente avisos activos del destinatario, incluso para personal. `unread_count` cuenta todos sus avisos sin leer, no solo la página. Borrar/restaurar ajusta el total y conserva lectura/idempotencia.
+- El snapshot fija el límite de altas; no es una transacción duradera que congele cambios de estado o eliminaciones entre peticiones. Recargar/filtros inicia una vista nueva. El cliente descarta respuestas antiguas ante búsquedas o navegación concurrentes.
+- `GET /api/reports/{id}`: detalle individual autenticado, independiente de la página del catálogo.
 - `POST /api/reports/{id}/claims`: `evidence` privada. Crea reclamación pendiente; 201.
 - `GET /api/claims`: hasta cien reclamaciones propias; el responsable ve todas. Incluye datos públicos y fotografías del hallazgo (`report_photos`), título de pérdida vinculada si existe, `pickup_instructions` y, solo para personal responsable, `claimant_name`/`claimant_email`.
 - `GET /api/claims/{id}`: reclamante o responsable.
@@ -91,7 +95,7 @@ Son únicamente dos herramientas de lectura; no hay operaciones MCP de aprobar/d
 
 Forma `{ "error": "mensaje" }`: 400 validación; 401 sesión ausente/caducada; 403 permisos/Origin/CSRF; 404 recurso; 409 estado o duplicado; 413 tamaño; 415 formato de contenido; 429 límite de acceso/cola; 503 modelo/servicio no disponible. Un fallo del análisis conserva reportes y permite reintentar.
 
-Pendientes: paginación completa, OpenAPI, activación de Brevo y recepción real de correos, evaluación ampliada Gemini con datos ficticios. Google/Microsoft quedan opcionales fuera del alcance actual. Railway HTTPS público ya funciona con Supabase privado. Verificación, recuperación, vínculo pérdida-hallazgo y perfil ASGI/HTTPS ya están implementados.
+Pendientes: OpenAPI, activación de Brevo y recepción real de correos, evaluación ampliada Gemini con datos ficticios. Google/Microsoft quedan opcionales fuera del alcance actual. Railway HTTPS público ya funciona con Supabase privado. Verificación, recuperación, vínculo pérdida-hallazgo y perfil ASGI/HTTPS ya están implementados.
 
 ## Compatibilidad con demostraciones anteriores
 

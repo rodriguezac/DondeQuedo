@@ -16,7 +16,7 @@ function makeNode(selector=''){
     classList:{add(c){classes.add(c);},remove(c){classes.delete(c);},toggle(c,force){if(force===undefined)force=!classes.has(c);if(force)classes.add(c);else classes.delete(c);return force;},contains(c){return classes.has(c);}},
     setAttribute(k,v){attrs[k]=String(v);},getAttribute(k){return attrs[k];},removeAttribute(k){delete attrs[k];},
     addEventListener(type,fn){(listeners[type]=listeners[type]||[]).push(fn);},
-    dispatch(type,event={}){for(const fn of listeners[type]||[])fn(event);},
+    dispatch(type,event={}){return Promise.all((listeners[type]||[]).map(fn=>fn(event)));},
     querySelector(){return makeNode();},
     close(){this.open=false;},
     showModal(){this.open=true;},
@@ -24,7 +24,7 @@ function makeNode(selector=''){
   };
 }
 
-function setup({role='custodian',claims=[],reports=[],recoveryCandidates=[],search=''}={}){
+function setup({role='custodian',claims=[],reports=[],recoveryCandidates=[],search='',celebrationState}={}){
   const nodes=new Map();
   const allNodes={'.nav-item':[],'.filter-tab[data-kind]':[],'[data-claim-filter]':[],'.cloud-photo-consent':[]};
   for(const view of ['reports','matches','claims','notifications','metrics','about']){
@@ -38,6 +38,7 @@ function setup({role='custodian',claims=[],reports=[],recoveryCandidates=[],sear
   const docListeners={};
   const canvases=[];
   const storage=new Map();
+  if(celebrationState!==undefined)storage.set('dq_celebrated_returns',celebrationState);
   const document={
     title:'',body:{dataset:{},appendChild(node){canvases.push(node);}},activeElement:null,
     createElement(tag){
@@ -58,6 +59,15 @@ function setup({role='custodian',claims=[],reports=[],recoveryCandidates=[],sear
   async function fetch(url,options={}){
     calls.push({url,method:options.method||'GET',body:options.body?JSON.parse(options.body):null});
     let payload=responses[url];
+    const parsed=new URL(url,'https://fixture.test');
+    if(['/api/reports','/api/me/reports'].includes(parsed.pathname)){
+      const params=parsed.searchParams;
+      const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      const loc=v=>norm(v).replace(/\bno\.?\s*/g,'').replace(/\s+/g,' ').trim();
+      const filtered=reports.filter(r=>(!params.get('status')||r.status===params.get('status'))&&(!params.get('kind')||r.kind===params.get('kind'))&&(!params.get('category')||r.category===params.get('category'))&&(!params.get('location')||loc(r.location).includes(loc(params.get('location'))))&&(!params.get('q')||norm(r.title+' '+r.description+' '+r.location).includes(norm(params.get('q')))));
+      const size=Number(params.get('page_size')||100),pages=Math.max(1,Math.ceil(filtered.length/size)),page=Math.min(Number(params.get('page')||1),pages);
+      payload={items:filtered.slice((page-1)*size,page*size),page,page_size:size,total:filtered.length,total_pages:pages,snapshot:'2026-12-14T12:00:00+00:00',summary:{open:reports.filter(r=>r.status==='open').length,found:reports.filter(r=>r.status==='open'&&r.kind==='found').length,returned:reports.filter(r=>r.status==='returned'&&r.kind==='found').length}};
+    }
     if(!payload&&url.endsWith('/recovery-candidates'))payload={items:recoveryCandidates};
     if(!payload&&url.endsWith('/review'))payload={ok:true};
     if(!payload&&url==='/api/report-links')payload={id:'link1'};
@@ -75,7 +85,7 @@ function setup({role='custodian',claims=[],reports=[],recoveryCandidates=[],sear
   };
   vm.createContext(ctx);vm.runInContext(source,ctx);
   const readState=()=>vm.runInContext('state',ctx);
-  return {ctx,readState,$,calls,canvases,boot:async()=>{for(const fn of docListeners.DOMContentLoaded||[])await fn();}};
+  return {ctx,readState,$,calls,canvases,storage,boot:async()=>{for(const fn of docListeners.DOMContentLoaded||[])await fn();}};
 }
 
 const FOUND_ID='f'.repeat(32);
@@ -186,7 +196,7 @@ test('returned reports move to Reencuentros tab with single card and Reencuentro
   assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Calculadora perdida/);
   assert.equal(s.$('#tab-count-returned').textContent,'1');
 
-  s.ctx.setKind('returned');
+  await s.ctx.setKind('returned');
   assert.match(s.$('#reports-grid').innerHTML,/Calculadora Casio/);
   assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Calculadora perdida/);
   assert.match(s.$('#reports-grid').innerHTML,/Reencuentro ✓/);
@@ -208,7 +218,7 @@ test('location filter shows only official UTP Campus Central buildings and match
   assert.match(s.$('#location-filter').innerHTML,/Edificio Administrativo \(Orillac\)/);
   assert.match(s.$('#location-filter').innerHTML,/Cafetería Administrativa del Campus Central/);
   s.$('#location-filter').value='edificio no. 1';
-  s.$('#location-filter').dispatch('change');
+  await s.$('#location-filter').dispatch('change');
   assert.match(s.$('#reports-grid').innerHTML,/Llaves plateadas/);
   assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Botella negra/);
 });
@@ -268,13 +278,61 @@ test('reports catalog paginates 9 items per page and resets to page 1 on filter 
   assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Objeto 10</);
   assert.match(s.$('#result-count').textContent,/Mostrando 1–9 de 12/);
 
-  s.readState().reportPage=2;
-  s.ctx.renderReports();
+  await s.ctx.loadReportPage(2);
   assert.match(s.$('#reports-grid').innerHTML,/Objeto 10</);
   assert.match(s.$('#reports-grid').innerHTML,/Objeto 12</);
   assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Objeto 9</);
 
-  s.ctx.setKind('found');
+  await s.ctx.setKind('found');
   assert.equal(s.readState().reportPage,1);
   assert.match(s.$('#reports-grid').innerHTML,/Objeto 1</);
+});
+
+
+test('celebration recovers from object, null, malformed JSON and non-string entries',async()=>{
+  for(const stored of ['{}','null','{broken','[null,{},3]']){
+    const s=setup({role:'member',celebrationState:stored,claims:[{id:CLAIM1,status:'returned'}]});
+    await s.boot();
+    assert.equal(s.ctx.celebrateNewReturns(),true,stored);
+    assert.deepEqual(JSON.parse(s.storage.get('dq_celebrated_returns')),[CLAIM1]);
+    assert.equal(s.ctx.celebrateNewReturns(),false);
+  }
+});
+
+test('catalog requests server pages beyond 100 and sends search instead of filtering a cached window',async()=>{
+ const reports=Array.from({length:207},(_,i)=>({id:String(i+1).padStart(32,'0'),title:`Objeto ${i+1}`,description:'Prueba',category:'Otros',location:'Edificio 1',status:'open',kind:'found',photos:[],event_date:'2026-01-01'}));
+ const s=setup({role:'member',reports});await s.boot();
+ assert.equal(s.readState().reports.length,9);
+ await s.ctx.loadReportPage(23);
+ assert.match(s.$('#reports-grid').innerHTML,/Objeto 207</);
+ const request=new URL(s.calls.at(-1).url,'https://fixture.test');
+ assert.equal(request.searchParams.get('page'),'23');assert.ok(request.searchParams.get('snapshot'));
+ s.$('#search').value='Objeto 207';await s.ctx.loadReportPage(1,{reset:true});
+ assert.equal(s.readState().reportMeta.total,1);
+ assert.match(s.$('#reports-grid').innerHTML,/Objeto 207</);
+ assert.equal(new URL(s.calls.at(-1).url,'https://fixture.test').searchParams.get('q'),'Objeto 207');
+});
+
+test('an older catalog response cannot overwrite a newer filter result',async()=>{
+ const s=setup({role:'member'});await s.boot();let resolveOld;
+ const result=title=>({items:[{id:FOUND_ID,title,kind:'found',status:'open',category:'Otros',description:'Prueba',location:'Campus',event_date:'2026-01-01'}],page:1,page_size:9,total:1,total_pages:1,snapshot:'2026-12-14T12:00:00+00:00',summary:{open:1,found:1,returned:0}});
+ s.ctx.api=()=>new Promise(resolve=>{resolveOld=resolve;});const old=s.ctx.loadReportPage(1);
+ s.ctx.api=async()=>result('Nuevo filtro');await s.ctx.loadReportPage(1,{reset:true});
+ resolveOld(result('Respuesta vieja'));await old;
+ assert.match(s.$('#reports-grid').innerHTML,/Nuevo filtro/);assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Respuesta vieja/);
+});
+
+
+test('matching source selector loads every server page independently from the catalog page',async()=>{
+ const reports=Array.from({length:207},(_,i)=>({id:String(i+1).padStart(32,'0'),title:`Objeto ${i}`,description:'Prueba',kind:'lost',status:'open',category:'Otros',location:'Campus',event_date:'2026-01-01',can_manage:true,photos:[]}));
+ const s=setup({role:'member',reports});await s.boot();
+ assert.equal(s.readState().reports.length,9);
+ await s.ctx.loadMatchSources();
+ assert.equal(s.readState().matchReports.length,207);
+ assert.equal(s.readState().mine.length,207);
+ assert.equal(s.ctx.matchCandidates().length,207);
+ const requests=s.calls.filter(c=>c.url.startsWith('/api/me/reports?'));
+ assert.equal(requests.length,3);
+ assert.equal(new URL(requests[2].url,'https://fixture.test').searchParams.get('page'),'3');
+ assert.ok(new URL(requests[2].url,'https://fixture.test').searchParams.get('snapshot'));
 });

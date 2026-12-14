@@ -21,7 +21,8 @@ class NotificationDismissalTests(unittest.TestCase):
     def test_dismiss_restore_preserves_read_state_and_unread_count(self):
         self.assertEqual(self.store.list(self.owner)['unread_count'],1)
         self.store.set_dismissed(self.owner,self.notice,dismissed=True)
-        self.assertEqual(self.store.list(self.owner),{'items':[],'unread_count':0})
+        result=self.store.list(self.owner)
+        self.assertEqual(result['items'],[]);self.assertEqual(result['unread_count'],0);self.assertEqual(result['total'],0)
         self.store.set_dismissed(self.owner,self.notice,dismissed=False)
         self.assertEqual(self.store.list(self.owner)['unread_count'],1)
         self.store.mark_read(self.owner,self.notice)

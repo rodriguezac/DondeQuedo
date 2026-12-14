@@ -122,7 +122,7 @@ class RecoveryTests(unittest.TestCase):
         with self.s.connection() as db:db.execute("CREATE TRIGGER stop_return BEFORE INSERT ON audit WHEN NEW.action='object.returned' BEGIN SELECT RAISE(ABORT,'test'); END")
         with self.assertRaises(Exception):self.s.return_object(self.staff,self.claim['id'])
         self.assertEqual(self.s.get_report(self.lost['id'])['status'],'open');self.assertEqual(self.s.get_report(self.found['id'])['status'],'open')
-        self.assertEqual(self.s.get_claim(self.owner,self.claim['id'])['status'],'approved');self.assertEqual(self.n.list(self.owner),before)
+        self.assertEqual(self.s.get_claim(self.owner,self.claim['id'])['status'],'approved');self.assertEqual(self.n.list(self.owner,snapshot=before['snapshot']),before)
     def test_notification_privacy_ownership_and_idempotence(self):
         staff_notices=self.n.list(self.staff);self.assertEqual(staff_notices['unread_count'],1)
         self.approve();item=self.n.list(self.owner)['items'][0]

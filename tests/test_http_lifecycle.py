@@ -37,6 +37,23 @@ class HTTPLifecycleTests(unittest.TestCase):
                 body=message.get_payload(decode=True).decode();match=re.search('/'+kind+'#([A-Za-z0-9_-]{43})',body)
                 if match:messages.append((path.stat().st_mtime_ns,match[1]))
         return sorted(messages)[-1][1]
+    def test_page_parameters_and_mine_scope_cannot_be_overridden(self):
+        _,owner,headers=self.register('page-owner@example.test')
+        _,other,_=self.register('page-other@example.test')
+        cookie=headers['Set-Cookie'].split(';')[0]
+        for actor,title in [(owner['user'],'Cámara privada'),(other['user'],'Otro objeto')]:
+            self.service.create_report(actor,dict(kind='found',title=title,description='Prueba',category='Page HTTP',location='Edificio 1',event_date='2026-01-01'))
+        self.assertEqual(self.request('/api/reports?page=2')[0],401)
+        status,result,_=self.request('/api/me/reports?page_size=1&reporter_id='+other['user']['id'],cookie=cookie)
+        self.assertEqual(status,200);self.assertEqual(result['total'],1)
+        self.assertEqual(result['items'][0]['title'],'Cámara privada')
+        result=self.request('/api/reports?q=camara&location=edificio%20no.%201&page_size=9',cookie=cookie)[1]
+        self.assertEqual(result['total'],1);self.assertEqual(result['total_pages'],1)
+        for path in ['/api/reports?page_size=101','/api/me/reports?page=0','/api/notifications?page_size=101']:
+            self.assertEqual(self.request(path,cookie=cookie)[0],400)
+        result=self.request('/api/notifications?page=1&page_size=6',cookie=cookie)[1]
+        self.assertIn('total',result);self.assertEqual(result['page_size'],6)
+
     def test_notice_dismiss_restore_require_session_csrf_and_owner(self):
         _,session,headers=self.register('notice-owner@example.test')
         cookie=headers['Set-Cookie'].split(';')[0];csrf=session['csrf_token']

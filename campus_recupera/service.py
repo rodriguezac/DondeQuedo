@@ -82,6 +82,8 @@ class Service:
                 db.execute('ALTER TABLE claims ADD COLUMN IF NOT EXISTS pickup_instructions TEXT')
             elif 'pickup_instructions' not in [row['name'] for row in db.execute('PRAGMA table_info(claims)')]:
                 db.execute('ALTER TABLE claims ADD COLUMN pickup_instructions TEXT')
+            db.execute('CREATE INDEX IF NOT EXISTS reports_page_order ON reports(created_at DESC,id DESC)')
+            db.execute('CREATE INDEX IF NOT EXISTS reports_owner_page ON reports(reporter_id,created_at DESC,id DESC)')
             NotificationStore.initialize(db)
 
     @contextmanager
@@ -133,18 +135,47 @@ class Service:
             raise DomainError('Reporte no encontrado', 404)
         return dict(row)
 
-    def list_reports(self, kind=None, category=None):
+    def list_reports(self, kind=None, category=None, **options):
+        """Compatibility helper; web clients consume reports_page metadata."""
+        return self.reports_page(kind=kind, category=category or '', **options)['items']
+
+    def reports_page(self, *, page=1, page_size=100, snapshot=None, kind=None,
+                     category='', q='', location='', status=None, reporter_id=None):
+        from .pagination import (page_options, page_metadata, search_value,
+                                 normalize_text, normalize_location, contains_pattern, normalized_sql)
+        page, page_size, snapshot = page_options(page, page_size, snapshot)
         if kind is not None and kind not in ('lost', 'found'):
             raise DomainError('kind debe ser lost o found')
-        query = '''SELECT id,kind,title,description,category,location,event_date,status,created_at
-                   FROM reports WHERE 1=1'''
-        params = []
-        for field, value in [('kind', kind), ('category', category)]:
+        if status is not None and status not in ('open', 'returned'):
+            raise DomainError('status debe ser open o returned')
+        category = search_value(category, 'category', 80)
+        q = search_value(q, 'q', 200)
+        location = search_value(location, 'location', 200)
+        where, params = ['created_at<=?'], [snapshot]
+        for field, value in [('kind', kind), ('category', category), ('status', status), ('reporter_id', reporter_id)]:
             if value:
-                query += f' AND {field}=?'
+                where.append(f'{field}=?')
                 params.append(value)
         with self.connection() as db:
-            return [dict(row) for row in db.execute(query+' ORDER BY created_at DESC LIMIT 100', params)]
+            if q:
+                where.append(normalized_sql(db, "title || ' ' || description || ' ' || location") + " LIKE ? ESCAPE '!' ")
+                params.append(contains_pattern(normalize_text(q)))
+            if location:
+                where.append(normalized_sql(db, 'location', location=True) + " LIKE ? ESCAPE '!' ")
+                params.append(contains_pattern(normalize_location(location)))
+            condition = ' AND '.join(where)
+            total = db.execute('SELECT count(*) FROM reports WHERE '+condition, params).fetchone()[0]
+            result = page_metadata(page, page_size, total, snapshot)
+            rows = db.execute('SELECT id,kind,title,description,category,location,event_date,status,created_at '
+                'FROM reports WHERE '+condition+' ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',
+                [*params, page_size, (result['page']-1)*page_size]).fetchall()
+            summary = db.execute("""SELECT
+                coalesce(sum(CASE WHEN status='open' THEN 1 ELSE 0 END),0),
+                coalesce(sum(CASE WHEN status='open' AND kind='found' THEN 1 ELSE 0 END),0),
+                coalesce(sum(CASE WHEN status='returned' AND kind='found' THEN 1 ELSE 0 END),0)
+                FROM reports WHERE created_at<=?""", (snapshot,)).fetchone()
+        return {**result, 'items': [dict(row) for row in rows],
+                'summary': dict(zip(('open', 'found', 'returned'), summary))}
 
     def create_claim(self, actor, report_id, data):
         evidence = required(data, 'evidence', 4000)

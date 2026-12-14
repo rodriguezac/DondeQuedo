@@ -1,7 +1,7 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
-const state = {user:null,csrf:'',view:'reports',kind:'all',reportPage:1,claimFilter:'pending',claimFilterChosen:false,reports:[],mine:[],claims:[],selected:null,returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,matchStarting:false,pollTimer:null};
+const state = {user:null,csrf:'',view:'reports',kind:'all',reportPage:1,reportMeta:null,reportSnapshot:null,reportRequest:0,matchReports:[],matchReady:false,claimFilter:'pending',claimFilterChosen:false,reports:[],mine:[],claims:[],selected:null,returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,matchStarting:false,pollTimer:null};
 const REPORTS_PER_PAGE = 9;
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusNames = {pending:'Pendiente de revisión',approved:'Aprobada · lista para entrega',rejected:'No aprobada',returned:'Devuelto',open:'Abierto'};
@@ -70,7 +70,7 @@ function celebrateNewReturns(force=false){
   const returned=state.claims.filter(c=>c.status==='returned').map(c=>c.id);
   if(!returned.length)return false;
   let seen=[];
-  try{seen=JSON.parse(localStorage.getItem('dq_celebrated_returns')||'[]');}catch(error){seen=[];}
+  try{const stored=JSON.parse(localStorage.getItem('dq_celebrated_returns')||'[]');seen=Array.isArray(stored)?stored.filter(id=>typeof id==='string'):[];}catch(error){seen=[];}
   const fresh=returned.filter(id=>!seen.includes(id));
   if(!force&&!fresh.length)return false;
   try{localStorage.setItem('dq_celebrated_returns',JSON.stringify([...new Set([...seen,...returned])]));}catch(error){}
@@ -262,40 +262,33 @@ function renderPagination(nav,{page,totalPages,totalItems,pageSize,attr}){
   if(totalPages<=1){nav.hidden=true;nav.innerHTML='';return;}
   const start=(page-1)*pageSize+1,end=Math.min(totalItems,page*pageSize);
   const pages=[];
-  for(let p=1;p<=totalPages;p++){
-    if(p===1||p===totalPages||Math.abs(p-page)<=1)pages.push(p);
-    else if(pages[pages.length-1]!=='…')pages.push('…');
-  }
+  const neighbors=[...new Set([1,page-1,page,page+1,totalPages])].filter(p=>p>=1&&p<=totalPages).sort((a,b)=>a-b);
+  for(const p of neighbors){if(pages.length&&p-pages[pages.length-1]>1)pages.push('…');pages.push(p);}
   nav.hidden=false;
   nav.innerHTML=`<div class="pagination-controls"><button type="button" class="button secondary page-btn" ${attr}="${page-1}" ${page<=1?'disabled':''}>Anterior</button><div class="page-numbers">${pages.map(item=>item==='…'?'<span class="page-ellipsis" aria-hidden="true">…</span>':`<button type="button" class="page-btn page-num ${item===page?'active':''}" ${attr}="${item}" ${item===page?'aria-current="page"':''}>${item}</button>`).join('')}</div><button type="button" class="button secondary page-btn" ${attr}="${page+1}" ${page>=totalPages?'disabled':''}>Siguiente</button></div><span class="page-summary">Página ${page} de ${totalPages} · Mostrando ${start}–${end} de ${totalItems}</span>`;
 }
 function renderReports(){
-  const query=$('#search').value.trim().toLocaleLowerCase('es'),category=$('#category').value,loc=$('#location-filter')?.value||'';
-  const openReports=state.reports.filter(r=>r.status==='open');
-  const returnedFound=state.reports.filter(r=>r.status==='returned'&&r.kind==='found');
-  const source=state.kind==='mine'?state.mine:state.kind==='returned'?returnedFound:openReports;
-  const reports=source.filter(report=>(['all','mine','returned'].includes(state.kind)||report.kind===state.kind)&&(!category||report.category===category)&&locationMatches(report.location,loc)&&(!query||[report.title,report.description,report.location].some(value=>value.toLocaleLowerCase('es').includes(query))));
-  $('#stat-open').textContent=openReports.length;
-  $('#stat-found').textContent=openReports.filter(r=>r.kind==='found').length;
-  $('#stat-returned').textContent=returnedFound.length;
+  const query=$('#search').value.trim(),category=$('#category').value,loc=$('#location-filter')?.value||'';
+  const reports=state.reports,visible=reports;
+  const meta=state.reportMeta||{page:1,total:0,total_pages:1,summary:{open:0,found:0,returned:0}};
+  const totalPages=meta.total_pages,returnedCount=meta.summary.returned;
+  $('#stat-open').textContent=meta.summary.open;
+  $('#stat-found').textContent=meta.summary.found;
+  $('#stat-returned').textContent=returnedCount;
   const returnedBadge=$('#tab-count-returned');
-  if(returnedBadge)returnedBadge.textContent=String(returnedFound.length);
-  const totalPages=Math.max(1,Math.ceil(reports.length/REPORTS_PER_PAGE));
-  if(state.reportPage>totalPages)state.reportPage=totalPages;
-  if(state.reportPage<1)state.reportPage=1;
+  if(returnedBadge)returnedBadge.textContent=String(returnedCount);
   const start=(state.reportPage-1)*REPORTS_PER_PAGE;
-  const visible=reports.slice(start,start+REPORTS_PER_PAGE);
-  $('#result-count').textContent=totalPages>1?`Mostrando ${start+1}–${start+visible.length} de ${reports.length} reportes`:`${reports.length} ${reports.length===1?'reporte':'reportes'}`;
+  $('#result-count').textContent=totalPages>1?`Mostrando ${start+1}–${start+visible.length} de ${meta.total} reportes`:`${meta.total} ${meta.total===1?'reporte':'reportes'}`;
   const cardBadge=report=>report.status==='returned'?'<span class="object-kind returned">Reencuentro ✓</span>':`<span class="object-kind ${report.kind==='lost'?'lost':''}">${report.kind==='lost'?'Perdido':'Encontrado'}</span>`;
   let fallback='';
   if(!reports.length){
     if(state.kind==='mine')fallback=empty('Tus historias empiezan aquí','Registra un objeto perdido o un hallazgo para empezar.');
     else if(state.kind==='returned')fallback=empty('Los primeros reencuentros aparecerán aquí','Cuando el personal confirme una devolución verificada, la historia aparecerá en esta vitrina.');
-    else if(!query&&!category&&!loc&&returnedFound.length)fallback=empty('No hay reportes abiertos en esta vista',`Ya se registraron ${returnedFound.length} ${returnedFound.length===1?'reencuentro completado':'reencuentros completados'}.`,'<button type="button" class="button secondary empty-action" data-jump-kind="returned">Ver reencuentros</button>');
+    else if(!query&&!category&&!loc&&returnedCount)fallback=empty('No hay reportes abiertos en esta vista',`Ya se registraron ${returnedCount} ${returnedCount===1?'reencuentro completado':'reencuentros completados'}.`,'<button type="button" class="button secondary empty-action" data-jump-kind="returned">Ver reencuentros</button>');
     else fallback=empty('No hay reportes con esos filtros','Prueba otra palabra, lugar o categoría.');
   }
   $('#reports-grid').innerHTML=visible.length?visible.map(report=>`<button class="report-card ${report.status==='returned'?'is-returned':''}" data-report="${escapeHTML(report.id)}">${visual(report).replace('</div>',`${cardBadge(report)}</div>`)}<div class="card-body"><div class="card-category">${escapeHTML(report.category)}</div><h3 class="card-title">${escapeHTML(report.title)}</h3><p class="card-description">${escapeHTML(report.description)}</p><div class="card-meta"><span>${escapeHTML(report.location)}</span><time datetime="${escapeHTML(report.event_date)}">${dateLabel(report.event_date)}</time></div></div>${report.status==='returned'?'<span class="card-returned">Devuelto a su propietario</span>':''}</button>`).join(''):fallback;
-  renderPagination($('#reports-pagination'),{page:state.reportPage,totalPages,totalItems:reports.length,pageSize:REPORTS_PER_PAGE,attr:'data-reports-page'});
+  renderPagination($('#reports-pagination'),{page:state.reportPage,totalPages,totalItems:meta.total,pageSize:REPORTS_PER_PAGE,attr:'data-reports-page'});
 }
 function setClaimFilter(filter){
   state.claimFilter=filter;
@@ -349,7 +342,7 @@ function renderClaims(){
   if(!state.claimFilterChosen){
     state.claimFilter=pending.length?'pending':approved.length?'approved':'all';
   }
-  const openFound=state.reports.filter(r=>r.kind==='found'&&r.status==='open').length;
+  const openFound=state.reportMeta?.summary.found||0;
   const returnedCount=state.claims.filter(c=>c.status==='returned').length;
   $('#staff-summary').innerHTML=`<button type="button" class="summary-tile ${pending.length?'is-urgent':''} ${state.claimFilter==='pending'?'is-selected':''}" data-staff-jump="pending"><span>Por revisar</span><strong>${pending.length}</strong><small>Solicitudes esperando verificación</small></button><button type="button" class="summary-tile ${state.claimFilter==='approved'?'is-selected':''}" data-staff-jump="approved"><span>Listas para entrega</span><strong>${approved.length}</strong><small>Aprobadas pendientes de retiro</small></button><button type="button" class="summary-tile" data-staff-jump="found-reports"><span>Hallazgos abiertos</span><strong>${openFound}</strong><small>Ver en el catálogo del campus</small></button><button type="button" class="summary-tile" data-staff-jump="metrics"><span>Devoluciones</span><strong>${returnedCount}</strong><small>Consultar indicadores completos</small></button>`;
   $('#tab-count-pending').textContent=String(pending.length);
@@ -380,16 +373,47 @@ function renderClaims(){
     $('#claims-list').innerHTML=empty('No hay solicitudes en esta etapa','Cuando un miembro reclame un objeto encontrado aparecerá aquí para tu revisión.');
   }
 }
+async function loadReportPage(page=state.reportPage,{reset=false}={}){
+  const request=++state.reportRequest;
+  if(reset)state.reportSnapshot=null;
+  const params=new URLSearchParams({page:String(page),page_size:String(REPORTS_PER_PAGE)});
+  if(state.reportSnapshot)params.set('snapshot',state.reportSnapshot);
+  if(state.kind!=='mine')params.set('status',state.kind==='returned'?'returned':'open');
+  if(['lost','found'].includes(state.kind))params.set('kind',state.kind);
+  if(state.kind==='returned')params.set('kind','found');
+  for(const [name,value] of [['q',$('#search').value.trim()],['category',$('#category').value],['location',$('#location-filter')?.value||'']])if(value)params.set(name,value);
+  $('#reports-grid').setAttribute('aria-busy','true');
+  try{
+    const result=await api((state.kind==='mine'?'/api/me/reports':'/api/reports')+'?'+params);
+    if(request!==state.reportRequest)return;
+    state.reports=result.items;state.reportMeta=result;state.reportPage=result.page;state.reportSnapshot=result.snapshot;
+    renderReports();
+    DQA11y.status($('#result-count'),$('#result-count').textContent);
+  }catch(error){if(request===state.reportRequest){$('#reports-grid').innerHTML=empty('No pudimos cargar los reportes',error.message);toast(error.message);}}
+  finally{if(request===state.reportRequest)$('#reports-grid').setAttribute('aria-busy','false');}
+}
+async function loadMatchSources(){
+  if(state.matchReady)return;
+  const items=[];let page=1,totalPages=1,snapshot='';
+  do{
+    const params=new URLSearchParams({page:String(page),page_size:'100',status:'open'});
+    if(snapshot)params.set('snapshot',snapshot);
+    const result=await api((isStaff()?'/api/reports':'/api/me/reports')+'?'+params);
+    items.push(...result.items);snapshot=result.snapshot;totalPages=result.total_pages;page++;
+  }while(page<=totalPages);
+  state.matchReports=items;state.mine=isStaff()?[]:items;state.matchReady=true;
+}
 async function load(){
   const generation=++state.generation;
   try{
-    const [reports,mine,claims,ai]=await Promise.all([api('/api/reports'),api('/api/me/reports'),api('/api/claims'),api('/api/ai/status').catch(()=>({available:false}))]);
+    state.matchReady=false;
+    const [,claims,ai]=await Promise.all([loadReportPage(state.reportPage,{reset:true}),api('/api/claims'),api('/api/ai/status').catch(()=>({available:false}))]);
     if(generation!==state.generation)return;
-    state.reports=reports.items;state.mine=mine.items;state.claims=claims.items;state.ai=ai;
-    renderLocationOptions();renderReports();renderClaims();renderMatchControls();
+    state.claims=claims.items;state.ai=ai;
+    renderLocationOptions();renderClaims();
     if(state.view==='matches')await openMatches(state.matchSource);
     if(typeof loadNotifications==='function')await loadNotifications();
-  }catch(error){if(generation!==state.generation)return;$('#reports-grid').innerHTML=empty('No pudimos cargar los reportes',error.message);$('#claims-list').innerHTML=empty('No pudimos cargar las solicitudes',error.message);toast(error.message);}
+  }catch(error){if(generation!==state.generation)return;$('#claims-list').innerHTML=empty('No pudimos cargar las solicitudes',error.message);toast(error.message);}
 }
 async function showDetail(id){
   try{
@@ -421,7 +445,7 @@ async function showDetail(id){
     if(!$('#detail-dialog').open)DQA11y.openDialog($('#detail-dialog'));else DQA11y.focus($('#detail-content h2'));
   }catch(error){toast(error.message);}
 }
-function setKind(kind){state.kind=kind;state.reportPage=1;all('.filter-tab[data-kind]').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});renderReports();}
+function setKind(kind){clearTimeout(reportSearchTimer);state.kind=kind;state.reportPage=1;all('.filter-tab[data-kind]').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});return loadReportPage(1,{reset:true});}
 function openReport(kind='lost'){$('#report-form').reset();closeLocationSuggestions();all('.cloud-photo-consent').forEach(el=>el.hidden=state.ai.provider!=='groq');$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();DQA11y.openDialog($('#report-dialog'));}
 function validateFiles(files,limit=3){
   if(files.length>limit)throw new Error(`Puedes añadir hasta ${limit} ${limit===1?'fotografía':'fotografías'} en esta carga.`);
@@ -429,7 +453,7 @@ function validateFiles(files,limit=3){
 }
 async function uploadPhotos(id,files,consent=false){for(const file of files)await api(`/api/reports/${id}/photos`,{method:'POST',headers:{'Content-Type':file.type,'X-DQ-AI-Consent':String(consent)},body:file});}
 function matchCandidates(){
-  const reports=[...(isStaff()?state.reports:state.mine)];
+  const reports=[...state.matchReports];
   if(state.selected?.can_manage&&state.selected.status==='open'&&!reports.some(report=>report.id===state.selected.id))reports.push(state.selected);
   return reports.filter(report=>report.can_manage&&report.status==='open'&&(!state.ai.demo_only||state.ai.demo_report_ids?.includes(report.id)));
 }
@@ -519,6 +543,7 @@ async function fetchRun(id,source){
 async function openMatches(id){
   clearTimeout(state.pollTimer);
   if(id)state.matchSource=id;
+  try{await loadMatchSources();}catch(error){$('#matching-error').textContent=error.message;return;}
   renderMatchControls();state.matchRun=null;$('#matching-error').textContent='';renderMatchRun();
   if(!state.matchSource)return;
   const source=state.matchSource;
@@ -528,7 +553,10 @@ async function openMatches(id){
 all('.nav-item').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
 all('.filter-tab[data-kind]').forEach(button=>button.addEventListener('click',()=>setKind(button.dataset.kind)));
 all('[data-claim-filter]').forEach(button=>button.addEventListener('click',()=>setClaimFilter(button.dataset.claimFilter)));
-$('#search').addEventListener('input',()=>{state.reportPage=1;renderReports();});$('#category').addEventListener('change',()=>{state.reportPage=1;renderReports();});$('#location-filter').addEventListener('change',()=>{state.reportPage=1;renderReports();});
+let reportSearchTimer;
+$('#search').addEventListener('input',()=>{state.reportRequest++;clearTimeout(reportSearchTimer);reportSearchTimer=setTimeout(()=>loadReportPage(1,{reset:true}),250);});
+$('#category').addEventListener('change',()=>loadReportPage(1,{reset:true}));
+$('#location-filter').addEventListener('change',()=>loadReportPage(1,{reset:true}));
 const reportLocInput=$('#report-location');
 if(reportLocInput){
   reportLocInput.addEventListener('focus',()=>renderLocationSuggestions(reportLocInput.value));
@@ -573,7 +601,7 @@ document.addEventListener('change',async event=>{
 });
 document.addEventListener('click',async event=>{
   const close=event.target.closest('.close-dialog');if(close){close.closest('dialog').close();return;}
-  const repPage=event.target.closest('[data-reports-page]');if(repPage&&!repPage.disabled){const next=Number(repPage.dataset.reportsPage);if(Number.isInteger(next)&&next>=1){state.reportPage=next;renderReports();}return;}
+  const repPage=event.target.closest('[data-reports-page]');if(repPage&&!repPage.disabled){const next=Number(repPage.dataset.reportsPage);if(Number.isInteger(next)&&next>=1){await loadReportPage(next);DQA11y.focus($('#reports-pagination').querySelector('[aria-current="page"]')||$('#result-count'));}return;}
   const jumpKind=event.target.closest('[data-jump-kind]');if(jumpKind){setKind(jumpKind.dataset.jumpKind);return;}
   const jump=event.target.closest('[data-staff-jump]');
   if(jump){

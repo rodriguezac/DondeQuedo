@@ -185,7 +185,8 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *,
                         raise DomainError('El servicio de correo no está configurado',503)
                     return self.send(200,auth.request_email_verification(actor,mailer,self.client_address[0]))
                 if self.command == 'GET' and path == '/api/notifications':
-                    return self.send(200,notifications.list(actor))
+                    qs = parse_qs(url.query, keep_blank_values=True)
+                    return self.send(200,notifications.list(actor, **{k:qs[k][0] for k in ('page','page_size','snapshot') if k in qs}))
                 m = re.fullmatch(r'/api/notifications/([a-f0-9]{32})/read',path)
                 if self.command == 'POST' and m:
                     return self.send(200,notifications.mark_read(actor,m[1]))
@@ -207,17 +208,16 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *,
                     if actor['role']=='custodian':
                         raise DomainError('El perfil de personal se administra fuera de la web',403)
                     return self.send(200,{'user':auth.update_profile(actor['id'],self.body().get('profile'))})
-                if path == '/api/reports':
-                    if self.command == 'GET':
-                        qs = parse_qs(url.query)
-                        reports = service.list_reports(qs.get('kind',[None])[0],qs.get('category',[None])[0])
-                        return self.send(200,{'items':[self.report(actor,r) for r in reports]})
-                    if self.command == 'POST':
-                        return self.send(201,self.report(actor,service.create_report(actor,self.body())))
-                if self.command == 'GET' and path == '/api/me/reports':
-                    with service.connection() as db:
-                        ids = db.execute('SELECT id FROM reports WHERE reporter_id=? ORDER BY created_at DESC LIMIT 100',(actor['id'],)).fetchall()
-                    return self.send(200,{'items':[self.report(actor,service.get_report(r['id'])) for r in ids]})
+                if self.command == 'GET' and path in ('/api/reports', '/api/me/reports'):
+                    qs = parse_qs(url.query, keep_blank_values=True)
+                    options = {k:qs[k][0] for k in ('page','page_size','snapshot','kind','category','q','location','status') if k in qs}
+                    if path == '/api/me/reports':
+                        options['reporter_id'] = actor['id']
+                    result = service.reports_page(**options)
+                    result['items'] = [self.report(actor,r) for r in result['items']]
+                    return self.send(200,result)
+                if path == '/api/reports' and self.command == 'POST':
+                    return self.send(201,self.report(actor,service.create_report(actor,self.body())))
                 if self.command == 'GET' and path == '/api/ai/status':
                     return self.send(200,matching.status())
                 m = re.fullmatch(r'/api/photos/([a-f0-9]{32})',path)
