@@ -10,6 +10,7 @@ from campus_recupera.auth import AuthStore
 from campus_recupera.mailer import Mailer
 from campus_recupera.media import MediaStore
 from campus_recupera.oauth import OAuthStore
+from campus_recupera.notifications import NotificationStore
 from campus_recupera.service import Service
 import tests.test_app_server as base_http
 
@@ -36,6 +37,21 @@ class HTTPLifecycleTests(unittest.TestCase):
                 body=message.get_payload(decode=True).decode();match=re.search('/'+kind+'#([A-Za-z0-9_-]{43})',body)
                 if match:messages.append((path.stat().st_mtime_ns,match[1]))
         return sorted(messages)[-1][1]
+    def test_notice_dismiss_restore_require_session_csrf_and_owner(self):
+        _,session,headers=self.register('notice-owner@example.test')
+        cookie=headers['Set-Cookie'].split(';')[0];csrf=session['csrf_token']
+        _,other,other_headers=self.register('notice-other@example.test')
+        with self.service.connection() as db:
+            notice=NotificationStore.insert_into(db,session['user']['id'],event_key='http-notice',type='match.completed',title='Prueba',message='Aviso de prueba.',target_path='/app')
+        route='/api/notifications/'+notice
+        self.assertEqual(self.request(route+'/dismiss',{})[0],401)
+        self.assertEqual(self.request(route+'/dismiss',{},cookie=cookie)[0],403)
+        self.assertEqual(self.request(route+'/dismiss',{},cookie=other_headers['Set-Cookie'].split(';')[0],csrf=other['csrf_token'])[0],404)
+        self.assertEqual(self.request(route+'/dismiss',{},cookie=cookie,csrf=csrf)[0],200)
+        status,result,_=self.request('/api/notifications',cookie=cookie);self.assertEqual(status,200);self.assertNotIn(notice,[item['id'] for item in result['items']])
+        self.assertEqual(self.request(route+'/restore',{},cookie=cookie,csrf=csrf)[0],200)
+        self.assertIn(notice,[item['id'] for item in self.request('/api/notifications',cookie=cookie)[1]['items']])
+
     def test_registration_requires_confirmation_and_policy_server_side(self):
         body={'name':'Prueba','email':'bad@example.test','password':'sin mayusculas123','password_confirmation':'sin mayusculas123'}
         self.assertEqual(self.request('/api/auth/register',body)[0],400)

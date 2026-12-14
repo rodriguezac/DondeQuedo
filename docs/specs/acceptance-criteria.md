@@ -1,6 +1,6 @@
 # Criterios de aceptación y evidencia
 
-Estado documental: 13 de diciembre de 2026. Aplicación principal autenticada de DóndeQuedó. Los nombres de pruebas permiten encontrar la evidencia en `tests/`; los resultados de IA real están separados de los tests simulados. Los IDs CA-01…13 conservan la trazabilidad original de las reglas.
+Estado documental: 14 de diciembre de 2026. Aplicación principal autenticada de DóndeQuedó. Los nombres de pruebas permiten encontrar la evidencia en `tests/`; los resultados de IA real están separados de los tests simulados. Los IDs CA-01…13 conservan la trazabilidad original de las reglas.
 
 ## Reportes y permisos
 
@@ -23,9 +23,12 @@ Estado documental: 13 de diciembre de 2026. Aplicación principal autenticada de
 
 - **CA-12:** vincular pérdida/hallazgo requiere personal autorizado y reclamación aprobada; devolver cierra ambos y cuenta una recuperación. Evidencia: `test_requires_staff_approved_claim_and_matching_owner`, `test_link_then_return_closes_both_and_counts_once` y rollback en `test_lifecycle.py`. Implementado.
 - **CA-13:** autenticación y permisos reales para comunidad y personal del prototipo de un campus. Evidencia: `test_auth.py`, `test_app_server.py`, `test_deployment.py`. Implementado. La propuesta inicial mencionaba permisos «por institución»: multitenencia entre universidades y SSO institucional no forman parte de la implementación actual y no se dan por aprobados.
-- **CA-14:** contraseñas con mayúscula/número, confirmación y tokens verify/reset de un uso; restablecer revoca sesiones. Evidencia: `test_lifecycle.py` y `test_http_lifecycle.py`. Implementado con buzón local; recepción SMTP real pendiente.
+- **CA-14:** contraseñas con mayúscula/número, confirmación y tokens verify/reset de un uso; restablecer revoca sesiones. Evidencia: `test_lifecycle.py` y `test_http_lifecycle.py`. Implementado con buzón local; recepción externa por Brevo pendiente.
 - **CA-15:** cada miembro consulta sus avisos y el personal accede a métricas según su rol. Evidencia: privacidad, idempotencia y permisos de métricas en `test_lifecycle.py`. Implementado.
+
+- **CA-16:** cada destinatario puede quitar sus avisos, deshacer y actualizar el contador; un tercero, incluido el personal, no puede quitarlos o restaurarlos. Requiere sesión/CSRF. Se conserva el evento para evitar duplicados y el estado leído al restaurar. Evidencia: test_notification_dismissal.py, HTTP lifecycle, PostgreSQL y notification-dismissal.test.cjs.
+- **CA-17:** Google/Microsoft solo aparecen como opciones de acceso/vinculación si su estado del servidor es true; sin configuración o ante error no se ofrecen controles inactivos. Evidencia: auth-form.test.cjs y comprobación de interfaz.
 
 ## Límites de aceptación
 
-La suite automática no sustituye la comprobación de propiedad física, la prueba con proveedores externos ni la aceptación final de la estudiante/profesor. La evaluación de seis pares sintéticos cumple cinco criterios y conserva el falso positivo E02. Google/Microsoft requieren credenciales, la demo se ejecuta localmente y no se declara un piloto universitario real.
+La suite automática no sustituye la comprobación de propiedad física, la prueba con proveedores externos ni la aceptación final de la estudiante/profesor. La evaluación de seis pares sintéticos cumple cinco criterios y conserva el falso positivo E02. La demo pública se ejecuta en Railway/Supabase y Gemini solo con objetos ficticios; no se declara un piloto universitario real. Google/Microsoft no activos se ocultan por decisión de Angélica.

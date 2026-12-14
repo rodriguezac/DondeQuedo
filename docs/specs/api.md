@@ -11,12 +11,13 @@ Las rutas nuevas usan sesión/CSRF/Origin salvo los POST públicos de recuperaci
 - POST `/api/auth/verify-email`: `{token}`; un uso, confirma email. GET de la página no consume.
 - POST `/api/auth/request-verification`: sesión + CSRF, prepara/reenvía instrucciones con límite.
 - GET `/api/auth/oauth/{google|microsoft}/start` y `/callback`: code flow con PKCE, nonce, state ligado al navegador. `?link=1` exige sesión y conserva su hash como ancla; callback requiere que siga vigente. Proveedor no configurado: 503.
-- GET `/api/notifications`: `{items,unread_count}`, solo destinatario. POST `/api/notifications/{id}/read`: idempotente propio, 404 ajeno.
+- GET `/api/notifications`: `{items,unread_count}`, solo destinatario y sin avisos eliminados. POST `/api/notifications/{id}/read`: idempotente propio, 404 ajeno/eliminado.
+- POST `/api/notifications/{id}/dismiss` y `/restore`: `{ok:true}`, con sesión y CSRF, solo destinatario (también para personal). Eliminación reversible mediante dismissed_at; no elimina el evento ni reportes. Restaurar conserva read_at; un reintento del evento no resucita un aviso eliminado.
 - GET `/api/claims/{id}/recovery-candidates`: solo personal, pérdidas abiertas del reclamante aprobado.
 - POST `/api/report-links`: `{lost_report_id,found_report_id}`, personal, pares abiertos/únicos y reclamante aprobado coincidente.
 - GET `/api/metrics`: solo personal, totales globales agregados sin evidencia.
 
-`return` cierra ambos reportes si hay vínculo válido y envía avisos dentro de la misma transacción. Se conserva entrega sin vínculo. Google/Microsoft/SMTP externos aún requieren configuración real; ver guía de correo/SSO.
+`return` cierra ambos reportes si hay vínculo válido y envía avisos dentro de la misma transacción. Se conserva entrega sin vínculo. Google/Microsoft inactivos se ocultan en acceso/vinculación; Brevo externo requiere activación real; ver guía de correo/SSO.
 
 
 Estado documental revisado al **13 de diciembre de 2026**. Aplicación principal: `python -m campus_recupera.app_server`, base `http://127.0.0.1:8765`. Desarrollo en loopback; el perfil ASGI/Docker/HTTPS está descrito en `../../deploy/DEPLOYMENT.md` y no constituye una publicación pública ni SSO institucional.
@@ -90,7 +91,7 @@ Son únicamente dos herramientas de lectura; no hay operaciones MCP de aprobar/d
 
 Forma `{ "error": "mensaje" }`: 400 validación; 401 sesión ausente/caducada; 403 permisos/Origin/CSRF; 404 recurso; 409 estado o duplicado; 413 tamaño; 415 formato de contenido; 429 límite de acceso/cola; 503 modelo/servicio no disponible. Un fallo del análisis conserva reportes y permite reintentar.
 
-Pendientes: paginación completa, OpenAPI, activación real de Google/Microsoft/SMTP, confirmación de recepción de correos de coincidencia con SMTP real, evaluación ampliada con fotografías naturales y hosting HTTPS público. Verificación, recuperación, vínculo pérdida-hallazgo y perfil ASGI/HTTPS ya están implementados.
+Pendientes: paginación completa, OpenAPI, activación de Brevo y recepción real de correos, evaluación ampliada Gemini con datos ficticios. Google/Microsoft quedan opcionales fuera del alcance actual. Railway HTTPS público ya funciona con Supabase privado. Verificación, recuperación, vínculo pérdida-hallazgo y perfil ASGI/HTTPS ya están implementados.
 
 ## Compatibilidad con demostraciones anteriores
 

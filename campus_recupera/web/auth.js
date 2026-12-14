@@ -56,8 +56,9 @@ setMode(new URLSearchParams(location.search).get('mode')==='register'?'register'
 form.elements.password.addEventListener('input',refreshPasswordRules);
 form.elements.password_confirmation.addEventListener('input',refreshPasswordRules);
 fetch('/api/auth/config').then(r=>r.json()).then(config=>{
- for(const provider of ['google','microsoft']){const button=document.querySelector('#'+provider+'-login');button.disabled=!config.providers?.[provider];button.title=button.disabled?'Requiere configurar las credenciales del proveedor':'';button.addEventListener('click',()=>location.assign('/api/auth/oauth/'+provider+'/start'));}
- document.querySelector('#provider-note').textContent=Object.values(config.providers||{}).some(Boolean)?'Usa tu cuenta para entrar. Los permisos los administra DóndeQuedó.':'Google y Microsoft estarán disponibles al configurar sus credenciales.';
+ for(const provider of ['google','microsoft']){const button=document.querySelector('#'+provider+'-login');button.hidden=config.providers?.[provider]!==true;button.disabled=button.hidden;button.addEventListener('click',()=>location.assign('/api/auth/oauth/'+provider+'/start'));}
+ document.querySelector('#social-auth').hidden=!['google','microsoft'].some(provider=>config.providers?.[provider]===true);
+ document.querySelector('#provider-note').textContent='';
  document.querySelector('#mail-mode').textContent=config.mail?.transport==='local'?'Modo de desarrollo: los mensajes se guardan en un buzón local privado; no se envían a tu correo.':'';
-}).catch(()=>{document.querySelector('#provider-note').textContent='No pudimos consultar las opciones de acceso.';});
+}).catch(()=>{document.querySelector('#social-auth').hidden=true;});
 if(new URLSearchParams(location.search).has('oauth_error'))document.querySelector('#auth-error').textContent='No se pudo completar el acceso externo. Intenta de nuevo o usa tu contraseña.';

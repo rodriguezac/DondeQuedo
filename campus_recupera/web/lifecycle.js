@@ -1,12 +1,27 @@
 'use strict';
-let notificationTimer;
-async function loadNotifications(){
- if(!state.user)return;
- try{const result=await api('/api/notifications');$('#notification-count').textContent=result.unread_count?String(result.unread_count):'';document.querySelector('[data-view=notifications]').setAttribute('aria-label',`Avisos: ${result.unread_count} sin leer`);DQA11y.status($('#notification-status'),`${result.unread_count} avisos sin leer.`);
- if($('#notification-list').contains(document.activeElement))return;
- $('#notification-list').innerHTML=result.items.length?result.items.map(item=>`<article class="notice-card ${item.read_at?'notice-read':''}"><span class="eyebrow">${item.read_at?'LEÍDO':'NUEVO'}</span><h2>${escapeHTML(item.title)}</h2><p>${escapeHTML(item.message)}</p><time>${escapeHTML(new Intl.DateTimeFormat('es-PA',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Panama'}).format(new Date(item.created_at)))}</time><button type="button" class="button secondary" data-notice="${item.id}" data-notice-target="${escapeHTML(item.target_path)}">Ver detalles</button></article>`).join(''):empty('Las buenas noticias llegan aquí','Te avisaremos cuando termine una búsqueda o cambie el estado de una reclamación.');
+let notificationTimer,notificationMutation=false,notificationVersion=0,dismissedNotification=null;
+async function loadNotifications({force=false}={}){
+ if(!state.user||(notificationMutation&&!force))return;
+ const version=notificationVersion;
+ try{const result=await api('/api/notifications');if(version!==notificationVersion)return;$('#notification-count').textContent=result.unread_count?String(result.unread_count):'';document.querySelector('[data-view=notifications]').setAttribute('aria-label',`Avisos: ${result.unread_count} sin leer`);DQA11y.status($('#notification-status'),`${result.unread_count} avisos sin leer.`);
+ if(!force&&$('#notification-list').contains(document.activeElement))return;
+ $('#notification-list').innerHTML=result.items.length?result.items.map(item=>`<article class="notice-card ${item.read_at?'notice-read':''}"><button type="button" class="notice-delete" data-dismiss-notice="${item.id}" aria-label="Eliminar aviso: ${escapeHTML(item.title)}" title="Eliminar aviso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="eyebrow">${item.read_at?'LEÍDO':'NUEVO'}</span><h2>${escapeHTML(item.title)}</h2><p>${escapeHTML(item.message)}</p><time>${escapeHTML(new Intl.DateTimeFormat('es-PA',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Panama'}).format(new Date(item.created_at)))}</time><button type="button" class="button secondary" data-notice="${item.id}" data-notice-target="${escapeHTML(item.target_path)}">Ver detalles</button></article>`).join(''):empty('Las buenas noticias llegan aquí','Te avisaremos cuando termine una búsqueda o cambie el estado de una reclamación.');
  }catch(error){if(state.view==='notifications')toast(error.message);}
 }
+async function changeNotification(id,action){
+ if(notificationMutation)return;
+ notificationMutation=true;notificationVersion++;
+ try{
+  await api('/api/notifications/'+id+'/'+action,{method:'POST'});
+  dismissedNotification=action==='dismiss'?id:null;
+  $('#notification-feedback').hidden=!dismissedNotification;
+  await loadNotifications({force:true});
+  DQA11y.status($('#notification-status'),action==='dismiss'?'Aviso eliminado. Puedes deshacer la acción.':'Aviso restaurado.');
+  DQA11y.focus(action==='dismiss'?$('#notification-undo'):$('#notification-list').querySelector('[data-dismiss-notice]')||$('#notification-status'));
+ }catch(error){toast(error.message);}
+ finally{notificationMutation=false;}
+}
+$('#notification-undo').addEventListener('click',async event=>{if(!dismissedNotification)return;event.target.disabled=true;try{await changeNotification(dismissedNotification,'restore');}finally{event.target.disabled=false;}});
 async function loadMetrics(){
  if(!isStaff())return;
  try{const result=await api('/api/metrics');const values=[['Pérdidas reportadas',result.lost_reports],['Hallazgos reportados',result.found_reports],['Pares recuperados',result.paired_returns],['Entregas sin pérdida vinculada',result.unpaired_returns],['Pérdidas recuperadas',result.recovery_rate===null?'Sin datos':result.recovery_rate+'%'],['Tiempo mediano de recuperación',result.median_recovery_hours===null?'Sin datos':result.median_recovery_hours+' h']];$('#metrics-content').innerHTML=values.map(([label,value])=>`<article class="metric-card"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong></article>`).join('');
@@ -25,6 +40,7 @@ async function openNotificationTarget(path){
  else setView('claims');
 }
 document.addEventListener('click',async event=>{
+ const remove=event.target.closest('[data-dismiss-notice]');if(remove){remove.disabled=true;try{await changeNotification(remove.dataset.dismissNotice,'dismiss');}finally{remove.disabled=false;}return;}
  const notice=event.target.closest('[data-notice]');if(notice){notice.disabled=true;try{await api('/api/notifications/'+notice.dataset.notice+'/read',{method:'POST'});await openNotificationTarget(notice.dataset.noticeTarget);await loadNotifications();}catch(error){toast(error.message);}finally{notice.disabled=false;}return;}
  const link=event.target.closest('[data-link-claim]');if(link)await openLinkDialog(link.dataset.linkClaim);
 });
@@ -35,6 +51,7 @@ async function initLifecycle(){
  $('#metrics-nav').hidden=!isStaff();$('#verification-request').hidden=state.user.email_verified;
  await loadNotifications();clearInterval(notificationTimer);notificationTimer=setInterval(()=>{if(!document.hidden&&state.user)loadNotifications();},20000);
  try{const config=await api('/api/auth/config');$('#account-mail-mode').textContent=config.mail?.transport==='local'?'Modo de desarrollo: los mensajes de verificación, recuperación y coincidencias se guardan en un buzón local privado. No se envía correo externo.':'';
- for(const provider of ['google','microsoft']){const button=$('#link-'+provider);button.disabled=!config.providers?.[provider];button.addEventListener('click',()=>location.assign('/api/auth/oauth/'+provider+'/start?link=1'));}
- }catch(error){}
+ for(const provider of ['google','microsoft']){const button=$('#link-'+provider);button.hidden=config.providers?.[provider]!==true;button.disabled=button.hidden;button.addEventListener('click',()=>location.assign('/api/auth/oauth/'+provider+'/start?link=1'));}
+ $('#provider-links').hidden=!['google','microsoft'].some(provider=>config.providers?.[provider]===true);
+ }catch(error){$('#provider-links').hidden=true;}
 }

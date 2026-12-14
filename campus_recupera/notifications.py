@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from uuid import uuid4
-from .database import table_exists
+from .database import table_exists, PostgresConnection
 
 
 class NotificationStore:
@@ -30,6 +30,10 @@ class NotificationStore:
             CREATE INDEX IF NOT EXISTS notifications_user_created
                 ON notifications(user_id,created_at);
         ''')
+        if isinstance(db, PostgresConnection):
+            db.execute('ALTER TABLE notifications ADD COLUMN IF NOT EXISTS dismissed_at TEXT')
+        elif 'dismissed_at' not in [row['name'] for row in db.execute('PRAGMA table_info(notifications)')]:
+            db.execute('ALTER TABLE notifications ADD COLUMN dismissed_at TEXT')
 
     @staticmethod
     def _has_users(db):
@@ -80,9 +84,9 @@ class NotificationStore:
     def list(self, actor):
         with self.service.connection() as db:
             user_id = self._user(db, actor)
-            rows = db.execute('''SELECT * FROM notifications WHERE user_id=?
+            rows = db.execute('''SELECT * FROM notifications WHERE user_id=? AND dismissed_at IS NULL
                 ORDER BY created_at DESC,id DESC LIMIT 100''', (user_id,)).fetchall()
-            unread = db.execute('SELECT count(*) FROM notifications WHERE user_id=? AND read_at IS NULL',
+            unread = db.execute('SELECT count(*) FROM notifications WHERE user_id=? AND read_at IS NULL AND dismissed_at IS NULL',
                                 (user_id,)).fetchone()[0]
         return {'items': [self._public(row) for row in rows], 'unread_count': unread}
 
@@ -93,7 +97,7 @@ class NotificationStore:
         with self.service.connection() as db:
             user_id = self._user(db, actor)
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT * FROM notifications WHERE id=? AND user_id=?',
+            row = db.execute('SELECT * FROM notifications WHERE id=? AND user_id=? AND dismissed_at IS NULL',
                              (notification_id,user_id)).fetchone()
             if row is None:
                 raise DomainError('Aviso no encontrado', 404)
@@ -103,3 +107,20 @@ class NotificationStore:
                 row = db.execute('SELECT * FROM notifications WHERE id=? AND user_id=?',
                                  (notification_id,user_id)).fetchone()
         return self._public(row)
+
+    def set_dismissed(self, actor, notification_id, *, dismissed):
+        """Hide/restore only the recipient's notice, preserving event idempotency."""
+        from .service import DomainError
+        if not isinstance(notification_id, str) or not re.fullmatch(r'[0-9a-f]{32}', notification_id):
+            raise DomainError('Aviso no encontrado', 404)
+        with self.service.connection() as db:
+            user_id = self._user(db, actor)
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute('SELECT * FROM notifications WHERE id=? AND user_id=?',
+                             (notification_id,user_id)).fetchone()
+            if row is None:
+                raise DomainError('Aviso no encontrado', 404)
+            value = (row['dismissed_at'] or datetime.now(timezone.utc).isoformat()) if dismissed else None
+            db.execute('UPDATE notifications SET dismissed_at=? WHERE id=? AND user_id=?',
+                       (value,notification_id,user_id))
+        return {'ok': True}

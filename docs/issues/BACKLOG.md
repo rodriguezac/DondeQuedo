@@ -2,6 +2,13 @@
 
 Seguimiento detallado local, vinculado a los issues públicos #1–4 y PR #5 de https://github.com/rodriguezac/DondeQuedo.
 
+## Estado actual — 14 de diciembre de 2026
+
+- **Completado:** aplicación pública en Railway Free sin tarjeta, Supabase privado, Gemini limitado a objetos ficticios, persistencia comprobada tras reinicio, login corregido y PR #8–10 con CI.
+- **En esta iteración:** papelera y Deshacer para avisos propios; contador sin avisos eliminados; Google/Microsoft ocultos en acceso y vinculación mientras estén inactivos. Seguimiento [#11](https://github.com/rodriguezac/DondeQuedo/issues/11).
+- **Pendiente:** correo externo Brevo [#4](https://github.com/rodriguezac/DondeQuedo/issues/4), investigación E02 de Ollama [#3](https://github.com/rodriguezac/DondeQuedo/issues/3), evaluación ampliada Gemini [#12](https://github.com/rodriguezac/DondeQuedo/issues/12), actualizar presentación a nube y ensayar [#2](https://github.com/rodriguezac/DondeQuedo/issues/2), confirmar plazo y entregar en Teams.
+- **Fuera del alcance actual por decisión de Angélica:** activar Google/Microsoft. La integración permanece disponible en servidor, pero no se ofrece una opción inactiva en la interfaz.
+
 ## Cierre documental — 13 de diciembre de 2026
 
 Se contrastó el PDF original aportado por Angélica. Consigna, mapa de laboratorios, API y criterios quedaron actualizados, con specs explícitas de acceptance criteria y ai-log. La presentación mantiene cinco láminas y muestra cuatro entregables además del AI Development Log; preguntas de defensa preparadas. El índice de entrega está en [CONSIGNA.md](../CONSIGNA.md).
@@ -12,7 +19,7 @@ Pendiente humano: confirmar el envío inicial, ensayar, defender el proyecto, as
 
 - **CR-021 · Evaluación de IA · COMPLETADA como evaluación técnica inicial.** Seis pares sintéticos, corpus con hashes y esperado previo. Dos corridas reales: 5/6, E02 sigue falso positivo medium y debe mejorarse; no se declara calibración o calidad de piloto.
 - **CR-022 · Ciclo de cuenta · IMPLEMENTADO LOCALMENTE.** Verificación/recuperación por token, protección de sesiones, validación de contraseña y confirmación/visibilidad. SMTP preparado; activación y recepción real pendientes de credenciales/remitente.
-- **CR-023 · Google/Microsoft · IMPLEMENTADOS, ACTIVACIÓN PENDIENTE.** Code/PKCE/state/nonce/JWT y vinculación explícita. Se requieren aplicaciones registradas y prueba real con proveedores; no cuenta como SSO institucional validado.
+- **CR-023 · Google/Microsoft · IMPLEMENTADOS, OPCIONES INACTIVAS OCULTAS.** Code/PKCE/state/nonce/JWT y vinculación explícita. Activación opcional fuera del alcance actual; si se retoma, requiere aplicaciones registradas y prueba real. No cuenta como SSO institucional validado.
 - **CR-024 · Skill propia · COMPLETADA.** `.agents/skills/dondequedo-review`, referencias, helper probado y validación estructural; uso independiente del revisor registrado en la ronda lifecycle.
 - **CR-025 · Contraseña · COMPLETADA.** Mayúscula y número en servidor, 12–128 caracteres, confirmación en creación/reset y botones mostrar/ocultar en web.
 
@@ -40,11 +47,11 @@ Pendiente humano: confirmar el envío inicial, ensayar, defender el proyecto, as
 
 ## Posteriores — prioridad P1
 
-- **CR-011 · Notificaciones · BANDEJA INTERNA COMPLETADA.** Coincidencias y reclamaciones, aislamiento por destinatario, lectura y eventos idempotentes. Avisos por correo externo y reintentos duraderos siguen pendientes; el correo actual cubre verificación/reset.
+- **CR-011 · Notificaciones · BANDEJA INTERNA COMPLETADA.** Coincidencias y reclamaciones, aislamiento por destinatario, lectura y eventos idempotentes. Papelera reversible y permisos por destinatario añadidos en #11. Reintentos duraderos y correo de coincidencias están implementados; recepción externa aún pendiente de Brevo.
 - **CR-012 · Reportes vinculados y métricas · IMPLEMENTADO.** Personal vincula pérdida del reclamante aprobado con hallazgo; cierre de ambos, auditoría/avisos atómicos y métricas distinguiendo pares/entregas sin vínculo. Falta recopilar datos de un piloto real.
-- **CR-013 · CI y despliegue · CI Y DOCKER LOCAL COMPLETADOS.** GitHub Actions aprobó 112 pruebas Python, 6 Node, validación y build/smoke. Docker local en 8780 con persistencia; HTTPS/Caddy preparado. Hosting público, dominio y credenciales externas pendientes.
+- **CR-013 · CI y despliegue · COMPLETADO EN NUBE.** GitHub Actions con pruebas y build/smoke; Railway Free público y Supabase privado verificados, incluida persistencia después de reiniciar. Evidencia en docs/evidence/railway-public-verification-2026-12-14.json. Brevo sigue pendiente de activación externa.
 - **CR-014 · Remoto, issues y PRs · COMPLETADO.** Repositorio público rodriguezac/DondeQuedo, cuatro issues y PR #5 real con CI.
 - **CR-016 · Presentación · PREPARADA.** Cinco diapositivas editables, arquitectura original/final, cuatro evidencias y guion de 3:40 con demo aislada e IA real persistida. Ensayo personal y exposición pendientes de la estudiante.
 - **CR-017 · Evidencia final · PREPARADA.** Diagrama final PNG/SVG/draw.io, documentación, trazabilidad, capturas y tests; entrega al profesor y confirmación de fecha pendientes de la estudiante.
 
-Próximo orden: activar/probar proveedores externos si se requieren, mejorar E02 y ampliar evaluación, configurar hosting público si se requiere, ensayar y realizar la entrega. No se da por cerrado ningún trabajo pendiente para cumplir solo con el nombre del entregable.
+Próximo orden: activar/probar Brevo, evaluar Gemini y revisar E02, actualizar presentación, ensayar y realizar la entrega. No se da por cerrado ningún trabajo pendiente para cumplir solo con el nombre del entregable.

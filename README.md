@@ -35,7 +35,7 @@ Una misma cuenta de la comunidad puede reportar pérdidas y hallazgos. El perfil
 - **Coincidencias con IA:** comparación de descripciones y fotografías, con una explicación de similitudes y diferencias.
 - **Reclamaciones:** envío de información privada que ayude a demostrar la propiedad y consulta del estado de la solicitud.
 - **Gestión de devoluciones:** revisión de reclamaciones, vinculación de pérdida y hallazgo y cierre de ambos reportes al registrar la entrega.
-- **Notificaciones:** avisos de coincidencias al dueño de la búsqueda y a quien reportó la pérdida; correo al email registrado de esta última persona, mediante SMTP configurado o buzón privado local. Avisos internos para cambios en las reclamaciones.
+- **Notificaciones:** avisos de coincidencias al dueño de la búsqueda y a quien reportó la pérdida; correo al email registrado de esta última persona, mediante SMTP configurado o buzón privado local. Avisos internos para cambios en las reclamaciones, papelera para eliminarlos de tu bandeja y opción Deshacer.
 - **Indicadores:** consulta de recuperaciones y tiempos de devolución para el personal responsable.
 
 ## ¿Cómo funciona?
@@ -61,7 +61,7 @@ La IA ofrece sugerencias; no acredita la propiedad ni aprueba reclamaciones o en
 - **Backend:** Python, API HTTP y servidor ASGI con Uvicorn para despliegue.
 - **Persistencia:** SQLite y almacenamiento privado de fotografías.
 - **IA:** Ollama, Gemma 3 con visión y SDK oficial de MCP.
-- **Autenticación:** Argon2id para contraseñas, sesiones y permisos validados en el servidor; integraciones OIDC para Google y Microsoft.
+- **Autenticación:** Argon2id para contraseñas, sesiones y permisos validados en el servidor; integraciones OIDC para Google y Microsoft, ocultas en la interfaz mientras estén inactivas.
 - **Despliegue y calidad:** Docker, Docker Compose, Caddy, GitHub Actions, unittest, Node.js y axe-core.
 
 ## Instalación y ejecución

@@ -290,3 +290,14 @@ Se añadió al prompt una instrucción más explícita sobre contradicciones dis
 **Corrección del arnés:** la prueba adicional de espera/error utilizó inicialmente el mismo nombre para opciones del fixture y opciones de fetch, por lo que no activaba la respuesta simulada de rechazo. Se corrigió ese sombreado, sin cambiar el comportamiento del producto. Las catorce pruebas Node (cuatro nuevas) y sintaxis/diff quedaron aprobadas antes de integrar o desplegar.
 
 **Publicación y navegador real:** PR #10 integrado tras CI aprobada (134 pruebas Python y catorce Node). Railway recibió el commit 538b030; el SHA-256 del auth.js servido públicamente coincidió con el archivo corregido. En una pestaña IAB aislada se cambió registro→login, se comprobó confirmation.disabled=true y willValidate=false, y se inició sesión con una cuenta ficticia existente: el botón mostró Entrando… y navegó a /app. Se cerró la sesión de prueba y su pestaña. No se cambió la contraseña ni se envió el formulario de la usuaria.
+
+
+## Registro 020 — 14 de diciembre de 2026 — Papelera de avisos y opciones de acceso reales
+
+**Dirección humana:** Angélica solicitó un icono para borrar avisos, quitar Google/Microsoft si todavía no permiten entrar y actualizar los issues. Se comprobó /api/auth/config público: ambos proveedores=false. Su activación deja de ser una tarea exigida por la usuaria en esta etapa; no se elimina el código OIDC ni se presenta como SSO activo.
+
+**Apoyo del agente:** añadir dismissed_at mediante migración aditiva compatible con SQLite y PostgreSQL; endpoints POST dismiss/restore con sesión, CSRF y destinatario. La eliminación reversible conserva event_key/read_at y evita resurrección por eventos repetidos; el listado y contador excluyen avisos eliminados. Añadir papelera SVG de 44px con nombre accesible, Deshacer, foco y anuncio de resultado. Un contador de versión evita que una consulta antigua del sondeo vuelva a mostrar un aviso borrado. Ocultar por defecto los controles sociales y mostrar solo proveedores cuyo estado sea true, tanto en login como en vinculación.
+
+**Issues y documentos:** actualizar #1 infraestructura completada, reabrir #2 para adaptar presentación a la nube/ensayo, precisar que #3 es E02 histórico de Ollama, enfocar #4 en Brevo. Crear #11 para estos cambios y #12 para ampliar evaluación Gemini con objetos ficticios. Sincronizar backlog, API y criterios con publicación pública y nuevo alcance de proveedores. No se declara exposición, entrega o recepción de correo realizada.
+
+**Validación inicial:** 141 pruebas Python aprobadas con PostgreSQL local aislado (34.963s), diecinueve Node y sintaxis/diff. Pruebas nuevas: migración de esquema anterior, aislamiento incluso frente al personal, CSRF/HTTP, idempotencia, conservación de lectura y contador, restauración, consulta antigua concurrente y visibilidad condicional de proveedores. La publicación y comprobación en web quedan pendientes en este punto.
