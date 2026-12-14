@@ -360,3 +360,30 @@ test('photo form accepts five files, blocks six and keeps add-photo available un
   assert.equal(s.$('#detail-content').innerHTML.includes('id="detail-photo-input"'),count<5);
  }
 });
+
+test('phone JPEG photos are decoded, oriented and resized sequentially before upload',async()=>{
+ const s=setup(),closed=[],draws=[];let active=0;
+ s.ctx.createImageBitmap=async(file,options)=>{assert.equal(options.imageOrientation,'from-image');assert.equal(++active,1);return {width:5712,height:4284,close(){active--;closed.push(file.name);}};};
+ s.ctx.document.createElement=()=>({width:0,height:0,getContext(){return {drawImage(...args){draws.push(args.slice(1));}};},toBlob(callback,mime,quality){assert.equal(mime,'image/jpeg');assert.equal(quality,0.88);callback({type:mime,size:300000});}});
+ const files=Array.from({length:4},(_,i)=>({name:`HDR-${i}.JPG`,type:'image/jpeg',size:3000000}));
+ const result=await s.ctx.preparePhotos(files);
+ assert.equal(result.length,4);assert.equal(closed.length,4);assert.equal(active,0);
+ assert.deepEqual(draws,Array.from({length:4},()=>[0,0,2560,1920]));
+});
+
+test('photo preparation rejects decode/encoding errors and releases decoded memory',async()=>{
+ const s=setup();let closed=0;
+ s.ctx.createImageBitmap=async()=>({width:100,height:100,close(){closed++;}});
+ s.ctx.document.createElement=()=>({getContext(){return {drawImage(){}};},toBlob(callback){callback(null);}});
+ await assert.rejects(s.ctx.preparePhotos([{type:'image/jpeg',size:100}]),/preparar una fotografía/);assert.equal(closed,1);
+ s.ctx.createImageBitmap=async()=>{throw Error('decode');};
+ await assert.rejects(s.ctx.preparePhotos([{type:'image/jpeg',size:100}]),/preparar una fotografía/);
+ assert.equal(closed,1);
+});
+
+test('PNG and WebP keep server validation and six photos fail before decoding',async()=>{
+ const s=setup();let decoded=0;s.ctx.createImageBitmap=async()=>{decoded++;throw Error();};
+ const files=[{type:'image/png',size:100},{type:'image/webp',size:100}];
+ const result=await s.ctx.preparePhotos(files);assert.equal(result[0],files[0]);assert.equal(result[1],files[1]);
+ await assert.rejects(s.ctx.preparePhotos(Array(6).fill({type:'image/jpeg',size:100})),/hasta 5/);assert.equal(decoded,0);
+});
