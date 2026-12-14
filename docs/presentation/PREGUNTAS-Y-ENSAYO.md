@@ -9,11 +9,11 @@ La guía del profesor asigna 60 % a presentación y respuestas. Uso este materia
 - **0:55–1:40:** arquitectura original/final, MCP y nube actual.
 - **1:40–2:15:** mi dirección, roles de agentes, cuatro entregables y AI Development Log.
 - **2:15–3:40:** demo con coincidencia ya preparada, revisión humana, vínculo y devolución.
-- **3:40–4:00:** margen para cambios de ventana o una transición lenta. No llenes ese margen con otra lámina.
+- **3:40–4:00:** margen para cambios de ventana o una transición lenta. No lleno ese margen con otra lámina.
 
-Haz al menos un ensayo completo con cronómetro. Si excede cuatro minutos, reduce explicación repetida antes de recortar la demostración esencial. Preabre la sesión de estudiante, la de responsable y los enlaces del repositorio. Compruebo la conexión a la aplicación pública y mi respaldo local y no dependas de regenerar IA durante la exposición.
+Hago al menos un ensayo completo con cronómetro. Si excedo cuatro minutos, reduzco explicaciones repetidas antes de recortar la demostración esencial. Preabro las sesiones de comunidad y responsable y los enlaces del repositorio. Compruebo mi conexión y mi respaldo local; no dependo de regenerar IA durante la exposición.
 
-## Preguntas que debes poder responder
+## Preguntas que debo poder responder
 
 ### ¿Qué problema resuelve y para quién?
 
@@ -82,7 +82,7 @@ Ampliaría evaluación con fotografías naturales y casos adversariales, dominio
 ## Controles de entrega y exposición
 
 - Confirmar que tema, outcome y arquitectura original fueron enviados previamente al profesor.
-- Exportar las cinco láminas desde el visor a PowerPoint si lo necesitas para exponer y comprobarlas en el equipo de presentación.
+- Exportar las cinco láminas desde el visor a PowerPoint si lo necesito para exponer y comprobarlas en el equipo de presentación.
 - Verificar acceso al repositorio y que los enlaces abran sin depender de una sesión privada.
 - Abrir la demo de presentación según README de esta carpeta y revisar sus cuentas ficticias sin mostrar contraseñas en el proyector.
 - Confirmar la fecha efectiva en Teams: el PDF indica exposición 14 de diciembre y entrega 16 a las 5:30 p. m.; la consulta histórica de Teams mostró plazo más temprano.
