@@ -31,7 +31,7 @@ STATIC['/a11y/axe.min.js'] = ('a11y/axe.min.js','text/javascript')
 STATIC['/assets/hero-objects.png'] = ('assets/hero-objects.png','image/png')
 
 
-def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *, public_origin=None, local_deployment=False):
+def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *, public_origin=None, local_deployment=False, healthcheck_hosts=()):
     notifications = NotificationStore(service)
     if public_origin is not None:
         from .deployment import validate_public_origin
@@ -103,14 +103,16 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *,
         def dispatch(self):
             try:
                 host = self.headers.get('Host','')
+                url = urlsplit(self.path)
+                path = url.path
                 allowed = {urlsplit(public_origin).netloc} if public_origin else {f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
+                if self.command == 'GET' and path == '/health':
+                    allowed.update(healthcheck_hosts)
                 if host not in allowed:
                     raise DomainError('Host no permitido',403)
                 if self.command == 'POST':
                     if self.headers.get('Origin') != (public_origin or 'http://'+host) or self.headers.get('Sec-Fetch-Site') == 'cross-site':
                         raise DomainError('Origen no permitido',403)
-                url = urlsplit(self.path)
-                path = url.path
                 if self.command == 'GET' and path == '/health':
                     return self.send(200,{'status':'ok','authentication':'sessions','ai_configured':True})
                 if self.command == 'GET' and path in STATIC:

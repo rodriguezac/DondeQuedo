@@ -45,6 +45,13 @@ def trusted_proxy_ips(value):
         raise ValueError('DQ_TRUSTED_PROXY_IPS solo admite IPs literales exactas') from None
 
 
+def configured_public_origin(*, allow_local=False):
+    railway_domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')
+    value = (os.environ.get('DQ_PUBLIC_ORIGIN') or os.environ.get('RENDER_EXTERNAL_URL')
+             or ('https://'+railway_domain if railway_domain else ''))
+    return validate_public_origin(value, allow_local=allow_local)
+
+
 class HandlerApplication:
     """Bounded ASGI transport for the existing synchronous route implementation."""
     def __init__(self, handler, close=None, *, trusted_proxies=()):
@@ -170,7 +177,7 @@ def create_application():
     if mode not in ('production', 'local'):
         raise ValueError('DQ_DEPLOY_MODE inválido')
     proxies = trusted_proxy_ips(os.environ.get('DQ_TRUSTED_PROXY_IPS', ''))
-    origin = validate_public_origin(os.environ.get('DQ_PUBLIC_ORIGIN') or os.environ.get('RENDER_EXTERNAL_URL', ''), allow_local=mode == 'local')
+    origin = configured_public_origin(allow_local=mode == 'local')
     if os.environ.get('DQ_BASE_URL', origin).rstrip('/') != origin:
         raise ValueError('DQ_BASE_URL debe coincidir con DQ_PUBLIC_ORIGIN')
     raw_data = Path(os.environ.get('DQ_DATA_DIR', '/data'))
@@ -184,10 +191,11 @@ def create_application():
     os.environ['DQ_MAILBOX_DIR'] = str(data / 'private-mailbox')
     os.umask(0o077)
     database_url=os.environ.get('DQ_DATABASE_URL','')
-    cloud=os.environ.get('RENDER')=='true'
+    railway=bool(os.environ.get('RAILWAY_ENVIRONMENT_ID'))
+    cloud=os.environ.get('RENDER')=='true' or railway
     from .database import is_postgres
     if (cloud and not database_url) or (database_url and not is_postgres(database_url)):
-        raise ValueError('Render requiere DQ_DATABASE_URL; no se permite SQLite efímero')
+        raise ValueError('La nube requiere DQ_DATABASE_URL; no se permite SQLite efímero')
     service = Service(database_url or data / 'app.sqlite3')
     if not database_url:
         (data / 'app.sqlite3').chmod(0o600)
@@ -198,7 +206,7 @@ def create_application():
         object_store=SupabasePhotos(os.environ.get('DQ_SUPABASE_URL',''),
             os.environ.get('DQ_SUPABASE_SERVICE_ROLE_KEY',''),os.environ.get('DQ_SUPABASE_BUCKET','dondequedo-photos'))
     elif cloud:
-        raise ValueError('Render requiere almacenamiento privado Supabase')
+        raise ValueError('La nube requiere almacenamiento privado Supabase')
     media = MediaStore(service, data / 'private-photos',object_store=object_store)
     mailer = Mailer.from_env(base_urlfallback=origin, service=service if database_url else None)
     oauth = OAuthStore(auth, base_url=origin)
@@ -210,7 +218,7 @@ def create_application():
         from .cloud_ai import GeminiDemoModel
         cloud_model=GeminiDemoModel(os.environ.get('DQ_GEMINI_API_KEY',''),os.environ.get('DQ_GEMINI_MODEL','gemini-3.5-flash-lite'))
     elif cloud:
-        raise ValueError('Render requiere un proveedor de IA en la nube')
+        raise ValueError('La nube requiere un proveedor de IA en la nube')
     matching = MatchingService(service, media, cloud_model=cloud_model, model=os.environ.get('DQ_MODEL', 'gemma3:4b'),
         ollama_url=os.environ.get('DQ_OLLAMA_URL', 'http://127.0.0.1:11434'),
         allow_container_ollama=os.environ.get('DQ_OLLAMA_ALLOW_CONTAINER') == '1', mailer=mailer)
@@ -218,7 +226,8 @@ def create_application():
         matching.close()
         mailer.close()
     return HandlerApplication(make_app_handler(service, auth, media, matching, mailer, oauth,
-                                               public_origin=origin, local_deployment=mode == 'local'), close, trusted_proxies=proxies)
+                                               public_origin=origin, local_deployment=mode == 'local',
+                                               healthcheck_hosts=('healthcheck.railway.app',) if railway else ()), close, trusted_proxies=proxies)
 
 
 def main():

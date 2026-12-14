@@ -7,7 +7,6 @@ RUN pip install --no-cache-dir -r requirements-lock.txt \
     && mkdir /data && chown dondequedo:dondequedo /data
 COPY campus_recupera ./campus_recupera
 USER 10001:10001
-VOLUME ["/data"]
 EXPOSE 8766
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["python", "-m", "campus_recupera.healthcheck"]
 CMD ["python", "-m", "campus_recupera.deployment"]
