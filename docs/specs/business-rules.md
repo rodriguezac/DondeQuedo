@@ -27,3 +27,5 @@
 Los criterios CA-01…15 y su estado se mantienen en [acceptance-criteria.md](acceptance-criteria.md), con referencia a pruebas y límites. Las capacidades ya implementadas no se enumeran como pendientes del MVP.
 
 La verificación escrita y la decisión del personal no prueban automáticamente la propiedad física: el personal aplica el procedimiento universitario y registra la entrega. El prototipo trabaja para un campus; no implementa multitenencia entre instituciones.
+
+- BR-15. Una coincidencia persistida entre una pérdida y un hallazgo abiertos genera un aviso para el usuario registrado que reportó la pérdida y prepara un correo a su email de cuenta. Se aplica en ambos sentidos de búsqueda, deduplicado por pareja. El correo no incluye contactos de terceros ni prueba privada ni confirma propiedad. El transporte local no realiza entrega externa; SMTP requiere configuración.

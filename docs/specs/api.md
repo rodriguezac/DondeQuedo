@@ -90,8 +90,12 @@ Son únicamente dos herramientas de lectura; no hay operaciones MCP de aprobar/d
 
 Forma `{ "error": "mensaje" }`: 400 validación; 401 sesión ausente/caducada; 403 permisos/Origin/CSRF; 404 recurso; 409 estado o duplicado; 413 tamaño; 415 formato de contenido; 429 límite de acceso/cola; 503 modelo/servicio no disponible. Un fallo del análisis conserva reportes y permite reintentar.
 
-Pendientes: paginación completa, OpenAPI, activación real de Google/Microsoft/SMTP, notificaciones por correo, evaluación ampliada con fotografías naturales y hosting HTTPS público. Verificación, recuperación, vínculo pérdida-hallazgo y perfil ASGI/HTTPS ya están implementados.
+Pendientes: paginación completa, OpenAPI, activación real de Google/Microsoft/SMTP, confirmación de recepción de correos de coincidencia con SMTP real, evaluación ampliada con fotografías naturales y hosting HTTPS público. Verificación, recuperación, vínculo pérdida-hallazgo y perfil ASGI/HTTPS ya están implementados.
 
 ## Compatibilidad con demostraciones anteriores
 
 `demo_server.py` conserva actores ficticios y `X-Demo-Role` en **8767**, base `var/demo-web.sqlite3`, frontend separado en `demo_web/`; no es la aplicación autenticada ni prueba de IA. `server.py` conserva la API antigua de tokens de desarrollo. No confundir sus credenciales o contratos con sesiones de `app_server.py`.
+
+### Destinatarios de coincidencias
+
+Al completar una búsqueda se conserva match.completed para su dueño. Por cada pareja pérdida/hallazgo abierta, match.found notifica a quien registró la pérdida, con destino `/app?object=<hallazgo>`. Se prepara correo a su email de cuenta mediante el transporte configurado, fuera de la transacción de resultados. La deduplicación se mantiene por pareja, independientemente del sentido de la búsqueda. No se exponen emails entre usuarios ni se cambia el proceso de reclamación humana.

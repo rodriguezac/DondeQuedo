@@ -164,6 +164,18 @@ class Mailer:
         self._send(self._message(recipient, name, 'Tu contraseña de DóndeQuedó fue actualizada',
             'La contraseña de tu cuenta se actualizó y las sesiones anteriores se cerraron. Si no realizaste este cambio, solicita una recuperación de contraseña desde la página de acceso de DóndeQuedó. Nunca responderemos pidiendo tu contraseña.'))
 
+    def send_match_found(self, recipient, name, found_report_id):
+        if not isinstance(found_report_id, str) or not re.fullmatch(r'[0-9a-f]{32}', found_report_id):
+            raise MailDeliveryError('No se pudo preparar el correo')
+        link = self.base_url+'/app?object='+found_report_id
+        self._send(self._message(recipient, name, 'Hay una posible coincidencia para tu objeto perdido',
+            'Encontramos un reporte de un objeto encontrado que podría corresponder a tu pérdida. '
+            'Es una sugerencia de similitud; la propiedad requiere verificación humana.\n\n'
+            'Inicia sesión con tu cuenta para revisar el objeto:\n'+link+'\n\n'
+            'Si crees que es tuyo, selecciona «Creo que es mío» y aporta un detalle privado. '
+            'El personal responsable revisará la reclamación y registrará la entrega. '
+            'No respondas a este correo con contraseñas ni pruebas de propiedad.'))
+
     def flush(self, timeout=15):
         """Solo operación local de administración/pruebas, nunca un endpoint público."""
         with self._lock:

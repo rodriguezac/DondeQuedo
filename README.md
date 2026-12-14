@@ -33,7 +33,7 @@ Una misma cuenta de la comunidad puede reportar pérdidas y hallazgos. El perfil
 - **Coincidencias con IA:** comparación de descripciones y fotografías, con una explicación de similitudes y diferencias.
 - **Reclamaciones:** envío de información privada que ayude a demostrar la propiedad y consulta del estado de la solicitud.
 - **Gestión de devoluciones:** revisión de reclamaciones, vinculación de pérdida y hallazgo y cierre de ambos reportes al registrar la entrega.
-- **Notificaciones internas:** avisos de coincidencias y cambios en las reclamaciones.
+- **Notificaciones:** avisos de coincidencias al dueño de la búsqueda y a quien reportó la pérdida; correo al email registrado de esta última persona, mediante SMTP configurado o buzón privado local. Avisos internos para cambios en las reclamaciones.
 - **Indicadores:** consulta de recuperaciones y tiempos de devolución para el personal responsable.
 
 ## ¿Cómo funciona?
@@ -106,7 +106,7 @@ El registro web crea cuentas de la comunidad. Para crear personal autorizado, ej
   --name "Responsable" --email "responsable@example.test"
 ```
 
-La herramienta solicita y confirma la contraseña de forma interactiva.
+La herramienta solicita y confirma la contraseña de forma interactiva. Después, inicia sesión en `/login` con esa cuenta: aparecerá «Panel del responsable» e «Indicadores». El registro público nunca concede este rol.
 
 ### Ejecutar con Docker
 
@@ -126,7 +126,7 @@ La aplicación guarda su base de datos, fotografías y buzones de desarrollo den
 
 La plantilla [`.env.example`](.env.example) documenta las variables de correo y proveedores de identidad. La aplicación lee variables de entorno y **no carga automáticamente archivos `.env`**. Las credenciales deben permanecer fuera de Git.
 
-En desarrollo, los mensajes de verificación y recuperación se guardan en un buzón local. El envío por SMTP y el acceso con Google o Microsoft requieren configuración externa. Consulta la [guía de correo e inicio de sesión](docs/CONFIGURACION-CORREO-SSO.md).
+En desarrollo, los mensajes de verificación, recuperación y coincidencias se guardan en un buzón local. El envío por SMTP y el acceso con Google o Microsoft requieren configuración externa. Consulta la [guía de correo e inicio de sesión](docs/CONFIGURACION-CORREO-SSO.md).
 
 ## Pruebas
 

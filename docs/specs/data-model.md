@@ -51,3 +51,7 @@ Un worker procesa hasta tres ejecuciones totales activas/en cola. En el arranque
 ## Evolución pendiente
 
 Activación externa de Google/Microsoft y SMTP, migraciones versionadas y evaluación con fotografías naturales. Verificación, recuperación, avisos, vínculo pérdida-hallazgo y métricas están implementados (ver extensión 0.4 al inicio). La evaluación real de seis pares sintéticos obtuvo 5/6 criterios, con falso positivo E02; no mide precisión poblacional. Evidencia y límites en `../evidence/`.
+
+## Cola de avisos de coincidencias
+
+`match_alerts(lost_report_id, found_report_id, user_id, mail_queued)` tiene clave primaria compuesta por pérdida/hallazgo. Se inserta junto al aviso interno y resultados; el correo se prepara después de confirmar la transacción. user_id corresponde al reporter_id real de la pérdida; el email y nombre se consultan en users al despachar y no se añaden al resultado público. mail_queued indica aceptación por el transporte, no entrega confirmada. Los pendientes se recuperan al iniciar/completar búsquedas y solo si ambos reportes siguen abiertos. Ver límites SMTP/reintento en CONFIGURACION-CORREO-SSO.md.

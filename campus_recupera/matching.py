@@ -83,7 +83,7 @@ class ModelFailure(Exception):
 
 
 class MatchingService:
-    def __init__(self, service, media, model='gemma3:4b', ollama_url='http://127.0.0.1:11434', *, allow_container_ollama=False):
+    def __init__(self, service, media, model='gemma3:4b', ollama_url='http://127.0.0.1:11434', *, allow_container_ollama=False, mailer=None):
         parsed = urlsplit(ollama_url)
         try:
             port = parsed.port
@@ -95,6 +95,7 @@ class MatchingService:
                 or parsed.path not in ('', '/') or parsed.query or parsed.fragment):
             raise ValueError('El modelo debe ser loopback o el servicio ollama explícitamente habilitado')
         self.service = service
+        self.mailer = mailer
         NotificationStore(service)
         self.media = media
         self.model = model
@@ -115,6 +116,11 @@ class MatchingService:
                     steps TEXT NOT NULL DEFAULT '[]', error TEXT, model TEXT NOT NULL,
                     created_at TEXT NOT NULL, updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS match_alerts (
+                    lost_report_id TEXT NOT NULL, found_report_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL, mail_queued INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY(lost_report_id,found_report_id)
+                );
                 CREATE INDEX IF NOT EXISTS match_runs_source ON match_runs(source_report_id,created_at);
                 CREATE TABLE IF NOT EXISTS matches (
                     id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES match_runs(id),
@@ -128,6 +134,8 @@ class MatchingService:
             # interrumpidas por reinicio; nunca dejarlas bloqueadas como queued/running.
             db.execute("UPDATE match_runs SET status='failed',error=?,updated_at=? WHERE status IN ('queued','running')",
                        ('La ejecución anterior se interrumpió. Puedes volver a intentar.', timestamp()))
+
+        self.dispatch_match_mail()
 
     def _request(self, path, payload=None, timeout=5):
         data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode()
@@ -379,6 +387,59 @@ class MatchingService:
                     type='match.completed',title='Tu búsqueda de coincidencias terminó',
                     message=(f'Encontramos {len(matches)} posibles coincidencias. Revisa las similitudes y diferencias.' if matches else 'La búsqueda terminó sin coincidencias suficientes. Puedes continuar explorando.'),
                     target_path='/app?view=matches&source='+run['source_report_id'])
+                self._notify_lost_owners(db, run['source_report_id'], matches)
+        self.dispatch_match_mail()
+
+    def _notify_lost_owners(self, db, source_id, matches):
+        if not NotificationStore._has_users(db):
+            return
+        source = db.execute('SELECT * FROM reports WHERE id=?', (source_id,)).fetchone()
+        if source is None or source['status'] != 'open':
+            return
+        for match in matches:
+            candidate = db.execute('SELECT * FROM reports WHERE id=?', (match['candidate_report_id'],)).fetchone()
+            if (candidate is None or candidate['status'] != 'open' or candidate['id'] == source['id']
+                    or candidate['kind'] == source['kind']):
+                continue
+            lost, found = (source, candidate) if source['kind'] == 'lost' else (candidate, source)
+            user = db.execute('SELECT id FROM users WHERE id=?', (lost['reporter_id'],)).fetchone()
+            if user is None:
+                continue
+            event = 'match.pair:'+lost['id']+':'+found['id']
+            NotificationStore.insert_into(db, user['id'], event_key=event, type='match.found',
+                title='Hay una posible coincidencia para tu objeto perdido',
+                message='Revisa el objeto encontrado y sus detalles. Si crees que es tuyo, envía una reclamación para revisión del personal responsable.',
+                target_path='/app?object='+found['id'])
+            db.execute('INSERT INTO match_alerts(lost_report_id,found_report_id,user_id) VALUES(?,?,?) '
+                       'ON CONFLICT(lost_report_id,found_report_id) DO NOTHING',
+                       (lost['id'], found['id'], user['id']))
+
+    def dispatch_match_mail(self):
+        """Queue email after the domain transaction; retry preparation at startup/next run.
+
+        mail_queued means accepted by the mail transport, never confirmed delivery.
+        SMTP errors retain the private .eml using the existing mailer behavior.
+        """
+        if self.mailer is None:
+            return
+        from .mailer import MailDeliveryError
+        with self._lock:
+            with self.service.connection() as db:
+                if not NotificationStore._has_users(db):
+                    return
+                pending = db.execute('SELECT a.*,u.email,u.name FROM match_alerts a '
+                    'JOIN users u ON u.id=a.user_id '
+                    'JOIN reports l ON l.id=a.lost_report_id JOIN reports f ON f.id=a.found_report_id '
+                    "WHERE a.mail_queued=0 AND l.status='open' AND f.status='open'").fetchall()
+            for row in pending:
+                try:
+                    self.mailer.send_match_found(row['email'], row['name'], row['found_report_id'])
+                except (MailDeliveryError, OSError):
+                    continue  # Notification and matches remain committed; no sensitive error output.
+                with self.service.connection() as db:
+                    db.execute('UPDATE match_alerts SET mail_queued=1 WHERE lost_report_id=? AND found_report_id=?',
+                               (row['lost_report_id'], row['found_report_id']))
+
 
     def close(self):
         with self._lock:

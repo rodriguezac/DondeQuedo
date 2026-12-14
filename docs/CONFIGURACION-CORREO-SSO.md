@@ -41,3 +41,11 @@ El acceso externo crea un miembro, nunca personal. Google debe confirmar `email_
 Las pruebas verifican firmas RSA, issuer/audience/expiración/nonce, PKCE, state, repetición y permisos con intercambio HTTP/JWK simulado. No sustituyen probar las aplicaciones registradas con los proveedores. El servidor actual continúa siendo local; activar variables no convierte `http.server` en un despliegue de producción.
 
 Referencias de seguridad aplicadas: [OWASP recuperación](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html), [PyJWT](https://pyjwt.readthedocs.io/en/stable/usage.html).
+
+## Correos de coincidencias
+
+Una coincidencia persistida entre reportes abiertos de pérdida y hallazgo crea un aviso interno para la cuenta que registró la pérdida y prepara un correo a su email registrado, tanto si la búsqueda parte del hallazgo como de la pérdida. El enlace abre el hallazgo y exige iniciar sesión. No incluye correo del otro usuario, evidencia privada ni texto libre generado por el modelo.
+
+Cada pareja pérdida/hallazgo genera un solo aviso y una sola preparación de correo durante el funcionamiento normal, aunque se repita la búsqueda en sentido inverso. La tabla privada match_alerts conserva el trabajo pendiente: si falla la preparación, se reintenta al iniciar el servicio o completar otra búsqueda. mail_queued solo confirma aceptación por el transporte, no entrega al buzón. Como en otros envíos SMTP, un fallo posterior conserva el .eml privado y requiere revisión manual. Un cierre abrupto entre preparar el mensaje y marcarlo puede producir un duplicado al recuperar; no se promete entrega exactamente una vez.
+
+El transporte local no envía al correo real. Para probar recepción externa, configurar SMTP y un remitente autorizado. Las pruebas automatizadas usan un buzón temporal y no contactan personas reales. No se envían retroactivamente avisos para coincidencias históricas anteriores a esta función.

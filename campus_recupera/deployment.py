@@ -191,7 +191,7 @@ def create_application():
     oauth = OAuthStore(auth, base_url=origin)
     matching = MatchingService(service, media, model=os.environ.get('DQ_MODEL', 'gemma3:4b'),
         ollama_url=os.environ.get('DQ_OLLAMA_URL', 'http://127.0.0.1:11434'),
-        allow_container_ollama=os.environ.get('DQ_OLLAMA_ALLOW_CONTAINER') == '1')
+        allow_container_ollama=os.environ.get('DQ_OLLAMA_ALLOW_CONTAINER') == '1', mailer=mailer)
     def close():
         matching.close()
         mailer.close()
