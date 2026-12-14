@@ -1,0 +1,23 @@
+{
+  "synthetic_data": true,
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "result": {
+    "report_id": "e79332bcc3ce54b89052af87bd7319be",
+    "object_type": "botella",
+    "colors": [
+      "azul",
+      "negro",
+      "blanco",
+      "plateado"
+    ],
+    "distinctive_features": [
+      "tapa negra",
+      "etiqueta blanca con letras ABC",
+      "raspón plateado en el lado inferior"
+    ],
+    "unknowns": []
+  },
+  "elapsed_seconds": 2.66,
+  "scope": "Un ejemplo ficticio; prueba de integración, no medición de precisión."
+}

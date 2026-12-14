@@ -94,6 +94,13 @@ def connection(database, *, readonly=False, initialize=False):
             if mode not in ('require', 'verify-ca', 'verify-full'):
                 raise ValueError('PostgreSQL remoto requiere TLS')
         kwargs = {} if parsed.hostname in ('localhost', '127.0.0.1', '::1') else {'sslmode': mode}
+        if kwargs.get('sslmode') in ('verify-ca','verify-full') and 'sslrootcert' not in parse_qs(parsed.query):
+            from pathlib import Path
+            if parsed.hostname.endswith(('.pooler.supabase.com','.supabase.co')):
+                kwargs['sslrootcert']=str(Path(__file__).parent/'certs/supabase-prod-ca-2021.crt')
+            else:
+                import certifi
+                kwargs['sslrootcert']=certifi.where()
         db = psycopg.connect(str(database), connect_timeout=10, prepare_threshold=None, **kwargs)
         try:
             if readonly:

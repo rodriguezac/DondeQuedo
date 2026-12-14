@@ -119,7 +119,7 @@ async function uploadPhotos(id,files,consent=false){for(const file of files)awai
 function matchCandidates(){
   const reports=[...(isStaff()?state.reports:state.mine)];
   if(state.selected?.can_manage&&state.selected.status==='open'&&!reports.some(report=>report.id===state.selected.id))reports.push(state.selected);
-  return reports.filter(report=>report.can_manage&&report.status==='open');
+  return reports.filter(report=>report.can_manage&&report.status==='open'&&(!state.ai.demo_only||state.ai.demo_report_ids?.includes(report.id)));
 }
 function renderMatchControls(){
   const candidates=matchCandidates();
@@ -127,15 +127,16 @@ function renderMatchControls(){
   $('#match-source').innerHTML=candidates.length?candidates.map(report=>`<option value="${report.id}">${escapeHTML(report.title)} · ${report.kind==='lost'?'Perdido':'Encontrado'}</option>`).join(''):'<option value="">Primero registra un objeto</option>';
   $('#match-source').value=state.matchSource;
   const busy=state.matchStarting||['queued','running'].includes(state.matchRun?.status);
-  const cloud=state.ai.provider==='groq';
+  const cloud=['groq','gemini'].includes(state.ai.provider);
   $('#cloud-ai-consent-label').hidden=!cloud;
+  $('#cloud-ai-consent-text').textContent=state.ai.demo_only?'Acepto enviar a Google Gemini únicamente los ejemplos ficticios de la demo. Google puede revisar estos datos y usarlos para mejorar sus modelos.':'Acepto enviar las descripciones y fotografías autorizadas a Groq para buscar similitudes. Las pruebas privadas de reclamación no se envían.';
   $('#start-matching').disabled=!state.matchSource||!state.ai.available||busy||(cloud&&!$('#cloud-ai-consent').checked);
   $('#start-matching').classList.toggle('is-searching',busy);
   $('#start-matching').innerHTML=busy?'<span class="match-spinner" aria-hidden="true"></span> Buscando coincidencias…':'Buscar coincidencias con IA';
   $('#match-source').disabled=busy;
   $('#match-progress').setAttribute('aria-busy',String(busy));
   $('#refresh-matching').disabled=!state.matchSource;
-  $('#ai-availability').textContent=state.ai.available?'La búsqueda compara descripciones y fotografías autorizadas. Puede tardar unos minutos.':'La búsqueda con IA no está disponible en este momento. Tus reportes siguen guardados y puedes continuar buscando manualmente.';
+  $('#ai-availability').textContent=state.ai.demo_only?(state.ai.available?'Demo con Gemini: solo objetos ficticios. Tus reportes reales no se envían a Google.':'Demo de Gemini pendiente de conexión o cuota. Tus reportes siguen disponibles.') :state.ai.available?'La búsqueda compara descripciones y fotografías autorizadas. Puede tardar unos minutos.':'La búsqueda con IA no está disponible en este momento. Tus reportes siguen guardados y puedes continuar buscando manualmente.';
 }
 function renderMatchRun(){
   const run=state.matchStarting?{status:'queued',steps:[]}:state.matchRun;

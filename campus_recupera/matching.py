@@ -185,6 +185,10 @@ class MatchingService:
 
     def start(self, actor, source_id):
         source = self._source(actor, source_id)
+        if getattr(self.cloud_model, 'demo_only', False) is True:
+            from .demo_catalog import allowed_report
+            if not allowed_report(source):
+                raise DomainError('Gemini gratuito solo analiza los objetos ficticios de la demo.', 403)
         if source['status'] != 'open':
             raise DomainError('El reporte está cerrado', 409)
         if not self.status()['available']:
@@ -305,6 +309,10 @@ class MatchingService:
         if not photos:
             return []
         data, _mime = self.media.read(actor, photos[0]['id'])
+        if getattr(self.cloud_model, 'demo_only', False) is True:
+            from .demo_catalog import allowed_image
+            if not allowed_image(report['id'], data):
+                return []
         with Image.open(io.BytesIO(data)) as original:
             image = ImageOps.exif_transpose(original).convert('RGB')
             image.thumbnail((640, 640))
@@ -328,6 +336,11 @@ class MatchingService:
             steps.append({'role': 'MCP', 'status': 'running', 'detail': 'Consultando fuente y candidatos autorizados, solo lectura.'})
             self._progress(run_id, steps)
             source, candidates = asyncio.run(self._bounded_mcp_context(actor, source_id))
+            if getattr(self.cloud_model, 'demo_only', False) is True:
+                from .demo_catalog import allowed_report
+                if not allowed_report(source):
+                    raise ModelFailure('La demo solo admite los objetos ficticios autorizados.')
+                candidates = [report for report in candidates if allowed_report(report)]
             steps[-1] = {'role': 'MCP', 'status': 'completed', 'detail': f'{len(candidates)} candidatos recuperados mediante dos herramientas de consulta.'}
             if not candidates:
                 steps.append({'role': 'Coordinador', 'status': 'completed', 'detail': 'No hay reportes abiertos de tipo opuesto para comparar.'})

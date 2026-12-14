@@ -110,7 +110,7 @@ La herramienta solicita y confirma la contraseña de forma interactiva. Después
 
 ### Publicar en Render y Supabase
 
-La opción en nube utiliza Render (Python/ASGI), Supabase PostgreSQL + Storage privado y Groq para IA multimodal. Conserva SQLite/Ollama como alternativa local. La preparación está implementada y probada con PostgreSQL real; **la activación pública y las credenciales externas siguen pendientes**. Consulta [la guía paso a paso](deploy/RENDER-SUPABASE.md) y [render.yaml](render.yaml). Las cuentas existentes se pueden importar con la herramienta de migración, sin copiar sesiones ni modificar el origen local.
+La opción en nube utiliza Render (Python/ASGI), Supabase PostgreSQL + Storage privado y Gemini para IA multimodal con objetos ficticios (Groq queda como alternativa implementada). Conserva SQLite/Ollama como alternativa local. La preparación está implementada y probada con PostgreSQL real; **la activación pública y las credenciales externas siguen pendientes**. Consulta [la guía paso a paso](deploy/RENDER-SUPABASE.md) y [render.yaml](render.yaml). Las cuentas existentes se pueden importar con la herramienta de migración, sin copiar sesiones ni modificar el origen local.
 
 ### Ejecutar con Docker
 
@@ -170,3 +170,7 @@ Proyecto final de **DSaIA-242**, **Tópicos Especiales II**, en la **Universidad
 **Autora:** Angélica Rodríguez.
 
 **Facilitador:** Regis Rivera.
+
+### Estado de publicación
+
+Supabase ya conserva los datos y fotografías privadas migrados. El despliegue público en Render sigue pendiente. Se preparó Gemini como opción gratuita exclusivamente para dos ejemplos ficticios: los reportes reales no se envían a Google. Gemini completó una búsqueda real con MCP y una sugerencia entre los ejemplos ficticios. Consulta la [guía de nube](deploy/RENDER-SUPABASE.md) para configuración y límites.

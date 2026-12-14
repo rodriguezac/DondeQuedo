@@ -30,7 +30,11 @@ class SupabasePhotos:
     def ensure_private_bucket(self):
         try:
             response = self.client.get(self.base+'/bucket/'+self.bucket, headers=self.headers)
-            if response.status_code == 404:
+            # Storage returns HTTP 400 with an embedded 404 for absent buckets.
+            missing = response.status_code == 404 or (response.status_code == 400
+                and str(response.json().get('statusCode')) == '404'
+                and response.json().get('error') == 'Bucket not found')
+            if missing:
                 response = self._request('POST','/bucket',json={'id':self.bucket,'name':self.bucket,
                     'public':False,'file_size_limit':6*1024*1024,'allowed_mime_types':['image/jpeg']})
                 return

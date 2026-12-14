@@ -24,10 +24,10 @@ services:
       - key: DQ_SUPABASE_BUCKET
         value: dondequedo-photos
       - key: DQ_AI_PROVIDER
-        value: groq
-      - key: DQ_GROQ_MODEL
-        value: qwen/qwen3.8-27b
-      - key: DQ_GROQ_API_KEY
+        value: gemini-demo
+      - key: DQ_GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: DQ_GEMINI_API_KEY
         sync: false
       - key: DQ_MAIL_TRANSPORT
         value: local
