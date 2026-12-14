@@ -140,6 +140,34 @@ class RecoveryTests(unittest.TestCase):
     def test_metrics_staff_role_checked_against_database(self):
         with self.assertRaises(DomainError):self.s.metrics(dict(self.owner,role='custodian'))
         with self.assertRaises(DomainError):self.s.metrics(self.owner)
+    def test_custodian_sees_claimant_details_and_pickup_instructions_without_leaking_to_members(self):
+        staff_view=self.s.list_claims(self.staff)[0]
+        self.assertEqual(staff_view['claimant_name'],'Dueña')
+        self.assertEqual(staff_view['claimant_email'],'owner@example.test')
+        self.assertEqual(staff_view['report_description'],'Azul')
+        self.assertEqual(staff_view['report_category'],'Botellas')
+        member_view=self.s.list_claims(self.owner)[0]
+        self.assertNotIn('claimant_email',member_view)
+        self.assertNotIn('claimant_name',member_view)
+        with self.assertRaises(DomainError):
+            self.s.review_claim(self.staff,self.claim['id'],'approved','x'*601)
+        instructions='Retira en oficina de Bienestar de 8:00 a 16:00 con carné universitario.'
+        approved=self.s.review_claim(self.staff,self.claim['id'],'approved',instructions)
+        self.assertEqual(approved['pickup_instructions'],instructions)
+        self.assertEqual(self.s.get_claim(self.owner,self.claim['id'])['pickup_instructions'],instructions)
+        notice=self.n.list(self.owner)['items'][0]
+        self.assertIn('instrucciones de retiro',notice['message'])
+        self.assertNotIn('DETALLE PRIVADO',json.dumps(notice))
+        self.assertNotIn('owner@example.test',json.dumps(notice))
+    def test_recovery_candidates_preloads_on_pending_while_link_requires_approval(self):
+        self.assertEqual(self.s.recovery_candidates(self.staff,self.claim['id'])[0]['id'],self.lost['id'])
+        with self.assertRaises(DomainError):
+            self.s.link_reports(self.staff,self.lost['id'],self.found['id'])
+        self.approve()
+        self.s.link_reports(self.staff,self.lost['id'],self.found['id'])
+        linked=self.s.list_claims(self.staff)[0]
+        self.assertEqual(linked['linked_lost_report_id'],self.lost['id'])
+        self.assertEqual(linked['linked_lost_report_title'],'Botella')
 
 class EvaluationHarnessTests(unittest.TestCase):
     def test_corpus_assets_are_hashed_and_expectations_frozen(self):

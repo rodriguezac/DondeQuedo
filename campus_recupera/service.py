@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from statistics import median
 
 from .notifications import NotificationStore
-from .database import connection as database_connection
+from .database import PostgresConnection, connection as database_connection
 
 
 class DomainError(Exception):
@@ -25,6 +25,19 @@ def required(data, key, limit=2000):
     if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit:
         raise DomainError(f'{key}: texto obligatorio de hasta {limit} caracteres')
     return value.strip()
+
+
+def optional_text(value, key, limit=600):
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise DomainError(f'{key}: texto opcional de hasta {limit} caracteres')
+    cleaned = value.replace('\r\n', '\n').replace('\r', '\n').strip()
+    if not cleaned:
+        return None
+    if len(cleaned) > limit or any(ord(ch) < 32 and ch not in ('\n', '\t') or ord(ch) == 127 for ch in cleaned):
+        raise DomainError(f'{key}: texto opcional de hasta {limit} caracteres')
+    return cleaned
 
 
 class Service:
@@ -46,7 +59,7 @@ class Service:
                     claimant_id TEXT NOT NULL, evidence TEXT NOT NULL,
                     status TEXT NOT NULL DEFAULT 'pending'
                         CHECK(status IN ('pending','approved','rejected','returned')),
-                    reviewed_by TEXT, created_at TEXT NOT NULL
+                    reviewed_by TEXT, pickup_instructions TEXT, created_at TEXT NOT NULL
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS one_accepted_claim
                     ON claims(report_id) WHERE status IN ('approved','returned');
@@ -65,6 +78,10 @@ class Service:
                     linked_by TEXT NOT NULL, created_at TEXT NOT NULL, returned_at TEXT
                 );
             ''')
+            if isinstance(db, PostgresConnection):
+                db.execute('ALTER TABLE claims ADD COLUMN IF NOT EXISTS pickup_instructions TEXT')
+            elif 'pickup_instructions' not in [row['name'] for row in db.execute('PRAGMA table_info(claims)')]:
+                db.execute('ALTER TABLE claims ADD COLUMN pickup_instructions TEXT')
             NotificationStore.initialize(db)
 
     @contextmanager
@@ -152,31 +169,50 @@ class Service:
         return self.get_claim(actor, claim_id)
 
     def list_claims(self, actor):
-        query = """SELECT c.*,r.title AS report_title,r.location AS report_location,
-                          l.lost_report_id AS linked_lost_report_id,l.status AS link_status
-                   FROM claims c JOIN reports r ON r.id=c.report_id
-                   LEFT JOIN report_links l ON l.claim_id=c.id"""
-        params = []
-        if actor.get('role') != 'custodian':
-            query += ' WHERE c.claimant_id=?'
-            params.append(actor['id'])
+        staff = actor.get('role') == 'custodian'
         with self.connection() as db:
+            include_claimant = staff and NotificationStore._has_users(db)
+            extra_cols = ',u.name AS claimant_name,u.email AS claimant_email' if include_claimant else ''
+            extra_join = ' LEFT JOIN users u ON u.id=c.claimant_id' if include_claimant else ''
+            query = f"""SELECT c.*,r.title AS report_title,r.location AS report_location,
+                              r.description AS report_description,r.category AS report_category,
+                              r.event_date AS report_event_date,r.status AS report_status,
+                              l.lost_report_id AS linked_lost_report_id,l.status AS link_status,
+                              lp.title AS linked_lost_report_title{extra_cols}
+                       FROM claims c JOIN reports r ON r.id=c.report_id
+                       LEFT JOIN report_links l ON l.claim_id=c.id
+                       LEFT JOIN reports lp ON lp.id=l.lost_report_id{extra_join}"""
+            params = []
+            if not staff:
+                query += ' WHERE c.claimant_id=?'
+                params.append(actor['id'])
             return [dict(row) for row in db.execute(query+' ORDER BY c.created_at DESC LIMIT 100', params)]
 
     def get_claim(self, actor, claim_id):
+        staff = actor.get('role') == 'custodian'
         with self.connection() as db:
-            row = db.execute('''SELECT c.*,l.lost_report_id AS linked_lost_report_id,l.status AS link_status
-                FROM claims c LEFT JOIN report_links l ON l.claim_id=c.id WHERE c.id=?''', (claim_id,)).fetchone()
+            include_claimant = staff and NotificationStore._has_users(db)
+            extra_cols = ',u.name AS claimant_name,u.email AS claimant_email' if include_claimant else ''
+            extra_join = ' LEFT JOIN users u ON u.id=c.claimant_id' if include_claimant else ''
+            row = db.execute(f'''SELECT c.*,r.title AS report_title,r.location AS report_location,
+                    r.description AS report_description,r.category AS report_category,
+                    r.event_date AS report_event_date,r.status AS report_status,
+                    l.lost_report_id AS linked_lost_report_id,l.status AS link_status,
+                    lp.title AS linked_lost_report_title{extra_cols}
+                FROM claims c JOIN reports r ON r.id=c.report_id
+                LEFT JOIN report_links l ON l.claim_id=c.id
+                LEFT JOIN reports lp ON lp.id=l.lost_report_id{extra_join} WHERE c.id=?''', (claim_id,)).fetchone()
         if row is None:
             raise DomainError('Reclamación no encontrada', 404)
-        if actor.get('role') != 'custodian' and row['claimant_id'] != actor['id']:
+        if not staff and row['claimant_id'] != actor['id']:
             raise DomainError('No tienes acceso a esta reclamación', 403)
         return dict(row)
 
-    def review_claim(self, actor, claim_id, decision):
+    def review_claim(self, actor, claim_id, decision, pickup_instructions=None):
         self.custodian(actor)
         if decision not in ('approved', 'rejected'):
             raise DomainError('decision debe ser approved o rejected')
+        instructions = optional_text(pickup_instructions, 'pickup_instructions', 600) if decision == 'approved' else None
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             claim = db.execute('SELECT * FROM claims WHERE id=?', (claim_id,)).fetchone()
@@ -188,12 +224,12 @@ class Service:
             if claim['claimant_id'] == actor['id']:
                 raise DomainError('No puedes revisar tu propia reclamación', 403)
             try:
-                db.execute('UPDATE claims SET status=?,reviewed_by=? WHERE id=?',
-                           (decision, actor['id'], claim_id))
+                db.execute('UPDATE claims SET status=?,reviewed_by=?,pickup_instructions=? WHERE id=?',
+                           (decision, actor['id'], instructions, claim_id))
             except sqlite3.IntegrityError:
                 raise DomainError('Este objeto ya tiene una reclamación aprobada', 409)
             self.audit(db, actor, 'claim.'+decision, claim_id)
-            self._notify_claimant(db, claim, decision)
+            self._notify_claimant(db, claim, decision, has_instructions=bool(instructions))
         return self.get_claim(actor, claim_id)
 
     @staticmethod
@@ -216,9 +252,14 @@ class Service:
                 target_path='/app?view=claims&claim='+claim_id)
 
     @staticmethod
-    def _notify_claimant(db, claim, status):
+    def _notify_claimant(db, claim, status, *, has_instructions=False):
+        approved_msg = (
+            'Tu solicitud fue aprobada. Consulta las instrucciones de retiro y tu código de caso en Mis reclamaciones.'
+            if has_instructions
+            else 'Tu solicitud fue aprobada. Coordina la entrega con el personal responsable.'
+        )
         messages = {
-            'approved': ('Reclamación aprobada','Tu solicitud fue aprobada. Coordina la entrega con el personal responsable.'),
+            'approved': ('Reclamación aprobada', approved_msg),
             'rejected': ('Reclamación no aprobada','La revisión de tu solicitud terminó sin aprobación. Consulta su estado en reclamaciones.'),
             'returned': ('Devolución registrada','El personal responsable registró la entrega del objeto de tu reclamación.'),
             'rejected_on_return': ('Reclamación cerrada','El objeto fue devuelto tras verificar otra reclamación. Tu solicitud quedó cerrada.')
@@ -235,8 +276,8 @@ class Service:
             if claim is None:
                 raise DomainError('Reclamación no encontrada',404)
             found = db.execute('SELECT * FROM reports WHERE id=?',(claim['report_id'],)).fetchone()
-            if claim['status'] != 'approved' or found['status'] != 'open' or found['kind'] != 'found':
-                raise DomainError('La vinculación requiere un hallazgo abierto con reclamación aprobada',409)
+            if claim['status'] not in ('pending', 'approved') or found['status'] != 'open' or found['kind'] != 'found':
+                raise DomainError('La vinculación requiere un hallazgo abierto con reclamación pendiente o aprobada',409)
             rows = db.execute("""SELECT id FROM reports WHERE kind='lost' AND status='open'
                 AND reporter_id=? AND id NOT IN (SELECT lost_report_id FROM report_links)
                 ORDER BY created_at DESC,id LIMIT 100""", (claim['claimant_id'],)).fetchall()

@@ -1,13 +1,15 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
-const state = {user:null,csrf:'',view:'reports',kind:'all',reports:[],mine:[],claims:[],selected:null,returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,matchStarting:false,pollTimer:null};
+const state = {user:null,csrf:'',view:'reports',kind:'all',claimFilter:'pending',claimFilterChosen:false,reports:[],mine:[],claims:[],selected:null,returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,matchStarting:false,pollTimer:null};
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusNames = {pending:'Pendiente de revisión',approved:'Aprobada · lista para entrega',rejected:'No aprobada',returned:'Devuelto',open:'Abierto'};
 const isStaff = () => state.user?.role === 'custodian';
 const profile = () => isStaff() ? 'custodian' : state.user?.profile || 'student';
-const dateLabel = value => new Intl.DateTimeFormat('es-PA',{day:'numeric',month:'short'}).format(new Date(value+'T12:00:00'));
+const dateLabel = value => value ? new Intl.DateTimeFormat('es-PA',{day:'numeric',month:'short'}).format(new Date(value+'T12:00:00')) : '';
+const dateTimeLabel = value => value ? new Intl.DateTimeFormat('es-PA',{timeZone:'America/Panama',day:'numeric',month:'short'}).format(new Date(value)) : '';
 const localDate = () => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Panama',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const caseCode = id => '#'+String(id||'').slice(0,8).toUpperCase();
 let toastTimer;
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},5200);}
 function loginRedirect(){location.assign('/login?next='+encodeURIComponent(location.pathname+location.search));}
@@ -40,33 +42,48 @@ function visual(report,extra=''){
   const first=(report.photos||[]).find(photo=>photoURL(photo));
   return first?`<div class="object-visual report-photo ${extra}"><img src="${photoURL(first)}" alt="Fotografía de ${escapeHTML(report.title)}" loading="lazy"></div>`:illustration(report.category,extra);
 }
-function empty(title,description){return `<div class="empty-state"><h2>${escapeHTML(title)}</h2><p>${escapeHTML(description)}</p></div>`;}
+function claimVisual(claim){
+  const photos=claim.report_photos||state.reports.find(r=>r.id===claim.report_id)?.photos||[];
+  const first=photos.find(photo=>photoURL(photo));
+  return first?`<div class="object-visual report-photo case-thumb"><img src="${photoURL(first)}" alt="Fotografía de ${escapeHTML(claim.report_title)}" loading="lazy"></div>`:illustration(claim.report_category||'Otros','case-thumb');
+}
+function empty(title,description,action=''){return `<div class="empty-state"><h2>${escapeHTML(title)}</h2><p>${escapeHTML(description)}</p>${action}</div>`;}
 function setView(view){
   state.view=view;
   for(const name of ['reports','matches','claims','about','notifications','metrics'])$(`#${name}-view`).hidden=name!==view;
   all('.nav-item').forEach(button=>{const active=button.dataset.view===view;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
   DQA11y.focusHeading($(`#${view}-view`));
-  $('#breadcrumb-current').textContent=view==='reports'?'Objetos perdidos y encontrados':view==='claims'?(isStaff()?'Panel del responsable':'Mis reclamaciones'):view==='matches'?'Coincidencias':'Sobre el proyecto';
+  const label=view==='reports'?'Objetos perdidos y encontrados':view==='claims'?(isStaff()?'Panel del responsable':'Mis reclamaciones'):view==='matches'?'Coincidencias':view==='notifications'?'Avisos':view==='metrics'?'Indicadores':'Sobre el proyecto';
+  $('#breadcrumb-current').textContent=label;
+  document.title=`${label} · DóndeQuedó`;
   if(view!=='matches')clearTimeout(state.pollTimer);
   if(view==='claims')renderClaims();
   if(view==='matches')openMatches();
-  if(view==='notifications'){loadNotifications();$('#breadcrumb-current').textContent='Avisos';}
-  if(view==='metrics'){loadMetrics();$('#breadcrumb-current').textContent='Indicadores';}
+  if(view==='notifications')loadNotifications();
+  if(view==='metrics')loadMetrics();
 }
 function renderProfile(){
   const variants={
     student:{title:'Sigue <em>la pista.</em>',description:'Tu próximo reencuentro puede estar en estos reportes.',hero:'Lo perdiste.<br><em>No lo des por perdido.</em>',copy:'Una botella, unos audífonos, un cuaderno con mil apuntes. Quizás alguien ya encontró lo que buscas.',action:'Registrar un objeto'},
     finder:{title:'Alguien <em>lo busca.</em>',description:'Lo que encontraste puede ser justo lo que alguien extraña.',hero:'Un hallazgo.<br><em>Una buena noticia.</em>',copy:'No sabes de quién es, pero puedes ayudar a que vuelva. Comparte el hallazgo y conecta las pistas.',action:'Registrar un hallazgo'},
-    custodian:{title:'Cada objeto,<br><em>de vuelta.</em>',description:'Revisa las solicitudes y acompaña el último paso del reencuentro.',hero:'La comunidad conecta.<br><em>Tú cierras la historia.</em>',copy:'Cada entrega empieza con una buena revisión. Consulta la evidencia privada y registra la devolución en tu panel.',action:'Registrar un objeto'}
+    custodian:{title:'Catálogo <em>del campus.</em>',description:'Consulta reportes abiertos, añade fotografías o registra un hallazgo recibido en custodia.',hero:'',copy:'',action:'Registrar hallazgo'}
   };
   const selected=variants[profile()];
+  const staff=isStaff();
   $('#reports-heading').innerHTML=selected.title;$('#reports-subtitle').textContent=selected.description;
-  $('#profile-hero-heading').innerHTML=selected.hero;$('#profile-hero-description').textContent=selected.copy;
+  $('#reports-hero').hidden=staff;
+  if(!staff){$('#profile-hero-heading').innerHTML=selected.hero;$('#profile-hero-description').textContent=selected.copy;}
   $('#new-report-label').textContent=selected.action;document.body.dataset.profile=profile();
   $('#account-name').textContent=state.user?.name||'';
+  $('#staff-role-badge').hidden=!staff;
+  $('#profile-selector-wrap').hidden=staff;
+  $('#staff-new-found').hidden=!staff;
+  $('#community-tag').textContent=staff?'PERSONAL RESPONSABLE':'TU COMUNIDAD';
+  $('#community-note').textContent=staff?'Acceso de custodia · revisión de evidencia privada, vinculación y registro de devoluciones':'Cuenta autenticada · fotografías de reportes visibles solo al iniciar sesión';
+  $('#match-source-label').textContent=staff?'Selecciona un reporte abierto del campus':'Elige un reporte tuyo';
+  $('#matches-subtitle').textContent=staff?'Compara cualquier reporte abierto con IA. La verificación de propiedad siempre es humana.':'Busca similitudes con IA. La revisión de propiedad siempre es humana.';
   const selector=$('#role');
-  if(isStaff()){selector.innerHTML='<option value="custodian">Personal responsable</option>';selector.disabled=true;}
-  selector.value=profile();
+  if(!staff){selector.disabled=false;selector.value=profile();}
   $('#email-verification-note').textContent=state.user?.email_verified?'Tu correo figura como verificado.':'Tu correo está pendiente de verificación. Solicita el enlace para confirmarlo.';
 }
 function renderReports(){
@@ -79,12 +96,87 @@ function renderReports(){
   $('#result-count').textContent=`${reports.length} ${reports.length===1?'reporte':'reportes'}`;
   $('#reports-grid').innerHTML=reports.length?reports.map(report=>`<button class="report-card" data-report="${escapeHTML(report.id)}">${visual(report).replace('</div>',`<span class="object-kind ${report.kind==='lost'?'lost':''}">${report.kind==='lost'?'Perdido':'Encontrado'}</span></div>`)}<div class="card-body"><div class="card-category">${escapeHTML(report.category)}</div><h3 class="card-title">${escapeHTML(report.title)}</h3><p class="card-description">${escapeHTML(report.description)}</p><div class="card-meta"><span>${escapeHTML(report.location)}</span><time datetime="${escapeHTML(report.event_date)}">${dateLabel(report.event_date)}</time></div></div>${report.status==='returned'?'<span class="card-returned">Devuelto a su propietario</span>':''}</button>`).join(''):empty(state.kind==='mine'?'Tus historias empiezan aquí':'No hay reportes con esos filtros',state.kind==='mine'?'Registra un objeto perdido o un hallazgo para empezar.':'Prueba otra palabra, lugar o categoría.');
 }
+function setClaimFilter(filter){
+  state.claimFilter=filter;
+  state.claimFilterChosen=true;
+  renderClaims();
+}
+function caseStepper(status,staff){
+  const labels=staff?['1. Revisión','2. Coordinación','3. Entregado']:['1. En revisión','2. Aprobada · retiro','3. Devuelto'];
+  const states=status==='pending'?['current','','']:status==='approved'?['done','current','']:status==='returned'?['done','done','done']:['rejected','',''];
+  return `<ol class="case-stepper" aria-label="Etapa de la solicitud">${labels.map((label,i)=>`<li class="step ${states[i]}"><span>${label}</span></li>`).join('')}</ol>`;
+}
+function renderStaffClaimCard(claim){
+  const competing=state.claims.filter(item=>item.report_id===claim.report_id&&item.id!==claim.id&&item.status==='pending').length;
+  const code=caseCode(claim.id);
+  const claimantBlock=(claim.claimant_name||claim.claimant_email)?`<div class="claimant-box"><span class="box-kicker">SOLICITANTE · SOLO PERSONAL</span><div class="claimant-identity"><strong>${escapeHTML(claim.claimant_name||'Miembro registrado')}</strong>${claim.claimant_email?`<span>${escapeHTML(claim.claimant_email)}</span>`:''}</div></div>`:'';
+  const competingNote=(claim.status==='pending'||claim.status==='approved')&&competing?`<p class="competing-alert">Hay ${competing} ${competing===1?'otra solicitud pendiente':'otras solicitudes pendientes'} para este mismo hallazgo.${claim.status==='approved'?' Se rechazarán automáticamente al confirmar la entrega.':''}</p>`:'';
+  const instructionsBlock=claim.pickup_instructions?`<div class="pickup-box"><span class="box-kicker">INSTRUCCIONES DE RETIRO ENVIADAS</span><p>${escapeHTML(claim.pickup_instructions)}</p></div>`:'';
+  const linkBlock=claim.linked_lost_report_id?`<div class="linked-note"><strong>Pérdida vinculada:</strong> ${escapeHTML(claim.linked_lost_report_title||'Reporte de pérdida')}. Al confirmar la entrega se cerrarán ambos reportes y contará como 1 par recuperado.</div>`:'';
+  const actions=claim.status==='pending'
+    ?`<div class="claim-actions"><button type="button" class="button primary" data-open-approve="${claim.id}">Aprobar y coordinar</button><button type="button" class="button secondary" data-open-reject="${claim.id}">No aprobar</button></div>`
+    :claim.status==='approved'
+    ?`<div class="claim-actions">${claim.linked_lost_report_id?'':`<button type="button" class="button secondary" data-link-claim="${claim.id}">Vincular pérdida del solicitante</button>`}<button type="button" class="button primary" data-return="${claim.id}">Confirmar entrega física</button></div>`
+    :'';
+  return `<article class="claim-row claim-case" data-claim-id="${escapeHTML(claim.id)}"><div class="claim-row-head"><div><span class="eyebrow">${escapeHTML(claim.report_category||'HALLAZGO')} · CASO ${code}</span><h2>${escapeHTML(claim.report_title)}</h2><span class="muted">${escapeHTML(claim.report_location)}${claim.report_event_date?' · Encontrado el '+escapeHTML(dateLabel(claim.report_event_date)):''} · Solicitada el ${escapeHTML(dateTimeLabel(claim.created_at))}</span></div><span class="status ${escapeHTML(claim.status)}">${statusNames[claim.status]||'Estado no disponible'}</span></div>${caseStepper(claim.status,true)}<div class="case-grid"><div class="case-object">${claimVisual(claim)}<div class="case-object-info"><span class="box-kicker">DESCRIPCIÓN DEL HALLAZGO</span><p>${escapeHTML(claim.report_description||'Abre la ficha para consultar todos los detalles y fotografías.')}</p><button type="button" class="button secondary case-open-btn" data-open-report="${escapeHTML(claim.report_id)}">Ver ficha y fotos</button></div></div><div class="case-claim">${claimantBlock}<div class="claim-evidence"><strong>EVIDENCIA PRIVADA DEL SOLICITANTE</strong>${escapeHTML(claim.evidence)}</div>${competingNote}${instructionsBlock}${linkBlock}</div></div>${actions}</article>`;
+}
+function renderMemberClaimCard(claim){
+  const code=caseCode(claim.id);
+  const coordination=claim.status==='approved'?`<div class="pickup-box member-pickup"><span class="box-kicker">PRÓXIMO PASO · RETIRO DEL OBJETO</span><p>${escapeHTML(claim.pickup_instructions||'Tu solicitud fue aprobada. Coordina el retiro con el personal responsable del campus presentando tu identificación y tu código de solicitud.')}</p><p class="pickup-code">Presenta tu código de caso: <strong>${code}</strong></p></div>`:'';
+  return `<article class="claim-row claim-case" data-claim-id="${escapeHTML(claim.id)}"><div class="claim-row-head"><div><span class="eyebrow">SOLICITUD ${code}</span><h2>${escapeHTML(claim.report_title)}</h2><span class="muted">${escapeHTML(claim.report_location)} · Enviada el ${escapeHTML(dateTimeLabel(claim.created_at))}</span></div><span class="status ${escapeHTML(claim.status)}">${statusNames[claim.status]||'Estado no disponible'}</span></div>${caseStepper(claim.status,false)}<div class="case-grid"><div class="case-object">${claimVisual(claim)}<div class="case-object-info"><button type="button" class="button secondary case-open-btn" data-open-report="${escapeHTML(claim.report_id)}">Ver objeto</button></div></div><div class="case-claim"><div class="claim-evidence"><strong>TU EVIDENCIA PRIVADA</strong>${escapeHTML(claim.evidence)}</div>${coordination}</div></div></article>`;
+}
 function renderClaims(){
-  $('#claims-nav-label').textContent=isStaff()?'Panel del responsable':'Mis reclamaciones';
-  $('#claims-heading').innerHTML=isStaff()?'Entregas <em>con cuidado.</em>':'Tus <em>reencuentros.</em>';
-  $('#claims-subtitle').textContent=isStaff()?'Revisa la evidencia y acompaña el último paso del reencuentro.':'Consulta el estado de tu solicitud y sus próximos pasos.';
-  $('#claims-guidance').textContent=isStaff()?'La aprobación confirma la revisión. Registra la devolución solo después de verificar y entregar el objeto.':'Tus detalles de propiedad son privados. El personal responsable revisará tu solicitud antes de coordinar la entrega.';
-  $('#claims-list').innerHTML=state.claims.length?state.claims.map(claim=>`<article class="claim-row"><div class="claim-row-head"><div><h2>${escapeHTML(claim.report_title)}</h2><span class="muted">${escapeHTML(claim.report_location)}</span></div><span class="status ${escapeHTML(claim.status)}">${statusNames[claim.status]||'Estado no disponible'}</span></div><div class="claim-evidence"><strong>EVIDENCIA PRIVADA</strong>${escapeHTML(claim.evidence)}</div><div class="muted">Solicitud ${escapeHTML(claim.id.slice(0,8))} · ${new Intl.DateTimeFormat('es-PA',{timeZone:'America/Panama',day:'numeric',month:'short'}).format(new Date(claim.created_at))}</div>${isStaff()&&claim.status==='pending'?`<div class="claim-actions"><button class="button primary" data-review="${claim.id}" data-decision="approved">Aprobar reclamación</button><button class="button secondary" data-review="${claim.id}" data-decision="rejected">No aprobar</button></div>`:''}${isStaff()&&claim.status==='approved'?`<div class="claim-actions">${claim.linked_lost_report_id?'<p class="linked-note">Hay una pérdida vinculada. Al registrar la entrega se cerrarán ambos reportes.</p>':'<button class="button secondary" data-link-claim="'+claim.id+'">Vincular reporte de pérdida</button>'}<button class="button primary" data-return="${claim.id}">Registrar devolución</button></div>`:''}${!isStaff()&&claim.status==='approved'?'<p class="form-note">Tu solicitud fue aprobada. Coordina la entrega con el personal responsable.</p>':''}</article>`).join(''):empty(isStaff()?'No hay solicitudes por revisar':'Todavía no tienes reclamaciones',isStaff()?'Las nuevas solicitudes aparecerán aquí.':'Si encuentras tu objeto entre los reportes, abre su detalle para reclamarlo.');
+  const staff=isStaff();
+  const pending=state.claims.filter(c=>c.status==='pending');
+  const approved=state.claims.filter(c=>c.status==='approved');
+  const history=state.claims.filter(c=>c.status==='returned'||c.status==='rejected');
+  $('#claims-nav-label').textContent=staff?'Panel del responsable':'Mis reclamaciones';
+  $('#claims-pending-count').textContent=staff&&pending.length?String(pending.length):'';
+  const navBtn=document.querySelector('[data-view="claims"]');
+  if(navBtn)navBtn.setAttribute('aria-label',staff?`Panel del responsable: ${pending.length} solicitudes por revisar`:'Mis reclamaciones');
+  $('#claims-eyebrow').textContent=staff?'GESTIÓN DE CUSTODIA Y DEVOLUCIONES':'CADA DEVOLUCIÓN TIENE UNA HISTORIA';
+  $('#claims-heading').innerHTML=staff?'Panel del <em>responsable.</em>':'Tus <em>reencuentros.</em>';
+  $('#claims-subtitle').textContent=staff?'Compara evidencia privada con cada hallazgo, coordina el retiro y confirma la entrega física.':'Consulta el estado de tus solicitudes, tu código de caso y las instrucciones de retiro.';
+  $('#staff-summary').hidden=!staff;
+  $('#claims-toolbar').hidden=!staff;
+  if(!staff){
+    $('#claims-guidance').textContent='Tus detalles de propiedad son privados. Cuando el personal apruebe tu solicitud verás aquí las instrucciones y el código para retirar tu objeto.';
+    $('#claims-list').innerHTML=state.claims.length?state.claims.map(renderMemberClaimCard).join(''):empty('Todavía no tienes reclamaciones','Si encuentras tu objeto entre los reportes encontrados, abre su ficha y pulsa «Creo que es mío».');
+    return;
+  }
+  if(!state.claimFilterChosen){
+    state.claimFilter=pending.length?'pending':approved.length?'approved':'all';
+  }
+  const openFound=state.reports.filter(r=>r.kind==='found'&&r.status==='open').length;
+  const returnedCount=state.claims.filter(c=>c.status==='returned').length;
+  $('#staff-summary').innerHTML=`<button type="button" class="summary-tile ${pending.length?'is-urgent':''} ${state.claimFilter==='pending'?'is-selected':''}" data-staff-jump="pending"><span>Por revisar</span><strong>${pending.length}</strong><small>Solicitudes esperando verificación</small></button><button type="button" class="summary-tile ${state.claimFilter==='approved'?'is-selected':''}" data-staff-jump="approved"><span>Listas para entrega</span><strong>${approved.length}</strong><small>Aprobadas pendientes de retiro</small></button><button type="button" class="summary-tile" data-staff-jump="found-reports"><span>Hallazgos abiertos</span><strong>${openFound}</strong><small>Ver en el catálogo del campus</small></button><button type="button" class="summary-tile" data-staff-jump="metrics"><span>Devoluciones</span><strong>${returnedCount}</strong><small>Consultar indicadores completos</small></button>`;
+  $('#tab-count-pending').textContent=String(pending.length);
+  $('#tab-count-approved').textContent=String(approved.length);
+  $('#tab-count-history').textContent=String(history.length);
+  $('#tab-count-all').textContent=String(state.claims.length);
+  all('[data-claim-filter]').forEach(btn=>{
+    const active=btn.dataset.claimFilter===state.claimFilter;
+    btn.classList.toggle('active',active);
+    btn.setAttribute('aria-pressed',String(active));
+  });
+  const filtered=state.claimFilter==='pending'?pending:state.claimFilter==='approved'?approved:state.claimFilter==='history'?history:state.claims;
+  $('#claims-count').textContent=`${filtered.length} ${filtered.length===1?'solicitud':'solicitudes'}`;
+  const guidanceByFilter={
+    pending:'Paso 1: compara la evidencia privada con las fotos y el objeto físico. Al aprobar podrás enviar instrucciones de retiro y vincular su reporte de pérdida.',
+    approved:'Paso 2: cuando la persona se presente con su código e identificación, verifica la propiedad física y pulsa «Confirmar entrega física» para cerrar el caso.',
+    history:'Registro histórico de solicitudes devueltas y no aprobadas.',
+    all:'Vista completa de todas las solicitudes ordenadas por fecha.'
+  };
+  $('#claims-guidance').textContent=guidanceByFilter[state.claimFilter]||guidanceByFilter.all;
+  if(filtered.length){
+    $('#claims-list').innerHTML=filtered.map(renderStaffClaimCard).join('');
+  }else if(state.claimFilter==='pending'&&approved.length){
+    $('#claims-list').innerHTML=empty('No hay solicitudes pendientes por revisar',`Tienes ${approved.length} ${approved.length===1?'entrega aprobada esperando retiro':'entregas aprobadas esperando retiro'}.`,`<button type="button" class="button primary empty-action" data-staff-jump="approved">Ver listas para entrega</button>`);
+  }else if(state.claimFilter==='approved'&&pending.length){
+    $('#claims-list').innerHTML=empty('No hay entregas aprobadas en espera',`Tienes ${pending.length} ${pending.length===1?'solicitud pendiente por revisar':'solicitudes pendientes por revisar'}.`,`<button type="button" class="button primary empty-action" data-staff-jump="pending">Revisar pendientes</button>`);
+  }else{
+    $('#claims-list').innerHTML=empty('No hay solicitudes en esta etapa','Cuando un miembro reclame un objeto encontrado aparecerá aquí para tu revisión.');
+  }
 }
 async function load(){
   const generation=++state.generation;
@@ -103,13 +195,28 @@ async function showDetail(id){
     state.selected=report;
     const alreadyClaimed=state.claims.some(c=>c.report_id===id&&c.claimant_id===state.user.id&&c.status!=='rejected');
     const canClaim=report.kind==='found'&&report.status==='open'&&!isStaff()&&!report.can_manage&&!alreadyClaimed;
+    const staffPending=isStaff()?state.claims.filter(c=>c.report_id===id&&c.status==='pending').length:0;
+    const staffApproved=isStaff()?state.claims.filter(c=>c.report_id===id&&c.status==='approved').length:0;
     const photos=(report.photos||[]).filter(photo=>photoURL(photo));
     const gallery=photos.length?`<div class="photo-gallery">${photos.map(photo=>`<img src="${photoURL(photo)}" alt="Fotografía del objeto ${escapeHTML(report.title)}" loading="lazy">`).join('')}</div>`:illustration(report.category,'detail-visual');
-    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO'}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${state.ai.provider==='groq'?'<label class="form-note"><input type="checkbox" id="detail-ai-consent"> Permito analizar la nueva foto con Groq para buscar similitudes.</label>':''}${photos.length<3?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${report.kind==='found'?'¿Crees que es tuyo? Comparte un detalle privado para que el personal revise tu solicitud.':'¿Reconoces este objeto perdido? Si lo encontraste, registra un hallazgo y entrégalo al personal responsable del campus para que pueda verificar la devolución.'}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${canClaim?'<button class="button primary" id="begin-claim">Creo que es mío</button>':alreadyClaimed?'<button class="button primary" id="see-my-claim">Ver mi reclamación</button>':''}</div>`;
+    const note=isStaff()
+      ?(report.kind==='found'
+        ?(staffPending||staffApproved
+          ?`Este hallazgo tiene ${staffPending} ${staffPending===1?'solicitud pendiente':'solicitudes pendientes'} y ${staffApproved} ${staffApproved===1?'aprobada':'aprobadas'}.`
+          :report.status==='open'?'Hallazgo abierto sin reclamaciones activas todavía. Puedes añadir fotografías o buscar coincidencias con IA.':'Este hallazgo ya fue devuelto.')
+        :'Reporte de pérdida. Puedes buscar coincidencias con IA o vincularlo al aprobar una reclamación de esta persona.')
+      :(report.kind==='found'
+        ?'¿Crees que es tuyo? Comparte un detalle privado para que el personal revise tu solicitud.'
+        :'¿Reconoces este objeto perdido? Si lo encontraste, registra un hallazgo y entrégalo al personal responsable del campus para que pueda verificar la devolución.');
+    const primaryAction=isStaff()&&(staffPending||staffApproved)
+      ?`<button class="button primary" id="detail-go-claims" data-target-filter="${staffPending?'pending':'approved'}" type="button">Revisar en el panel</button>`
+      :canClaim?'<button class="button primary" id="begin-claim" type="button">Creo que es mío</button>'
+      :alreadyClaimed?'<button class="button primary" id="see-my-claim" type="button">Ver mi reclamación</button>':'';
+    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO'}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${state.ai.provider==='groq'?'<label class="form-note"><input type="checkbox" id="detail-ai-consent"> Permito analizar la nueva foto con Groq para buscar similitudes.</label>':''}${photos.length<3?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${note}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${primaryAction}</div>`;
     if(!$('#detail-dialog').open)DQA11y.openDialog($('#detail-dialog'));else DQA11y.focus($('#detail-content h2'));
   }catch(error){toast(error.message);}
 }
-function setKind(kind){state.kind=kind;all('.filter-tab').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});renderReports();}
+function setKind(kind){state.kind=kind;all('.filter-tab[data-kind]').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});renderReports();}
 function openReport(kind='lost'){$('#report-form').reset();all('.cloud-photo-consent').forEach(el=>el.hidden=state.ai.provider!=='groq');$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();DQA11y.openDialog($('#report-dialog'));}
 function validateFiles(files,limit=3){
   if(files.length>limit)throw new Error(`Puedes añadir hasta ${limit} ${limit===1?'fotografía':'fotografías'} en esta carga.`);
@@ -124,7 +231,16 @@ function matchCandidates(){
 function renderMatchControls(){
   const candidates=matchCandidates();
   if(!candidates.some(report=>report.id===state.matchSource))state.matchSource=candidates[0]?.id||'';
-  $('#match-source').innerHTML=candidates.length?candidates.map(report=>`<option value="${report.id}">${escapeHTML(report.title)} · ${report.kind==='lost'?'Perdido':'Encontrado'}</option>`).join(''):'<option value="">Primero registra un objeto</option>';
+  if(!candidates.length){
+    $('#match-source').innerHTML='<option value="">Primero registra un objeto</option>';
+  }else if(isStaff()){
+    const found=candidates.filter(r=>r.kind==='found');
+    const lost=candidates.filter(r=>r.kind==='lost');
+    const group=(label,items)=>items.length?`<optgroup label="${label}">${items.map(r=>`<option value="${r.id}">${escapeHTML(r.title)} · ${escapeHTML(r.location)}</option>`).join('')}</optgroup>`:'';
+    $('#match-source').innerHTML=group('Objetos encontrados',found)+group('Objetos perdidos',lost);
+  }else{
+    $('#match-source').innerHTML=candidates.map(report=>`<option value="${report.id}">${escapeHTML(report.title)} · ${report.kind==='lost'?'Perdido':'Encontrado'}</option>`).join('');
+  }
   $('#match-source').value=state.matchSource;
   const busy=state.matchStarting||['queued','running'].includes(state.matchRun?.status);
   const cloud=['groq','gemini'].includes(state.ai.provider);
@@ -150,6 +266,46 @@ function renderMatchRun(){
   const matches=run.matches||[];
   $('#match-results').innerHTML=matches.length?`<p class="match-disclaimer">Estas son similitudes orientativas, no una prueba de propiedad. Revisa también las diferencias.</p><div class="match-next-steps"><h3>¿Qué sigue?</h3><p>${isStaff()?'Revisa las reclamaciones en el panel del responsable. Verifica los detalles privados antes de aprobar, vincular los reportes y registrar la entrega.':state.mine.find(report=>report.id===state.matchSource)?.kind==='found'?'Si reconoces el objeto perdido, entrega tu hallazgo al personal responsable del campus para que gestione la verificación y devolución.':'Abre «Ver el objeto» y, si crees que es tuyo, pulsa «Creo que es mío». Envía un detalle privado que permita verificar tu propiedad. El personal revisará la reclamación y registrará la entrega.'}</p><p>${isStaff()?'Consulta el avance en «Panel del responsable» y «Avisos».':'Consulta el avance en «Mis reclamaciones» y «Avisos».'} La persona que reportó la pérdida recibe un aviso y se prepara un correo para su dirección registrada; la recepción externa requiere que el servicio de correo esté configurado. Los datos de contacto no se comparten entre personas.</p></div>${matches.map(match=>`<article class="match-card"><div class="claim-row-head"><h2>${escapeHTML(match.report?.title||'Objeto candidato')}</h2><span class="status approved">${match.level==='high'?'Similitud alta':'Similitud media'}</span></div><p>${escapeHTML(match.reason)}</p>${(match.differences||[]).length?`<h3>Diferencias por revisar</h3><ul>${match.differences.map(text=>`<li>${escapeHTML(text)}</li>`).join('')}</ul>`:''}<button class="button secondary" data-open-report="${escapeHTML(match.candidate_report_id)}">Ver el objeto</button></article>`).join('')}`:run.status==='completed'?empty('Aún no encontramos una coincidencia suficiente','No significa que el objeto no esté en el campus. Puedes revisar los reportes o volver a intentar más adelante.'):'';
 }
+async function openApproveDialog(claimId){
+  const claim=state.claims.find(item=>item.id===claimId);if(!claim)return;
+  const code=caseCode(claim.id);
+  $('#approve-claim-id').value=claim.id;
+  $('#approve-found-id').value=claim.report_id;
+  $('#approve-error').textContent='';
+  $('#approve-summary').innerHTML=`<p><strong>${escapeHTML(claim.report_title)}</strong> · ${code}</p>${claim.claimant_name||claim.claimant_email?`<p class="muted">Solicitante: ${escapeHTML(claim.claimant_name||'Miembro registrado')}${claim.claimant_email?' ('+escapeHTML(claim.claimant_email)+')':''}</p>`:''}<p class="dialog-evidence"><strong>Evidencia privada:</strong> ${escapeHTML(claim.evidence)}</p>`;
+  $('#approve-instructions').value=`Acércate al punto de objetos encontrados del campus con tu carné universitario o identificación y presenta el código ${code}.`;
+  $('#approve-link-section').hidden=true;
+  $('#approve-link-empty').hidden=true;
+  $('#approve-lost-id').innerHTML='';
+  DQA11y.openDialog($('#approve-dialog'));
+  try{
+    const result=await api('/api/claims/'+claimId+'/recovery-candidates');
+    if($('#approve-claim-id').value!==claimId)return;
+    if(result.items.length){
+      $('#approve-lost-id').innerHTML='<option value="">No vincular por ahora</option>'+result.items.map(item=>`<option value="${item.id}">${escapeHTML(item.title)} · ${escapeHTML(dateLabel(item.event_date))}</option>`).join('');
+      if(result.items.length===1)$('#approve-lost-id').value=result.items[0].id;
+      $('#approve-link-section').hidden=false;
+    }else{
+      $('#approve-link-empty').hidden=false;
+    }
+  }catch(error){/* Si falla la precarga opcional, el responsable igual puede aprobar y vincular luego. */}
+}
+function openRejectDialog(claimId){
+  const claim=state.claims.find(item=>item.id===claimId);if(!claim)return;
+  $('#reject-claim-id').value=claim.id;
+  $('#reject-error').textContent='';
+  $('#reject-summary').innerHTML=`<p><strong>${escapeHTML(claim.report_title)}</strong> · ${caseCode(claim.id)}</p>${claim.claimant_name?`<p class="muted">Solicitante: ${escapeHTML(claim.claimant_name)}</p>`:''}`;
+  DQA11y.openDialog($('#reject-dialog'));
+}
+function openReturnDialog(claimId){
+  const claim=state.claims.find(item=>item.id===claimId);if(!claim)return;
+  state.returnId=claimId;
+  const competing=state.claims.filter(item=>item.report_id===claim.report_id&&item.id!==claim.id&&item.status==='pending').length;
+  $('#return-error').textContent='';
+  $('#return-confirm-input').checked=false;
+  $('#return-summary').innerHTML=`<p><strong>${escapeHTML(claim.report_title)}</strong> · ${caseCode(claim.id)}</p>${claim.claimant_name||claim.claimant_email?`<p class="muted">Entrega a: ${escapeHTML(claim.claimant_name||'Miembro registrado')}${claim.claimant_email?' ('+escapeHTML(claim.claimant_email)+')':''}</p>`:''}<ul><li>Se cerrará el reporte de hallazgo como <strong>devuelto</strong>.</li>${claim.linked_lost_report_id?`<li>Se cerrará también la pérdida vinculada (<strong>${escapeHTML(claim.linked_lost_report_title||'Reporte de pérdida')}</strong>) y contará como 1 par recuperado.</li>`:'<li>Entrega sin pérdida vinculada (se registrará aparte en indicadores).</li>'}${competing?`<li>Se rechazarán automáticamente <strong>${competing}</strong> ${competing===1?'solicitud pendiente restante':'solicitudes pendientes restantes'} de este objeto.</li>`:''}</ul>`;
+  DQA11y.openDialog($('#return-dialog'));
+}
 async function fetchRun(id,source){
   clearTimeout(state.pollTimer);
   try{const run=await api('/api/match-runs/'+id);if(source!==state.matchSource||state.view!=='matches')return;state.matchRun=run;renderMatchRun();if(['queued','running'].includes(run.status))state.pollTimer=setTimeout(()=>fetchRun(id,source),2000);}
@@ -165,7 +321,8 @@ async function openMatches(id){
   catch(error){$('#matching-error').textContent=error.message;}
 }
 all('.nav-item').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
-all('.filter-tab').forEach(button=>button.addEventListener('click',()=>setKind(button.dataset.kind)));
+all('.filter-tab[data-kind]').forEach(button=>button.addEventListener('click',()=>setKind(button.dataset.kind)));
+all('[data-claim-filter]').forEach(button=>button.addEventListener('click',()=>setClaimFilter(button.dataset.claimFilter)));
 $('#search').addEventListener('input',renderReports);$('#category').addEventListener('change',renderReports);
 $('#show-found').addEventListener('click',()=>{setKind('found');$('#reports-title').scrollIntoView({behavior:'smooth',block:'start'});});
 $('#role').addEventListener('change',async event=>{
@@ -174,11 +331,12 @@ $('#role').addEventListener('change',async event=>{
   catch(error){event.target.value=previous;toast(error.message);}finally{event.target.disabled=isStaff();}
 });
 $('#logout').addEventListener('click',async event=>{event.target.disabled=true;try{await api('/api/auth/logout',{method:'POST'});clearTimeout(state.pollTimer);state.user=null;state.csrf='';location.assign('/login');}catch(error){toast(error.message);event.target.disabled=false;}});
-$('#new-report').addEventListener('click',()=>openReport(profile()==='finder'?'found':'lost'));
+$('#new-report').addEventListener('click',()=>openReport(isStaff()||profile()==='finder'?'found':'lost'));
+$('#staff-new-found').addEventListener('click',()=>openReport('found'));
 $('#cloud-ai-consent').addEventListener('change',renderMatchControls);
 $('#match-source').addEventListener('change',event=>openMatches(event.target.value));
 $('#refresh-matching').addEventListener('click',async()=>{try{state.ai=await api('/api/ai/status');await openMatches(state.matchSource);}catch(error){$('#matching-error').textContent=error.message;}});
-$('#start-matching').addEventListener('click',async event=>{
+$('#start-matching').addEventListener('click',async()=>{
   state.matchStarting=true;$('#matching-error').textContent='';const source=state.matchSource;renderMatchRun();
   try{const run=await api(`/api/reports/${source}/match-runs`,{method:'POST',body:JSON.stringify({cloud_ai_consent:$('#cloud-ai-consent').checked})});state.matchStarting=false;state.matchRun=run;renderMatchRun();await fetchRun(run.id,source);}
   catch(error){state.matchStarting=false;$('#matching-error').textContent=error.message;renderMatchRun();}
@@ -191,26 +349,76 @@ document.addEventListener('change',async event=>{
 });
 document.addEventListener('click',async event=>{
   const close=event.target.closest('.close-dialog');if(close){close.closest('dialog').close();return;}
+  const jump=event.target.closest('[data-staff-jump]');
+  if(jump){
+    const target=jump.dataset.staffJump;
+    if(target==='found-reports'){setKind('found');setView('reports');}
+    else if(target==='metrics'){setView('metrics');}
+    else{setClaimFilter(target);}
+    return;
+  }
   const report=event.target.closest('[data-report],[data-open-report]');if(report){await showDetail(report.dataset.report||report.dataset.openReport);return;}
   if(event.target.closest('#begin-claim')){$('#detail-dialog').close();$('#claim-form').reset();$('#claim-error').textContent='';$('#claim-object-title').textContent=state.selected.title;DQA11y.openDialog($('#claim-dialog'));return;}
   if(event.target.closest('#see-my-claim')){$('#detail-dialog').close();setView('claims');return;}
+  const goClaims=event.target.closest('#detail-go-claims');if(goClaims){$('#detail-dialog').close();setClaimFilter(goClaims.dataset.targetFilter||'pending');setView('claims');return;}
   if(event.target.closest('#detail-matches')){const id=state.selected.id;$('#detail-dialog').close();state.matchSource=id;setView('matches');return;}
-  const review=event.target.closest('[data-review]');if(review){review.disabled=true;try{await api(`/api/claims/${review.dataset.review}/review`,{method:'POST',body:JSON.stringify({decision:review.dataset.decision})});await load();DQA11y.focusHeading($('#claims-view'));toast(review.dataset.decision==='approved'?'Reclamación aprobada. La entrega aún debe registrarse.':'Reclamación no aprobada.');}catch(error){toast(error.message);}finally{review.disabled=false;}}
-  const returned=event.target.closest('[data-return]');if(returned){state.returnId=returned.dataset.return;$('#return-error').textContent='';DQA11y.openDialog($('#return-dialog'));}
+  const approve=event.target.closest('[data-open-approve]');if(approve){await openApproveDialog(approve.dataset.openApprove);return;}
+  const reject=event.target.closest('[data-open-reject]');if(reject){openRejectDialog(reject.dataset.openReject);return;}
+  const returned=event.target.closest('[data-return]');if(returned){openReturnDialog(returned.dataset.return);return;}
 });
 function submit(form,errorSelector,operation){form.addEventListener('submit',async event=>{event.preventDefault();const button=form.querySelector('[type="submit"]');button.disabled=true;$(errorSelector).textContent='';try{await operation(new FormData(form));}catch(error){DQA11y.error($(errorSelector),error.message);}finally{button.disabled=false;}});}
 submit($('#report-form'),'#report-error',async data=>{
   const files=[...$('#report-photos').files];validateFiles(files);const payload=Object.fromEntries(data);delete payload.photos;
   const report=await api('/api/reports',{method:'POST',body:JSON.stringify(payload)});$('#report-dialog').close();
   let photoError='';try{await uploadPhotos(report.id,files,$('#report-ai-consent').checked);}catch(error){photoError=error.message;}
-  $('#search').value='';$('#category').value='';setKind('mine');setView('reports');await load();await showDetail(report.id);
+  $('#search').value='';$('#category').value='';setKind(isStaff()&&report.kind==='found'?'found':'mine');setView('reports');await load();await showDetail(report.id);
   toast(photoError?'Tu reporte está guardado. No se completó la carga de todas las fotos: '+photoError:'Reporte guardado. Ya puedes buscar coincidencias.');
 });
 submit($('#claim-form'),'#claim-error',async data=>{await api(`/api/reports/${state.selected.id}/claims`,{method:'POST',body:JSON.stringify(Object.fromEntries(data))});$('#claim-dialog').close();await load();setView('claims');toast('Reclamación enviada. Tus detalles se mantienen privados.');});
-submit($('#return-form'),'#return-error',async()=>{await api(`/api/claims/${state.returnId}/return`,{method:'POST'});$('#return-dialog').close();await load();toast('Devolución registrada. Otro objeto de vuelta a casa.');});
+submit($('#approve-form'),'#approve-error',async()=>{
+  const claimId=$('#approve-claim-id').value,foundId=$('#approve-found-id').value;
+  const instructions=$('#approve-instructions').value.trim();
+  const lostId=!$('#approve-link-section').hidden?$('#approve-lost-id').value:'';
+  await api(`/api/claims/${claimId}/review`,{method:'POST',body:JSON.stringify({decision:'approved',pickup_instructions:instructions||null})});
+  let linked=false,linkError='';
+  if(lostId){
+    try{await api('/api/report-links',{method:'POST',body:JSON.stringify({lost_report_id:lostId,found_report_id:foundId})});linked=true;}
+    catch(error){linkError=error.message;}
+  }
+  $('#approve-dialog').close();
+  state.claimFilter='approved';state.claimFilterChosen=true;
+  await load();DQA11y.focusHeading($('#claims-view'));
+  toast(linkError?'Reclamación aprobada, pero no se pudo vincular la pérdida: '+linkError:linked?'Reclamación aprobada y pérdida vinculada. Lista para entrega física.':'Reclamación aprobada. Instrucciones de retiro enviadas.');
+});
+submit($('#reject-form'),'#reject-error',async()=>{
+  const claimId=$('#reject-claim-id').value;
+  await api(`/api/claims/${claimId}/review`,{method:'POST',body:JSON.stringify({decision:'rejected'})});
+  $('#reject-dialog').close();await load();DQA11y.focusHeading($('#claims-view'));
+  toast('Reclamación marcada como no aprobada.');
+});
+submit($('#return-form'),'#return-error',async()=>{
+  await api(`/api/claims/${state.returnId}/return`,{method:'POST'});
+  $('#return-dialog').close();await load();DQA11y.focusHeading($('#claims-view'));
+  toast('Devolución registrada. Otro objeto de vuelta a casa.');
+});
 async function boot(){
-  try{const session=await api('/api/auth/me');state.user=session.user;state.csrf=session.csrf_token;renderProfile();await load();const params=new URLSearchParams(location.search);if(['lost','found'].includes(params.get('report')))openReport(params.get('report'));else if(params.has('object'))await showDetail(params.get('object'));await initLifecycle();if(['claims','matches','notifications','about'].includes(params.get('view'))){if(params.has('source'))state.matchSource=params.get('source');setView(params.get('view'));}}
-  catch(error){if(state.user)toast(error.message);}
+  try{
+    const session=await api('/api/auth/me');state.user=session.user;state.csrf=session.csrf_token;renderProfile();await load();
+    const params=new URLSearchParams(location.search);
+    await initLifecycle();
+    if(['lost','found'].includes(params.get('report'))){openReport(params.get('report'));}
+    else if(params.has('object')){await showDetail(params.get('object'));}
+    else if(['claims','matches','notifications','about','metrics'].includes(params.get('view'))){
+      if(params.has('source'))state.matchSource=params.get('source');
+      if(params.get('view')==='claims'&&params.has('claim')&&isStaff()){
+        const target=state.claims.find(c=>c.id===params.get('claim'));
+        if(target){state.claimFilter=target.status==='pending'?'pending':target.status==='approved'?'approved':'history';state.claimFilterChosen=true;}
+      }
+      setView(params.get('view'));
+    }else if(isStaff()){
+      setView('claims');
+    }
+  }catch(error){if(state.user)toast(error.message);}
 }
 $('#reports-grid').innerHTML=empty('Conectando con tu comunidad','Estamos cargando los reportes de tu cuenta.');
 document.addEventListener('DOMContentLoaded',boot,{once:true});

@@ -16,7 +16,7 @@ Estado documentado al **6 de diciembre de 2026**. SQLite en `var/app.sqlite3`; c
 ## Dominio
 
 - **reports**: `id` PK, `reporter_id`, `kind`, `title`, `description`, `category`, `location`, `event_date`, `status`, `created_at`. Tipo `lost/found`; estado `open/returned`. `reporter_id` es vínculo lógico al usuario; el esquema histórico de reportes no declara FK a `users`.
-- **claims**: `id` PK, `report_id` FK a reports, `claimant_id`, `evidence` privada, `status`, `reviewed_by`, `created_at`. Estados `pending/approved/rejected/returned`. Las identidades se vinculan lógicamente con usuarios.
+- **claims**: `id` PK, `report_id` FK a reports, `claimant_id`, `evidence` privada, `status`, `reviewed_by`, `pickup_instructions` (opcional al aprobar), `created_at`. Estados `pending/approved/rejected/returned`. Las identidades se vinculan lógicamente con usuarios.
 - **audit**: `id` PK autoincremental, `actor_id`, `action`, `entity_id`, `created_at`. No contiene evidencia ni imágenes.
 
 Un reporte admite varias reclamaciones. Índices únicos parciales impiden más de una aprobada/devuelta por reporte y más de una activa por reporte/persona. Las transiciones críticas usan `BEGIN IMMEDIATE`, confirmación completa y rollback en errores.

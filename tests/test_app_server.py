@@ -97,6 +97,13 @@ class AppTests(unittest.TestCase):
         _,session,h=self.request('/api/auth/login',{'email':'custodian@example.test','password':'Contraseña de prueba 123!'})
         staff=h['Set-Cookie'].split(';')[0]
         self.assertEqual(session['user']['role'],'custodian')
-        self.assertEqual(self.request(review,{'decision':'approved'},staff,session['csrf_token'])[0],200)
+        self.assertEqual(self.request(review,{'decision':'approved','pickup_instructions':'Oficina 102, 9:00 a 16:00'},staff,session['csrf_token'])[0],200)
+        staff_claims=self.request('/api/claims',cookie=staff)[1]['items']
+        self.assertEqual(staff_claims[0]['pickup_instructions'],'Oficina 102, 9:00 a 16:00')
+        self.assertEqual(staff_claims[0]['claimant_email'],'claimant@example.test')
+        self.assertIsInstance(staff_claims[0]['report_photos'],list)
+        member_claims=self.request('/api/claims',cookie=claimant)[1]['items']
+        self.assertEqual(member_claims[0]['pickup_instructions'],'Oficina 102, 9:00 a 16:00')
+        self.assertNotIn('claimant_email',member_claims[0])
         self.assertEqual(self.request('/api/claims/'+claim['id']+'/return',{},staff,session['csrf_token'])[0],200)
         self.assertEqual(self.request('/api/reports/'+report['id'],cookie=claimant)[1]['status'],'returned')

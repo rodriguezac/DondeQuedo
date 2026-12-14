@@ -100,6 +100,9 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *,
             return dict(report,photos=media.list_for_report(actor,report['id']),
                         can_manage=actor['role']=='custodian' or row['reporter_id']==actor['id'])
 
+        def claim(self, actor, item):
+            return dict(item,report_photos=media.list_for_report(actor,item['report_id']))
+
         def dispatch(self):
             try:
                 host = self.headers.get('Host','')
@@ -242,16 +245,17 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *,
                     if self.command == 'GET' and action == 'matches':
                         return self.send(200,matching.for_report(actor,report_id))
                 if self.command == 'GET' and path == '/api/claims':
-                    return self.send(200,{'items':service.list_claims(actor)})
+                    return self.send(200,{'items':[self.claim(actor,item) for item in service.list_claims(actor)]})
                 m = re.fullmatch(r'/api/claims/([a-f0-9]{32})(?:/(review|return))?',path)
                 if m:
                     claim_id,action = m.groups()
                     if self.command == 'GET' and not action:
-                        return self.send(200,service.get_claim(actor,claim_id))
+                        return self.send(200,self.claim(actor,service.get_claim(actor,claim_id)))
                     if self.command == 'POST' and action == 'review':
-                        return self.send(200,service.review_claim(actor,claim_id,self.body().get('decision')))
+                        body = self.body()
+                        return self.send(200,self.claim(actor,service.review_claim(actor,claim_id,body.get('decision'),body.get('pickup_instructions'))))
                     if self.command == 'POST' and action == 'return':
-                        return self.send(200,service.return_object(actor,claim_id))
+                        return self.send(200,self.claim(actor,service.return_object(actor,claim_id)))
                 raise DomainError('Ruta o método no disponible',404)
             except DomainError as error:
                 self.send(error.status,{'error':str(error)})

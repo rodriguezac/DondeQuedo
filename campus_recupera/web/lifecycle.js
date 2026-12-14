@@ -37,7 +37,14 @@ async function openNotificationTarget(path){
  if(destination.origin!==location.origin||destination.pathname!=='/app')throw new Error('Destino no permitido');
  if(destination.searchParams.has('object')){setView('reports');await showDetail(destination.searchParams.get('object'));}
  else if(destination.searchParams.get('view')==='matches'){state.matchSource=destination.searchParams.get('source')||'';setView('matches');}
- else setView('claims');
+ else{
+  const claimId=destination.searchParams.get('claim');
+  if(claimId&&typeof isStaff==='function'&&isStaff()&&Array.isArray(state.claims)){
+   const target=state.claims.find(c=>c.id===claimId);
+   if(target&&typeof setClaimFilter==='function'){state.claimFilter=target.status==='pending'?'pending':target.status==='approved'?'approved':'history';state.claimFilterChosen=true;}
+  }
+  setView('claims');
+ }
 }
 document.addEventListener('click',async event=>{
  const remove=event.target.closest('[data-dismiss-notice]');if(remove){remove.disabled=true;try{await changeNotification(remove.dataset.dismissNotice,'dismiss');}finally{remove.disabled=false;}return;}
