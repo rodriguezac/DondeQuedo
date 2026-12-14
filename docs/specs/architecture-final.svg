@@ -7,7 +7,7 @@
 <ns0:text x="450" y="86" font-family="Arial, sans-serif" font-size="22" fill="#ff6c25" font-weight="700" font-style="normal">CAMPUS EN CONEXIÓN</ns0:text>
 <ns0:text x="70" y="143" font-family="Arial, sans-serif" font-size="27" fill="#73736a" font-weight="400" font-style="normal">Arquitectura final · nube activa · 14 de diciembre de 2026</ns0:text>
 <ns0:text x="1540" y="82" font-family="Arial, sans-serif" font-size="20" fill="#161615" font-weight="400" font-style="normal">CONTINUA: FLUJO IMPLEMENTADO</ns0:text>
-<ns0:text x="1540" y="119" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">ACTIVACIÓN EXTERNA TODAVÍA PENDIENTE</ns0:text>
+<ns0:text x="1540" y="119" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">INTEGRACIONES EXTERNAS</ns0:text>
 <ns0:path d="M1480 74h40" stroke="#161615" stroke-width="3" /><ns0:path d="M1480 111h40" stroke="#73736a" stroke-width="3" stroke-dasharray="8 5" />
 <ns0:rect x="420" y="270" width="1530" height="900" rx="5" fill="#f9f9f5" stroke="#cfcfc7" stroke-width="1.5" />
 <ns0:text x="800" y="307" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">SISTEMA EN NUBE · COMPONENTES LÓGICOS</ns0:text>
@@ -55,8 +55,8 @@
 <ns0:text x="2034" y="373" font-family="Arial, sans-serif" font-size="26" fill="#161615" font-weight="700" font-style="normal">Google / Microsoft</ns0:text>
 <ns0:text x="2034" y="417" font-family="Arial, sans-serif" font-size="22" fill="#161615" font-weight="400" font-style="normal">OIDC · código + PKCE</ns0:text>
 <ns0:text x="2034" y="453" font-family="Arial, sans-serif" font-size="22" fill="#161615" font-weight="400" font-style="normal">Brevo · API HTTPS</ns0:text>
-<ns0:text x="2034" y="489" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">Credenciales por configurar</ns0:text>
-<ns0:text x="2034" y="605" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">Correo y OAuth pendientes</ns0:text>
+<ns0:text x="2034" y="489" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">OIDC inactivo · oculto</ns0:text>
+<ns0:text x="2034" y="605" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">Brevo activo · cola duradera</ns0:text>
 <ns0:rect x="2010" y="800" width="320" height="245" rx="5" fill="#ffffff" stroke="#244cf0" stroke-width="2" />
 <ns0:text x="2034" y="843" font-family="Arial, sans-serif" font-size="29" fill="#161615" font-weight="700" font-style="normal">Gemini · demo</ns0:text>
 <ns0:text x="2034" y="887" font-family="Arial, sans-serif" font-size="29" fill="#244cf0" font-weight="700" font-style="normal">3.5 Flash-Lite</ns0:text>
@@ -79,7 +79,7 @@
 <ns0:polyline points="1195,1055 1195,1110 2170,1110 2170,1045" fill="none" stroke="#161615" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)" />
 <ns0:text x="1420" y="1091" font-family="Arial, sans-serif" font-size="20" fill="#161615" font-weight="400" font-style="normal">HTTPS · texto y fotos autorizadas / JSON</ns0:text>
 <ns0:polyline points="662,500 662,235 2170,235 2170,330" fill="none" stroke="#73736a" stroke-width="2.5" stroke-dasharray="10 7" marker-end="url(#muted-arrow)" marker-start="url(#muted-arrow)" />
-<ns0:text x="1010" y="216" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">OIDC / correo: credenciales pendientes</ns0:text>
+<ns0:text x="1010" y="216" font-family="Arial, sans-serif" font-size="20" fill="#73736a" font-weight="400" font-style="normal">Correo HTTPS activo · OIDC pendiente</ns0:text>
 <ns0:rect x="70" y="1207" width="2260" height="85" rx="5" fill="#e7f64c" stroke="#d4df49" stroke-width="1" />
 <ns0:text x="95" y="1260" font-family="Arial, sans-serif" font-size="31" fill="#161615" font-weight="700" font-style="normal">La IA sugiere. El personal verifica la propiedad y autoriza la devolución.</ns0:text>
 <ns0:rect x="70" y="1325" width="2260" height="100" rx="5" fill="#ffffff" stroke="#cfcfc7" stroke-width="1.5" />
@@ -93,5 +93,5 @@
 <ns0:text x="1633" y="1382" font-family="Arial, sans-serif" font-size="25" fill="#244cf0" font-weight="400" font-style="normal">Revisión</ns0:text>
 <ns0:rect x="1895" y="1347" width="255" height="54" rx="5" fill="#f4f5ff" stroke="#d7def9" stroke-width="1" />
 <ns0:text x="1918" y="1382" font-family="Arial, sans-serif" font-size="25" fill="#244cf0" font-weight="400" font-style="normal">QA</ns0:text>
-<ns0:text x="70" y="1470" font-family="Arial, sans-serif" font-size="22" fill="#73736a" font-weight="400" font-style="normal">Railway y Supabase activos. Gemini: demo ficticia. Correo y OAuth pendientes.</ns0:text>
+<ns0:text x="70" y="1470" font-family="Arial, sans-serif" font-size="22" fill="#73736a" font-weight="400" font-style="normal">Railway y Supabase activos. Gemini: demo ficticia. Brevo activo · cola duradera.</ns0:text>
 </ns0:svg>

@@ -1,0 +1,24 @@
+{
+  "/app.js": {
+    "status": 200,
+    "matches_local": true
+  },
+  "/app": {
+    "status": 200,
+    "matches_local": true
+  },
+  "health_status": 200,
+  "commit": "0005776ff7aba93ba667a4024957fb87dbe2a4fa",
+  "base_url": "https://dondequedo-production.up.railway.app/",
+  "railway": "ACTIVE; Deployment successful",
+  "ui_observed": [
+    "Parque Pitágoras",
+    "Parque Ecológico \"El Aljibe\"",
+    "Puentes",
+    "Hasta 5 fotografías"
+  ],
+  "test_data_created_in_production": false,
+  "ci_run": 49411159521,
+  "python_tests": 156,
+  "javascript_tests": 37
+}
