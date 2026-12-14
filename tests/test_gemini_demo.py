@@ -32,6 +32,15 @@ class GeminiDemoTests(unittest.TestCase):
         with self.assertRaises(ModelFailure):model.chat('',report,Attributes)
         self.assertEqual(len(calls),1)
 
+    def test_transient_outage_retries_once_and_does_not_loop(self):
+        report=copy.deepcopy(next(iter(catalog().values()))['report']);report['report_id']=report.pop('id')
+        calls=[]
+        def unavailable(request):calls.append(request);return httpx.Response(503,json={})
+        model=GeminiDemoModel('key',client=httpx.Client(transport=httpx.MockTransport(unavailable)))
+        with patch('campus_recupera.cloud_ai.time.sleep') as sleep:
+            with self.assertRaises(ModelFailure):model.chat('',report,Attributes)
+        self.assertEqual(len(calls),2);sleep.assert_called_once_with(1)
+
     def test_unconfigured_and_quota_do_not_claim_success_or_leak_key(self):
         self.assertFalse(GeminiDemoModel('').status()['available'])
         report=copy.deepcopy(next(iter(catalog().values()))['report']);report['report_id']=report.pop('id')

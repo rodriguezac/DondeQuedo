@@ -105,8 +105,13 @@ class GeminiDemoModel:
                  'contents':[{'role':'user','parts':parts}],
                  'generationConfig':{'temperature':0,'maxOutputTokens':2048,'responseMimeType':'application/json'}}
         try:
-            response=self.client.post('https://generativelanguage.googleapis.com/v1beta/models/'+self.model+':generateContent',
-                                      headers={'x-goog-api-key':self.api_key},json=request)
+            for attempt in range(2):
+                response=self.client.post('https://generativelanguage.googleapis.com/v1beta/models/'+self.model+':generateContent',
+                                          headers={'x-goog-api-key':self.api_key},json=request)
+                if response.status_code not in (502,503,504) or attempt:
+                    break
+                # A single bounded retry for a transient provider outage, inside the worker.
+                time.sleep(1)
             if response.status_code==429:
                 raise ModelFailure('Se alcanzó la cuota gratuita de Gemini. Espera y vuelve a intentar.')
             if response.status_code!=200:
