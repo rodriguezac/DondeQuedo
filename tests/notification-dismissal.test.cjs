@@ -21,3 +21,20 @@ test('a poll started before deletion cannot resurrect the removed card',async()=
  const s=setup({delayFirst:true});const old=s.ctx.loadNotifications();await s.ctx.changeNotification(s.notice.id,'dismiss');s.resolveOld();await old;
  assert.doesNotMatch(s.$('#notification-list').innerHTML,/data-dismiss-notice/);assert.equal(s.$('#notification-count').textContent,'');
 });
+
+test('notifications paginate 6 per page and clamp when navigating',async()=>{
+ const nodes=new Map();
+ function $(id){if(!nodes.has(id))nodes.set(id,{hidden:true,textContent:'',innerHTML:'',disabled:false,contains(){return false;},querySelector(){return null;},setAttribute(){},addEventListener(){}});return nodes.get(id);}
+ const items=Array.from({length:8},(_,i)=>({id:String(i+1).padStart(32,'a'),title:`Aviso ${i+1}`,message:'Detalle',target_path:'/app',created_at:'2026-01-01',read_at:null}));
+ const ctx={$,document:{activeElement:null,addEventListener(){},querySelector:$},state:{user:{id:'u1'},view:'notifications'},api:async()=>({items,unread_count:8}),escapeHTML:String,empty:()=>'',DQA11y:{status(){},focus(){}},toast(){},Intl,Date,URL,location:{origin:'https://fixture.test'}};
+ vm.createContext(ctx);vm.runInContext(source,ctx);
+ await ctx.loadNotifications();
+ assert.equal($('#notifications-pagination').hidden,false);
+ assert.match($('#notification-list').innerHTML,/Aviso 1</);
+ assert.match($('#notification-list').innerHTML,/Aviso 6</);
+ assert.doesNotMatch($('#notification-list').innerHTML,/Aviso 7</);
+ ctx.setNotificationPage(2);
+ assert.match($('#notification-list').innerHTML,/Aviso 7</);
+ assert.match($('#notification-list').innerHTML,/Aviso 8</);
+ assert.doesNotMatch($('#notification-list').innerHTML,/Aviso 6</);
+});

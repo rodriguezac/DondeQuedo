@@ -18,14 +18,14 @@ button,.home-nav,.nav-item,.auth-text-link,summary{min-height:44px}
 input[type=file]:focus-visible,.photo-add:focus-within{outline:3px solid #244cf0;outline-offset:4px}
 @media(max-width:560px){.app-header nav button,.app-header .home-nav{font-size:13px;padding:10px 8px}.app-header nav{gap:4px}.account-controls{flex-wrap:wrap}.dialog-actions{flex-wrap:wrap}.dialog-actions .button{flex:1 1 140px}dialog{max-height:90dvh;overflow-y:auto}.password-wrap{min-width:0}.password-wrap input{min-width:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-@media(forced-colors:active){button,input,select,textarea,dialog{border:1px solid ButtonText}.rule-met{text-decoration:underline}}
+@media(forced-colors:active){button,input,select,textarea,dialog{border:1px solid ButtonText}select{appearance:auto;background-image:none}.rule-met{text-decoration:underline}}
 .password-wrap{border-color:#79796d}
 .password-wrap:has([aria-invalid=true]){border:2px solid #a51d28}
 /* Solid text surfaces keep collage captions legible regardless of image pixels. */
 .collage-caption,.collage-small-print{background-color:#fff;padding:3px;font-size:10px;z-index:3}
 .hero-bottomline>a[href$="#que-es"]{position:relative;background-color:#fff;font-size:10px}
 .stats>p{background-color:#fff}
-#role,#category{background-image:none;appearance:auto}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23161615' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:44px!important}
 
 /* Focus encompasses the password and its visibility control as one field. */
 .password-wrap:focus-within{outline:3px solid #244cf0;outline-offset:4px}

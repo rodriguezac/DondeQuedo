@@ -36,8 +36,14 @@ function setup({role='custodian',claims=[],reports=[],recoveryCandidates=[],sear
   function $(selector){if(!nodes.has(selector))nodes.set(selector,makeNode(selector));return nodes.get(selector);}
   const calls=[];
   const docListeners={};
+  const canvases=[];
+  const storage=new Map();
   const document={
-    title:'',body:{dataset:{}},activeElement:null,
+    title:'',body:{dataset:{},appendChild(node){canvases.push(node);}},activeElement:null,
+    createElement(tag){
+      if(tag==='canvas')return {className:'',width:0,height:0,attrs:{},setAttribute(k,v){this.attrs[k]=v;},remove(){},getContext(){return {scale(){},clearRect(){},save(){},translate(){},rotate(){},beginPath(){},arc(){},fill(){},fillRect(){},restore(){}};}};
+      return makeNode(tag);
+    },
     querySelector:$,
     querySelectorAll:sel=>allNodes[sel]||[],
     addEventListener(type,fn){(docListeners[type]=docListeners[type]||[]).push(fn);}
@@ -59,14 +65,17 @@ function setup({role='custodian',claims=[],reports=[],recoveryCandidates=[],sear
     return {ok:true,status:200,async json(){return payload||{};}};
   }
   const ctx={
+    window:{innerWidth:1200,innerHeight:800,devicePixelRatio:1,matchMedia:()=>({matches:false})},
     document,location:{pathname:'/app',search,assign(){}},fetch,Intl,Date,URLSearchParams,FormData:class{constructor(){}},
+    localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+    performance:{now:()=>0},requestAnimationFrame:()=>{},
     setTimeout:()=>0,clearTimeout:()=>{},
     DQA11y:{focusHeading(){},focus(){},status(){},error(el,m){el.textContent=m;},openDialog(d){d.open=true;}},
     initLifecycle:async()=>{},loadNotifications:async()=>{},loadMetrics:async()=>{}
   };
   vm.createContext(ctx);vm.runInContext(source,ctx);
   const readState=()=>vm.runInContext('state',ctx);
-  return {ctx,readState,$,calls,boot:async()=>{for(const fn of docListeners.DOMContentLoaded||[])await fn();}};
+  return {ctx,readState,$,calls,canvases,boot:async()=>{for(const fn of docListeners.DOMContentLoaded||[])await fn();}};
 }
 
 const FOUND_ID='f'.repeat(32);
@@ -135,4 +144,137 @@ test('member sees pickup instructions and case code on approved claim without st
   assert.match(s.$('#claims-list').innerHTML,/Retira en Bienestar Estudiantil de 8 a 4\./);
   assert.match(s.$('#claims-list').innerHTML,/#AAAAAAAA/);
   assert.doesNotMatch(s.$('#claims-list').innerHTML,/Confirmar entrega física/);
+});
+
+test('confetti launches for staff upon confirming return and for member upon viewing returned claim',async()=>{
+  const staff=setup({
+    role:'custodian',
+    claims:[{id:CLAIM1,report_id:FOUND_ID,claimant_id:'c1',claimant_name:'Ana',evidence:'Marca',status:'approved',created_at:'2026-12-11T15:00:00Z',report_title:'Calculadora',report_location:'Edificio 1',report_photos:[]}]
+  });
+  await staff.boot();
+  staff.ctx.openReturnDialog(CLAIM1);
+  staff.$('#return-form').dispatch('submit',{preventDefault(){}});
+  await new Promise(r=>setTimeout(r,20));
+  assert.equal(staff.canvases.length,1);
+  assert.equal(staff.canvases[0].className,'confetti-canvas');
+
+  const member=setup({
+    role:'member',
+    claims:[{id:CLAIM1,report_id:FOUND_ID,claimant_id:'u1',evidence:'Marca',status:'returned',created_at:'2026-12-11T15:00:00Z',report_title:'Calculadora',report_location:'Edificio 1',report_photos:[]}]
+  });
+  await member.boot();
+  member.ctx.setView('claims');
+  assert.equal(member.canvases.length,1);
+  assert.match(member.$('#claims-list').innerHTML,/REENCUENTRO COMPLETADO/);
+  member.ctx.setView('claims');
+  assert.equal(member.canvases.length,1);
+});
+
+test('returned reports move to Reencuentros tab with single card and Reencuentro badge instead of Perdido/Encontrado',async()=>{
+  const OPEN_ID='c'.repeat(32);
+  const s=setup({
+    role:'member',
+    reports:[
+      {id:OPEN_ID,kind:'found',title:'Termo verde',description:'Tapa gris',category:'Botellas',location:'Biblioteca',event_date:'2026-12-12',status:'open',photos:[],can_manage:false},
+      {id:FOUND_ID,kind:'found',title:'Calculadora Casio',description:'Rosada',category:'Tecnología',location:'Edificio 1',event_date:'2026-12-04',status:'returned',photos:[],can_manage:false},
+      {id:LOST_ID,kind:'lost',title:'Calculadora perdida',description:'Rosada',category:'Tecnología',location:'Edificio 1',event_date:'2026-12-04',status:'returned',photos:[],can_manage:true}
+    ]
+  });
+  await s.boot();
+  assert.match(s.$('#reports-grid').innerHTML,/Termo verde/);
+  assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Calculadora Casio/);
+  assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Calculadora perdida/);
+  assert.equal(s.$('#tab-count-returned').textContent,'1');
+
+  s.ctx.setKind('returned');
+  assert.match(s.$('#reports-grid').innerHTML,/Calculadora Casio/);
+  assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Calculadora perdida/);
+  assert.match(s.$('#reports-grid').innerHTML,/Reencuentro ✓/);
+  assert.doesNotMatch(s.$('#reports-grid').innerHTML,/>Encontrado</);
+  assert.doesNotMatch(s.$('#reports-grid').innerHTML,/>Perdido</);
+});
+
+test('location filter shows only official UTP Campus Central buildings and matches Edificio 1',async()=>{
+  const A='1'.repeat(32),B='2'.repeat(32);
+  const s=setup({
+    role:'member',
+    reports:[
+      {id:A,kind:'found',title:'Llaves plateadas',description:'Con llavero azul',category:'Llaves',location:'Edificio 1',event_date:'2026-12-12',status:'open',photos:[],can_manage:false},
+      {id:B,kind:'found',title:'Botella negra',description:'Acero inoxidable',category:'Botellas',location:'Teatro Auditorio UTP',event_date:'2026-12-12',status:'open',photos:[],can_manage:false}
+    ]
+  });
+  await s.boot();
+  assert.doesNotMatch(s.$('#location-filter').innerHTML,/Otros lugares reportados/);
+  assert.match(s.$('#location-filter').innerHTML,/Edificio Administrativo \(Orillac\)/);
+  assert.match(s.$('#location-filter').innerHTML,/Cafetería Administrativa del Campus Central/);
+  s.$('#location-filter').value='edificio no. 1';
+  s.$('#location-filter').dispatch('change');
+  assert.match(s.$('#reports-grid').innerHTML,/Llaves plateadas/);
+  assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Botella negra/);
+});
+
+test('location combobox recommends matching UTP buildings live as the user types',async()=>{
+  const s=setup({role:'member'});
+  await s.boot();
+  s.$('#report-location').value='edi';
+  s.$('#report-location').dispatch('input');
+  assert.equal(s.$('#location-suggestions').hidden,false);
+  assert.match(s.$('#location-suggestions').innerHTML,/<mark>Edi<\/mark>ficio No\. 1/);
+  assert.match(s.$('#location-suggestions').innerHTML,/<mark>Edi<\/mark>ficio de Aulas/);
+  assert.doesNotMatch(s.$('#location-suggestions').innerHTML,/Casa de Música/);
+
+  s.$('#report-location').value='clinica';
+  s.$('#report-location').dispatch('input');
+  assert.match(s.$('#location-suggestions').innerHTML,/<mark>Clínica<\/mark> Universitaria/);
+
+  s.ctx.pickLocationSuggestion('Edificio No. 1');
+  assert.equal(s.$('#report-location').value,'Edificio No. 1');
+  assert.equal(s.$('#location-suggestions').hidden,true);
+});
+
+test('home page shows Volver a mi cuenta when session is active and keeps Entrar a mi cuenta when signed out',async()=>{
+  const homeSource=fs.readFileSync(path.join(__dirname,'../campus_recupera/web/home.js'),'utf8');
+  async function runHome(authStatus){
+    const map=new Map([
+      ['#home-reports',{innerHTML:''}],
+      ['#home-account-cta-label',{textContent:'Entrar a mi cuenta'}],
+      ['#home-final-cta-label',{textContent:'Entrar a DóndeQuedó'}]
+    ]);
+    const ctx={
+      document:{querySelector:sel=>map.get(sel)||null},
+      fetch:async url=>url==='/api/auth/me'?{ok:authStatus===200,status:authStatus,async json(){return {};}}:{ok:true,status:200,async json(){return {items:[]};}},
+      encodeURIComponent
+    };
+    vm.createContext(ctx);vm.runInContext(homeSource,ctx);
+    await new Promise(r=>setTimeout(r,10));
+    return map;
+  }
+  const authed=await runHome(200);
+  assert.equal(authed.get('#home-account-cta-label').textContent,'Volver a mi cuenta');
+  assert.equal(authed.get('#home-final-cta-label').textContent,'Volver a mi cuenta');
+  const anon=await runHome(401);
+  assert.equal(anon.get('#home-account-cta-label').textContent,'Entrar a mi cuenta');
+});
+
+test('reports catalog paginates 9 items per page and resets to page 1 on filter change',async()=>{
+  const reports=Array.from({length:12},(_,i)=>({
+    id:String(i+1).padStart(32,'0'),kind:'found',title:`Objeto ${i+1}`,description:'Detalle',category:'Otros',location:'Edificio No. 1',event_date:'2026-12-12',status:'open',photos:[],can_manage:false
+  }));
+  const s=setup({role:'member',reports});
+  await s.boot();
+  assert.equal(s.$('#reports-pagination').hidden,false);
+  assert.match(s.$('#reports-grid').innerHTML,/Objeto 1</);
+  assert.match(s.$('#reports-grid').innerHTML,/Objeto 9</);
+  assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Objeto 10</);
+  assert.match(s.$('#result-count').textContent,/Mostrando 1–9 de 12/);
+
+  s.readState().reportPage=2;
+  s.ctx.renderReports();
+  assert.match(s.$('#reports-grid').innerHTML,/Objeto 10</);
+  assert.match(s.$('#reports-grid').innerHTML,/Objeto 12</);
+  assert.doesNotMatch(s.$('#reports-grid').innerHTML,/Objeto 9</);
+
+  s.ctx.setKind('found');
+  assert.equal(s.readState().reportPage,1);
+  assert.match(s.$('#reports-grid').innerHTML,/Objeto 1</);
 });

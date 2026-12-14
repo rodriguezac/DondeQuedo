@@ -6,6 +6,10 @@ async function loadRecentReports(){
     const session=await fetch('/api/auth/me',{credentials:'same-origin'});
     if(session.status===401){container.innerHTML='<p class="loading-copy">Las pistas se comparten con tu comunidad. <a href="/login">Inicia sesión</a> o <a href="/login?mode=register">crea tu cuenta</a> para consultar los reportes y sus fotografías.</p>';return;}
     if(!session.ok)throw new Error('No se pudo consultar tu cuenta.');
+    const navCta=document.querySelector('#home-account-cta-label');
+    if(navCta)navCta.textContent='Volver a mi cuenta';
+    const finalCta=document.querySelector('#home-final-cta-label');
+    if(finalCta)finalCta.textContent='Volver a mi cuenta';
     const response=await fetch('/api/reports?kind=found',{credentials:'same-origin'});
     if(!response.ok)throw new Error('No se pudieron consultar los reportes.');
     const data=await response.json();

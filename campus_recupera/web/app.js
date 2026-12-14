@@ -1,7 +1,8 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
-const state = {user:null,csrf:'',view:'reports',kind:'all',claimFilter:'pending',claimFilterChosen:false,reports:[],mine:[],claims:[],selected:null,returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,matchStarting:false,pollTimer:null};
+const state = {user:null,csrf:'',view:'reports',kind:'all',reportPage:1,claimFilter:'pending',claimFilterChosen:false,reports:[],mine:[],claims:[],selected:null,returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,matchStarting:false,pollTimer:null};
+const REPORTS_PER_PAGE = 9;
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusNames = {pending:'Pendiente de revisión',approved:'Aprobada · lista para entrega',rejected:'No aprobada',returned:'Devuelto',open:'Abierto'};
 const isStaff = () => state.user?.role === 'custodian';
@@ -12,6 +13,70 @@ const localDate = () => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Panam
 const caseCode = id => '#'+String(id||'').slice(0,8).toUpperCase();
 let toastTimer;
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},5200);}
+function launchConfetti(){
+  if(typeof window==='undefined'||typeof document.createElement!=='function')return false;
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return false;
+  const canvas=document.createElement('canvas');
+  if(!canvas||typeof canvas.getContext!=='function')return false;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return false;
+  canvas.className='confetti-canvas';
+  canvas.setAttribute('aria-hidden','true');
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=window.innerWidth||1024,h=window.innerHeight||768;
+  canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);
+  ctx.scale(dpr,dpr);
+  document.body.appendChild(canvas);
+  const colors=['#244cf0','#e7f64c','#ff6c25','#ee9dc1','#161615','#6b85ff'];
+  const particles=Array.from({length:110},(_,i)=>{
+    const fromLeft=i%2===0;
+    const angle=(fromLeft?-Math.PI/3:-2*Math.PI/3)+(Math.random()-0.5)*0.9;
+    const speed=7+Math.random()*11;
+    return {
+      x:fromLeft?w*0.18+Math.random()*w*0.2:w*0.62+Math.random()*w*0.2,
+      y:h*0.22+Math.random()*h*0.14,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed-2,
+      size:6+Math.random()*7,
+      ratio:0.45+Math.random()*0.45,
+      color:colors[i%colors.length],
+      rotation:Math.random()*Math.PI*2,
+      spin:(Math.random()-0.5)*0.28,
+      circle:i%5===0
+    };
+  });
+  const start=performance.now();
+  const duration=2800;
+  function frame(now){
+    const elapsed=now-start;
+    if(elapsed>=duration){canvas.remove();return;}
+    ctx.clearRect(0,0,w,h);
+    const alpha=elapsed>duration-700?Math.max(0,(duration-elapsed)/700):1;
+    ctx.globalAlpha=alpha;
+    for(const p of particles){
+      p.vx*=0.99;p.vy=p.vy*0.99+0.34;p.x+=p.vx;p.y+=p.vy;p.rotation+=p.spin;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rotation);ctx.fillStyle=p.color;
+      if(p.circle){ctx.beginPath();ctx.arc(0,0,p.size*0.42,0,Math.PI*2);ctx.fill();}
+      else ctx.fillRect(-p.size/2,-(p.size*p.ratio)/2,p.size,p.size*p.ratio);
+      ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return true;
+}
+function celebrateNewReturns(force=false){
+  if(isStaff())return false;
+  const returned=state.claims.filter(c=>c.status==='returned').map(c=>c.id);
+  if(!returned.length)return false;
+  let seen=[];
+  try{seen=JSON.parse(localStorage.getItem('dq_celebrated_returns')||'[]');}catch(error){seen=[];}
+  const fresh=returned.filter(id=>!seen.includes(id));
+  if(!force&&!fresh.length)return false;
+  try{localStorage.setItem('dq_celebrated_returns',JSON.stringify([...new Set([...seen,...returned])]));}catch(error){}
+  launchConfetti();
+  return true;
+}
 function loginRedirect(){location.assign('/login?next='+encodeURIComponent(location.pathname+location.search));}
 async function api(path,options={}){
   const method=(options.method||'GET').toUpperCase();
@@ -57,7 +122,7 @@ function setView(view){
   $('#breadcrumb-current').textContent=label;
   document.title=`${label} · DóndeQuedó`;
   if(view!=='matches')clearTimeout(state.pollTimer);
-  if(view==='claims')renderClaims();
+  if(view==='claims'){renderClaims();celebrateNewReturns(false);}
   if(view==='matches')openMatches();
   if(view==='notifications')loadNotifications();
   if(view==='metrics')loadMetrics();
@@ -86,15 +151,151 @@ function renderProfile(){
   if(!staff){selector.disabled=false;selector.value=profile();}
   $('#email-verification-note').textContent=state.user?.email_verified?'Tu correo figura como verificado.':'Tu correo está pendiente de verificación. Solicita el enlace para confirmarlo.';
 }
+const CAMPUS_LOCATIONS=[
+  'Edificio No. 1',
+  'Edificio No. 3',
+  'Edificio de Aulas',
+  'Edificio de Laboratorios Docentes',
+  'Edificio de Laboratorios de Investigación e Innovación',
+  'Edificio de Facilidades Estudiantiles',
+  'Edificio de Postgrado',
+  'Edificio Administrativo (Orillac)',
+  'Edificio VIPE-VIAD',
+  'Edificio de Dirección de Mantenimiento',
+  'Clínica Universitaria',
+  'Teatro Auditorio UTP',
+  'Casa de Música',
+  'Casa M2',
+  'Muro de Reacción',
+  'Cafetería Administrativa del Campus Central'
+];
+const normalizeText = value => String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+let activeLocationIndex=-1;
+function matchCampusLocations(query){
+  const q=normalizeText(query);
+  if(!q)return CAMPUS_LOCATIONS.slice();
+  return CAMPUS_LOCATIONS
+    .map(name=>{
+      const norm=normalizeText(name);
+      const pos=norm.indexOf(q);
+      if(pos===-1)return null;
+      const rank=pos===0?0:(norm[pos-1]===' '||norm[pos-1]==='('||norm[pos-1]==='-')?1:2;
+      return {name,rank,pos};
+    })
+    .filter(Boolean)
+    .sort((a,b)=>a.rank-b.rank||a.pos-b.pos)
+    .map(item=>item.name);
+}
+function highlightLocation(name,query){
+  const q=normalizeText(query);
+  if(!q)return escapeHTML(name);
+  const chars=[...name];
+  let norm='',map=[];
+  for(let i=0;i<chars.length;i++){
+    const stripped=chars[i].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    for(let j=0;j<stripped.length;j++){norm+=stripped[j];map.push(i);}
+  }
+  const idx=norm.indexOf(q);
+  if(idx===-1)return escapeHTML(name);
+  const start=map[idx],end=map[idx+q.length-1]+1;
+  return escapeHTML(chars.slice(0,start).join(''))+'<mark>'+escapeHTML(chars.slice(start,end).join(''))+'</mark>'+escapeHTML(chars.slice(end).join(''));
+}
+function closeLocationSuggestions(){
+  const input=$('#report-location'),list=$('#location-suggestions');
+  if(!input||!list)return;
+  list.hidden=true;activeLocationIndex=-1;
+  input.setAttribute('aria-expanded','false');
+  input.removeAttribute('aria-activedescendant');
+}
+function renderLocationSuggestions(query=''){
+  const input=$('#report-location'),list=$('#location-suggestions');
+  if(!input||!list)return;
+  const items=matchCampusLocations(query);
+  activeLocationIndex=-1;
+  input.removeAttribute('aria-activedescendant');
+  if(!items.length){
+    list.innerHTML='<li class="location-empty" role="presentation">Sin edificio exacto en la lista; puedes conservar el lugar que escribiste.</li>';
+  }else{
+    list.innerHTML=items.map((name,i)=>`<li id="loc-opt-${i}" class="location-option" role="option" aria-selected="false" data-location-option="${escapeHTML(name)}">${highlightLocation(name,query)}</li>`).join('');
+  }
+  list.hidden=false;
+  input.setAttribute('aria-expanded','true');
+}
+function moveLocationSelection(delta){
+  const input=$('#report-location'),list=$('#location-suggestions');
+  if(!input||!list||list.hidden)return;
+  const options=[...list.querySelectorAll('[data-location-option]')];
+  if(!options.length)return;
+  activeLocationIndex=(activeLocationIndex+delta+options.length)%options.length;
+  options.forEach((opt,i)=>{
+    const selected=i===activeLocationIndex;
+    opt.classList.toggle('is-active',selected);
+    opt.setAttribute('aria-selected',String(selected));
+    if(selected){input.setAttribute('aria-activedescendant',opt.id);opt.scrollIntoView?.({block:'nearest'});}
+  });
+}
+function pickLocationSuggestion(value){
+  const input=$('#report-location');
+  if(!input)return;
+  input.value=value;
+  input.removeAttribute('aria-invalid');
+  closeLocationSuggestions();
+}
+function renderLocationOptions(){
+  const select=$('#location-filter');
+  if(!select)return;
+  const previous=select.value;
+  const officialKeys=new Set(CAMPUS_LOCATIONS.map(name=>normalizeText(name)));
+  select.innerHTML='<option value="">Todos los lugares</option>'+CAMPUS_LOCATIONS.map(name=>`<option value="${escapeHTML(normalizeText(name))}">${escapeHTML(name)}</option>`).join('');
+  select.value=officialKeys.has(previous)?previous:'';
+}
+function locationMatches(reportLocation,selectedKey){
+  if(!selectedKey)return true;
+  const norm=normalizeText(reportLocation);
+  if(norm===selectedKey||norm.includes(selectedKey))return true;
+  const compact=value=>value.replace(/\bno\.?\s*/g,'').replace(/\s+/g,' ').trim();
+  const cNorm=compact(norm),cKey=compact(selectedKey);
+  return cNorm===cKey||cNorm.includes(cKey);
+}
+function renderPagination(nav,{page,totalPages,totalItems,pageSize,attr}){
+  if(!nav)return;
+  if(totalPages<=1){nav.hidden=true;nav.innerHTML='';return;}
+  const start=(page-1)*pageSize+1,end=Math.min(totalItems,page*pageSize);
+  const pages=[];
+  for(let p=1;p<=totalPages;p++){
+    if(p===1||p===totalPages||Math.abs(p-page)<=1)pages.push(p);
+    else if(pages[pages.length-1]!=='…')pages.push('…');
+  }
+  nav.hidden=false;
+  nav.innerHTML=`<div class="pagination-controls"><button type="button" class="button secondary page-btn" ${attr}="${page-1}" ${page<=1?'disabled':''}>Anterior</button><div class="page-numbers">${pages.map(item=>item==='…'?'<span class="page-ellipsis" aria-hidden="true">…</span>':`<button type="button" class="page-btn page-num ${item===page?'active':''}" ${attr}="${item}" ${item===page?'aria-current="page"':''}>${item}</button>`).join('')}</div><button type="button" class="button secondary page-btn" ${attr}="${page+1}" ${page>=totalPages?'disabled':''}>Siguiente</button></div><span class="page-summary">Página ${page} de ${totalPages} · Mostrando ${start}–${end} de ${totalItems}</span>`;
+}
 function renderReports(){
-  const query=$('#search').value.trim().toLocaleLowerCase('es'),category=$('#category').value;
-  const source=state.kind==='mine'?state.mine:state.reports;
-  const reports=source.filter(report=>(['all','mine'].includes(state.kind)||report.kind===state.kind)&&(!category||report.category===category)&&(!query||[report.title,report.description,report.location].some(value=>value.toLocaleLowerCase('es').includes(query))));
-  $('#stat-open').textContent=state.reports.filter(r=>r.status==='open').length;
-  $('#stat-found').textContent=state.reports.filter(r=>r.kind==='found'&&r.status==='open').length;
-  $('#stat-returned').textContent=state.reports.filter(r=>r.status==='returned'&&r.kind==='found').length;
-  $('#result-count').textContent=`${reports.length} ${reports.length===1?'reporte':'reportes'}`;
-  $('#reports-grid').innerHTML=reports.length?reports.map(report=>`<button class="report-card" data-report="${escapeHTML(report.id)}">${visual(report).replace('</div>',`<span class="object-kind ${report.kind==='lost'?'lost':''}">${report.kind==='lost'?'Perdido':'Encontrado'}</span></div>`)}<div class="card-body"><div class="card-category">${escapeHTML(report.category)}</div><h3 class="card-title">${escapeHTML(report.title)}</h3><p class="card-description">${escapeHTML(report.description)}</p><div class="card-meta"><span>${escapeHTML(report.location)}</span><time datetime="${escapeHTML(report.event_date)}">${dateLabel(report.event_date)}</time></div></div>${report.status==='returned'?'<span class="card-returned">Devuelto a su propietario</span>':''}</button>`).join(''):empty(state.kind==='mine'?'Tus historias empiezan aquí':'No hay reportes con esos filtros',state.kind==='mine'?'Registra un objeto perdido o un hallazgo para empezar.':'Prueba otra palabra, lugar o categoría.');
+  const query=$('#search').value.trim().toLocaleLowerCase('es'),category=$('#category').value,loc=$('#location-filter')?.value||'';
+  const openReports=state.reports.filter(r=>r.status==='open');
+  const returnedFound=state.reports.filter(r=>r.status==='returned'&&r.kind==='found');
+  const source=state.kind==='mine'?state.mine:state.kind==='returned'?returnedFound:openReports;
+  const reports=source.filter(report=>(['all','mine','returned'].includes(state.kind)||report.kind===state.kind)&&(!category||report.category===category)&&locationMatches(report.location,loc)&&(!query||[report.title,report.description,report.location].some(value=>value.toLocaleLowerCase('es').includes(query))));
+  $('#stat-open').textContent=openReports.length;
+  $('#stat-found').textContent=openReports.filter(r=>r.kind==='found').length;
+  $('#stat-returned').textContent=returnedFound.length;
+  const returnedBadge=$('#tab-count-returned');
+  if(returnedBadge)returnedBadge.textContent=String(returnedFound.length);
+  const totalPages=Math.max(1,Math.ceil(reports.length/REPORTS_PER_PAGE));
+  if(state.reportPage>totalPages)state.reportPage=totalPages;
+  if(state.reportPage<1)state.reportPage=1;
+  const start=(state.reportPage-1)*REPORTS_PER_PAGE;
+  const visible=reports.slice(start,start+REPORTS_PER_PAGE);
+  $('#result-count').textContent=totalPages>1?`Mostrando ${start+1}–${start+visible.length} de ${reports.length} reportes`:`${reports.length} ${reports.length===1?'reporte':'reportes'}`;
+  const cardBadge=report=>report.status==='returned'?'<span class="object-kind returned">Reencuentro ✓</span>':`<span class="object-kind ${report.kind==='lost'?'lost':''}">${report.kind==='lost'?'Perdido':'Encontrado'}</span>`;
+  let fallback='';
+  if(!reports.length){
+    if(state.kind==='mine')fallback=empty('Tus historias empiezan aquí','Registra un objeto perdido o un hallazgo para empezar.');
+    else if(state.kind==='returned')fallback=empty('Los primeros reencuentros aparecerán aquí','Cuando el personal confirme una devolución verificada, la historia aparecerá en esta vitrina.');
+    else if(!query&&!category&&!loc&&returnedFound.length)fallback=empty('No hay reportes abiertos en esta vista',`Ya se registraron ${returnedFound.length} ${returnedFound.length===1?'reencuentro completado':'reencuentros completados'}.`,'<button type="button" class="button secondary empty-action" data-jump-kind="returned">Ver reencuentros</button>');
+    else fallback=empty('No hay reportes con esos filtros','Prueba otra palabra, lugar o categoría.');
+  }
+  $('#reports-grid').innerHTML=visible.length?visible.map(report=>`<button class="report-card ${report.status==='returned'?'is-returned':''}" data-report="${escapeHTML(report.id)}">${visual(report).replace('</div>',`${cardBadge(report)}</div>`)}<div class="card-body"><div class="card-category">${escapeHTML(report.category)}</div><h3 class="card-title">${escapeHTML(report.title)}</h3><p class="card-description">${escapeHTML(report.description)}</p><div class="card-meta"><span>${escapeHTML(report.location)}</span><time datetime="${escapeHTML(report.event_date)}">${dateLabel(report.event_date)}</time></div></div>${report.status==='returned'?'<span class="card-returned">Devuelto a su propietario</span>':''}</button>`).join(''):fallback;
+  renderPagination($('#reports-pagination'),{page:state.reportPage,totalPages,totalItems:reports.length,pageSize:REPORTS_PER_PAGE,attr:'data-reports-page'});
 }
 function setClaimFilter(filter){
   state.claimFilter=filter;
@@ -123,7 +324,8 @@ function renderStaffClaimCard(claim){
 function renderMemberClaimCard(claim){
   const code=caseCode(claim.id);
   const coordination=claim.status==='approved'?`<div class="pickup-box member-pickup"><span class="box-kicker">PRÓXIMO PASO · RETIRO DEL OBJETO</span><p>${escapeHTML(claim.pickup_instructions||'Tu solicitud fue aprobada. Coordina el retiro con el personal responsable del campus presentando tu identificación y tu código de solicitud.')}</p><p class="pickup-code">Presenta tu código de caso: <strong>${code}</strong></p></div>`:'';
-  return `<article class="claim-row claim-case" data-claim-id="${escapeHTML(claim.id)}"><div class="claim-row-head"><div><span class="eyebrow">SOLICITUD ${code}</span><h2>${escapeHTML(claim.report_title)}</h2><span class="muted">${escapeHTML(claim.report_location)} · Enviada el ${escapeHTML(dateTimeLabel(claim.created_at))}</span></div><span class="status ${escapeHTML(claim.status)}">${statusNames[claim.status]||'Estado no disponible'}</span></div>${caseStepper(claim.status,false)}<div class="case-grid"><div class="case-object">${claimVisual(claim)}<div class="case-object-info"><button type="button" class="button secondary case-open-btn" data-open-report="${escapeHTML(claim.report_id)}">Ver objeto</button></div></div><div class="case-claim"><div class="claim-evidence"><strong>TU EVIDENCIA PRIVADA</strong>${escapeHTML(claim.evidence)}</div>${coordination}</div></div></article>`;
+  const reunion=claim.status==='returned'?`<div class="reunion-banner"><span class="box-kicker">REENCUENTRO COMPLETADO</span><p>¡Qué alegría! Este objeto ya volvió contigo. Gracias por usar DóndeQuedó.</p></div>`:'';
+  return `<article class="claim-row claim-case" data-claim-id="${escapeHTML(claim.id)}"><div class="claim-row-head"><div><span class="eyebrow">SOLICITUD ${code}</span><h2>${escapeHTML(claim.report_title)}</h2><span class="muted">${escapeHTML(claim.report_location)} · Enviada el ${escapeHTML(dateTimeLabel(claim.created_at))}</span></div><span class="status ${escapeHTML(claim.status)}">${statusNames[claim.status]||'Estado no disponible'}</span></div>${caseStepper(claim.status,false)}<div class="case-grid"><div class="case-object">${claimVisual(claim)}<div class="case-object-info"><button type="button" class="button secondary case-open-btn" data-open-report="${escapeHTML(claim.report_id)}">Ver objeto</button></div></div><div class="case-claim"><div class="claim-evidence"><strong>TU EVIDENCIA PRIVADA</strong>${escapeHTML(claim.evidence)}</div>${coordination}${reunion}</div></div></article>`;
 }
 function renderClaims(){
   const staff=isStaff();
@@ -184,7 +386,7 @@ async function load(){
     const [reports,mine,claims,ai]=await Promise.all([api('/api/reports'),api('/api/me/reports'),api('/api/claims'),api('/api/ai/status').catch(()=>({available:false}))]);
     if(generation!==state.generation)return;
     state.reports=reports.items;state.mine=mine.items;state.claims=claims.items;state.ai=ai;
-    renderReports();renderClaims();renderMatchControls();
+    renderLocationOptions();renderReports();renderClaims();renderMatchControls();
     if(state.view==='matches')await openMatches(state.matchSource);
     if(typeof loadNotifications==='function')await loadNotifications();
   }catch(error){if(generation!==state.generation)return;$('#reports-grid').innerHTML=empty('No pudimos cargar los reportes',error.message);$('#claims-list').innerHTML=empty('No pudimos cargar las solicitudes',error.message);toast(error.message);}
@@ -199,11 +401,13 @@ async function showDetail(id){
     const staffApproved=isStaff()?state.claims.filter(c=>c.report_id===id&&c.status==='approved').length:0;
     const photos=(report.photos||[]).filter(photo=>photoURL(photo));
     const gallery=photos.length?`<div class="photo-gallery">${photos.map(photo=>`<img src="${photoURL(photo)}" alt="Fotografía del objeto ${escapeHTML(report.title)}" loading="lazy">`).join('')}</div>`:illustration(report.category,'detail-visual');
-    const note=isStaff()
+    const note=report.status==='returned'
+      ?'Este caso ya cerró con una devolución verificada. Gracias a la comunidad por hacerlo posible.'
+      :isStaff()
       ?(report.kind==='found'
         ?(staffPending||staffApproved
           ?`Este hallazgo tiene ${staffPending} ${staffPending===1?'solicitud pendiente':'solicitudes pendientes'} y ${staffApproved} ${staffApproved===1?'aprobada':'aprobadas'}.`
-          :report.status==='open'?'Hallazgo abierto sin reclamaciones activas todavía. Puedes añadir fotografías o buscar coincidencias con IA.':'Este hallazgo ya fue devuelto.')
+          :'Hallazgo abierto sin reclamaciones activas todavía. Puedes añadir fotografías o buscar coincidencias con IA.')
         :'Reporte de pérdida. Puedes buscar coincidencias con IA o vincularlo al aprobar una reclamación de esta persona.')
       :(report.kind==='found'
         ?'¿Crees que es tuyo? Comparte un detalle privado para que el personal revise tu solicitud.'
@@ -212,12 +416,13 @@ async function showDetail(id){
       ?`<button class="button primary" id="detail-go-claims" data-target-filter="${staffPending?'pending':'approved'}" type="button">Revisar en el panel</button>`
       :canClaim?'<button class="button primary" id="begin-claim" type="button">Creo que es mío</button>'
       :alreadyClaimed?'<button class="button primary" id="see-my-claim" type="button">Ver mi reclamación</button>':'';
-    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO'}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${state.ai.provider==='groq'?'<label class="form-note"><input type="checkbox" id="detail-ai-consent"> Permito analizar la nueva foto con Groq para buscar similitudes.</label>':''}${photos.length<3?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${note}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${primaryAction}</div>`;
+    const detailEyebrow=report.status==='returned'?'REENCUENTRO COMPLETADO':report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO';
+    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${detailEyebrow}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${state.ai.provider==='groq'?'<label class="form-note"><input type="checkbox" id="detail-ai-consent"> Permito analizar la nueva foto con Groq para buscar similitudes.</label>':''}${photos.length<3?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${note}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${primaryAction}</div>`;
     if(!$('#detail-dialog').open)DQA11y.openDialog($('#detail-dialog'));else DQA11y.focus($('#detail-content h2'));
   }catch(error){toast(error.message);}
 }
-function setKind(kind){state.kind=kind;all('.filter-tab[data-kind]').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});renderReports();}
-function openReport(kind='lost'){$('#report-form').reset();all('.cloud-photo-consent').forEach(el=>el.hidden=state.ai.provider!=='groq');$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();DQA11y.openDialog($('#report-dialog'));}
+function setKind(kind){state.kind=kind;state.reportPage=1;all('.filter-tab[data-kind]').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});renderReports();}
+function openReport(kind='lost'){$('#report-form').reset();closeLocationSuggestions();all('.cloud-photo-consent').forEach(el=>el.hidden=state.ai.provider!=='groq');$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();DQA11y.openDialog($('#report-dialog'));}
 function validateFiles(files,limit=3){
   if(files.length>limit)throw new Error(`Puedes añadir hasta ${limit} ${limit===1?'fotografía':'fotografías'} en esta carga.`);
   for(const file of files){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige fotografías JPEG, PNG o WebP.');if(file.size>6*1024*1024)throw new Error('Cada fotografía debe ocupar como máximo 6 MiB.');}
@@ -323,7 +528,26 @@ async function openMatches(id){
 all('.nav-item').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
 all('.filter-tab[data-kind]').forEach(button=>button.addEventListener('click',()=>setKind(button.dataset.kind)));
 all('[data-claim-filter]').forEach(button=>button.addEventListener('click',()=>setClaimFilter(button.dataset.claimFilter)));
-$('#search').addEventListener('input',renderReports);$('#category').addEventListener('change',renderReports);
+$('#search').addEventListener('input',()=>{state.reportPage=1;renderReports();});$('#category').addEventListener('change',()=>{state.reportPage=1;renderReports();});$('#location-filter').addEventListener('change',()=>{state.reportPage=1;renderReports();});
+const reportLocInput=$('#report-location');
+if(reportLocInput){
+  reportLocInput.addEventListener('focus',()=>renderLocationSuggestions(reportLocInput.value));
+  reportLocInput.addEventListener('input',()=>renderLocationSuggestions(reportLocInput.value));
+  reportLocInput.addEventListener('keydown',event=>{
+    const list=$('#location-suggestions');
+    if(event.key==='ArrowDown'){event.preventDefault();if(list.hidden)renderLocationSuggestions(reportLocInput.value);moveLocationSelection(1);}
+    else if(event.key==='ArrowUp'&&!list.hidden){event.preventDefault();moveLocationSelection(-1);}
+    else if(event.key==='Enter'&&!list.hidden&&activeLocationIndex>=0){
+      const active=list.querySelector('.location-option.is-active');
+      if(active){event.preventDefault();pickLocationSuggestion(active.dataset.locationOption);}
+    }else if(event.key==='Escape'&&!list.hidden){event.preventDefault();event.stopPropagation();closeLocationSuggestions();}
+  });
+  reportLocInput.addEventListener('blur',()=>setTimeout(closeLocationSuggestions,140));
+}
+$('#location-suggestions')?.addEventListener('pointerdown',event=>{
+  const opt=event.target.closest('[data-location-option]');
+  if(opt){event.preventDefault();pickLocationSuggestion(opt.dataset.locationOption);}
+});
 $('#show-found').addEventListener('click',()=>{setKind('found');});
 $('#role').addEventListener('change',async event=>{
   const selected=event.target.value,previous=state.user.profile;event.target.disabled=true;
@@ -349,6 +573,8 @@ document.addEventListener('change',async event=>{
 });
 document.addEventListener('click',async event=>{
   const close=event.target.closest('.close-dialog');if(close){close.closest('dialog').close();return;}
+  const repPage=event.target.closest('[data-reports-page]');if(repPage&&!repPage.disabled){const next=Number(repPage.dataset.reportsPage);if(Number.isInteger(next)&&next>=1){state.reportPage=next;renderReports();}return;}
+  const jumpKind=event.target.closest('[data-jump-kind]');if(jumpKind){setKind(jumpKind.dataset.jumpKind);return;}
   const jump=event.target.closest('[data-staff-jump]');
   if(jump){
     const target=jump.dataset.staffJump;
@@ -371,7 +597,7 @@ submit($('#report-form'),'#report-error',async data=>{
   const files=[...$('#report-photos').files];validateFiles(files);const payload=Object.fromEntries(data);delete payload.photos;
   const report=await api('/api/reports',{method:'POST',body:JSON.stringify(payload)});$('#report-dialog').close();
   let photoError='';try{await uploadPhotos(report.id,files,$('#report-ai-consent').checked);}catch(error){photoError=error.message;}
-  $('#search').value='';$('#category').value='';setKind(isStaff()&&report.kind==='found'?'found':'mine');setView('reports');await load();await showDetail(report.id);
+  $('#search').value='';$('#category').value='';$('#location-filter').value='';setKind(isStaff()&&report.kind==='found'?'found':'mine');setView('reports');await load();await showDetail(report.id);
   toast(photoError?'Tu reporte está guardado. No se completó la carga de todas las fotos: '+photoError:'Reporte guardado. Ya puedes buscar coincidencias.');
 });
 submit($('#claim-form'),'#claim-error',async data=>{await api(`/api/reports/${state.selected.id}/claims`,{method:'POST',body:JSON.stringify(Object.fromEntries(data))});$('#claim-dialog').close();await load();setView('claims');toast('Reclamación enviada. Tus detalles se mantienen privados.');});
@@ -399,7 +625,8 @@ submit($('#reject-form'),'#reject-error',async()=>{
 submit($('#return-form'),'#return-error',async()=>{
   await api(`/api/claims/${state.returnId}/return`,{method:'POST'});
   $('#return-dialog').close();await load();DQA11y.focusHeading($('#claims-view'));
-  toast('Devolución registrada. Otro objeto de vuelta a casa.');
+  launchConfetti();
+  toast('¡Entrega confirmada! Otro objeto volvió a casa.');
 });
 async function boot(){
   try{
