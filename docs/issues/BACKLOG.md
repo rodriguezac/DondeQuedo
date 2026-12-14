@@ -5,7 +5,8 @@ Seguimiento detallado local, vinculado a los issues públicos #1–4 y PR #5 de 
 ## Estado actual — 14 de diciembre de 2026
 
 - **Completado:** aplicación pública en Railway Free sin tarjeta, Supabase privado, Gemini limitado a objetos ficticios, persistencia comprobada tras reinicio, login corregido y PR #8–10 con CI.
-- **En esta iteración:** papelera y Deshacer para avisos propios; contador sin avisos eliminados; Google/Microsoft ocultos en acceso y vinculación mientras estén inactivos. Seguimiento [#11](https://github.com/rodriguezac/DondeQuedo/issues/11).
+- **Publicados y comprobados:** papelera y Deshacer para avisos propios, contador actualizado y Google/Microsoft ocultos mientras estén inactivos [#11](https://github.com/rodriguezac/DondeQuedo/issues/11); panel responsable [#14](https://github.com/rodriguezac/DondeQuedo/issues/14), foco [#15](https://github.com/rodriguezac/DondeQuedo/issues/15), Reencuentros/lugares/paginación visual [#16](https://github.com/rodriguezac/DondeQuedo/issues/16). Código publicado: c6134be. [Mapa de commits e issues](COMMIT-ISSUE-MAP.md).
+- **Seguimientos de la revisión:** paginación del servidor más allá de 100 filas [#17](https://github.com/rodriguezac/DondeQuedo/issues/17) y validación del tipo de JSON de celebración [#18](https://github.com/rodriguezac/DondeQuedo/issues/18). No bloquean los flujos comprobados de la demo.
 - **Pendiente:** correo externo Brevo [#4](https://github.com/rodriguezac/DondeQuedo/issues/4), investigación E02 de Ollama [#3](https://github.com/rodriguezac/DondeQuedo/issues/3), evaluación ampliada Gemini [#12](https://github.com/rodriguezac/DondeQuedo/issues/12), actualizar presentación a nube y ensayar [#2](https://github.com/rodriguezac/DondeQuedo/issues/2), confirmar plazo y entregar en Teams.
 - **Fuera del alcance actual por decisión de Angélica:** activar Google/Microsoft. La integración permanece disponible en servidor, pero no se ofrece una opción inactiva en la interfaz.
 

@@ -1,0 +1,47 @@
+{
+  "checked_at": "2026-12-14T16:56:13.189158+00:00",
+  "url": "https://dondequedo-production.up.railway.app",
+  "code_commit": "c6134be2f7a953391d76d54288ed22bfe2ac99d3",
+  "railway_ui": "ACTIVE; Deployment successful; commit title matches c6134be",
+  "assets": {
+    "auth.js": {
+      "matches_repository": true,
+      "sha256": "76ed648dcefcc302171261e2fd8195f2fb22cd11d71ba2206f7521de85c12760"
+    },
+    "lifecycle.js": {
+      "matches_repository": true,
+      "sha256": "ba729a4c43e990145d039ebd4d26f0520705a9941e60b60bff4d2fc093db0595"
+    },
+    "app.js": {
+      "matches_repository": true,
+      "sha256": "10fb97728dfdba32e78ae26605099726dc6dbb2c34f99068d974d40b36ae7057"
+    }
+  },
+  "browser_checks": {
+    "inactive_login_providers_hidden": true,
+    "inactive_link_providers_hidden": true,
+    "fake_member_login": true,
+    "notice_count_before": 3,
+    "notice_count_after_dismissal": 2,
+    "notice_count_after_undo": 3,
+    "dismissed_notice_restored": true,
+    "reunions_tab_empty_state": true,
+    "location_keyboard_selection": "Edificio No. 1",
+    "report_dialog_cancel_without_submission": true,
+    "focus_returned_to_register_button": true,
+    "staff_panel_and_stage_filters_visible": true,
+    "physical_return_or_claim_approval_performed": false,
+    "test_sessions_logged_out": true
+  },
+  "validation": {
+    "python_ci_passed": 144,
+    "javascript_local_passed": 31,
+    "ci_run": 49338869791
+  },
+  "limits": [
+    "No external Brevo delivery verified",
+    "No physical return or live confetti triggered",
+    "Client pagination limited to server first 100 records (#17)",
+    "Unexpected localStorage JSON shape remains follow-up (#18)"
+  ]
+}
