@@ -9,11 +9,14 @@ function setMode(value) {
   const register = mode === 'register';
   document.querySelector('#name-field').hidden = !register;
   form.elements.name.required = register;
+  form.elements.name.disabled = !register;
   document.querySelector('#profile-field').hidden = !register;
+  form.elements.profile.disabled = !register;
   document.querySelector('#register-note').hidden = !register;
   document.querySelector('#confirmation-field').hidden=!register;
   document.querySelector('#password-rules').hidden=!register;
   form.elements.password_confirmation.required=register;
+  form.elements.password_confirmation.disabled=!register;
   form.elements.password_confirmation.setCustomValidity('');
   document.querySelector('#forgot-link').hidden=register;
   form.elements.password.autocomplete = register ? 'new-password' : 'current-password';
@@ -22,6 +25,11 @@ function setMode(value) {
   document.querySelector('#auth-submit').textContent = register ? 'Crear mi cuenta' : 'Entrar a mi cuenta';
   document.querySelector('#auth-error').textContent = '';
   modeButtons.forEach((button,index) => {const active=(index===1)===register;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+  refreshPasswordRules();
+}
+function refreshPasswordRules(){
+  DQPassword.refresh(form.elements.password,mode==='register'?form.elements.password_confirmation:null);
+  if(mode!=='register')form.elements.password_confirmation.setCustomValidity('');
 }
 modeButtons[0].addEventListener('click',()=>setMode('login'));
 modeButtons[1].addEventListener('click',()=>setMode('register'));
@@ -29,6 +37,8 @@ form.addEventListener('submit',async event=>{
   event.preventDefault();
   const button=document.querySelector('#auth-submit');
   button.disabled=true;
+  button.textContent=mode==='register'?'Creando cuenta…':'Entrando…';
+  form.setAttribute('aria-busy','true');
   document.querySelector('#auth-error').textContent='';
   try {
     const payload={email:form.elements.email.value,password:form.elements.password.value};
@@ -39,12 +49,12 @@ form.addEventListener('submit',async event=>{
     form.elements.password.value='';form.elements.password_confirmation.value='';
     location.assign(next);
   } catch(error){DQA11y.error(document.querySelector('#auth-error'),error.message||'No se pudo conectar. Intenta de nuevo.');}
-  finally{button.disabled=false;}
+  finally{button.disabled=false;button.textContent=mode==='register'?'Crear mi cuenta':'Entrar a mi cuenta';form.setAttribute('aria-busy','false');}
 });
-if(new URLSearchParams(location.search).get('mode')==='register')setMode('register');
+setMode(new URLSearchParams(location.search).get('mode')==='register'?'register':'login');
 
-form.elements.password.addEventListener('input',()=>DQPassword.refresh(form.elements.password,form.elements.password_confirmation));
-form.elements.password_confirmation.addEventListener('input',()=>DQPassword.refresh(form.elements.password,form.elements.password_confirmation));
+form.elements.password.addEventListener('input',refreshPasswordRules);
+form.elements.password_confirmation.addEventListener('input',refreshPasswordRules);
 fetch('/api/auth/config').then(r=>r.json()).then(config=>{
  for(const provider of ['google','microsoft']){const button=document.querySelector('#'+provider+'-login');button.disabled=!config.providers?.[provider];button.title=button.disabled?'Requiere configurar las credenciales del proveedor':'';button.addEventListener('click',()=>location.assign('/api/auth/oauth/'+provider+'/start'));}
  document.querySelector('#provider-note').textContent=Object.values(config.providers||{}).some(Boolean)?'Usa tu cuenta para entrar. Los permisos los administra DóndeQuedó.':'Google y Microsoft estarán disponibles al configurar sus credenciales.';
