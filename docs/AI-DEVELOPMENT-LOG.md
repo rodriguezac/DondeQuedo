@@ -329,3 +329,11 @@ Se añadió al prompt una instrucción más explícita sobre contradicciones dis
 **Publicación:** rama fix/issues-17-18-pagination-celebration y PR con referencias a ambos issues. El resultado final de CI y la comprobación del despliegue se registran en el cierre de #17/#18. Brevo continúa pendiente en #4; no se presenta como envío externo operativo.
 
 **Resultado local:** 149 pruebas Python aprobadas con PostgreSQL aislado (41.247s), 35 JavaScript aprobadas, sintaxis y diff sin errores. La inferencia de IA y el correo externo no forman parte de estas pruebas de paginación/celebración.
+
+## Registro 023 — 14 de diciembre de 2026 — Ubicaciones y cinco fotografías
+
+**Dirección humana:** Angélica pidió añadir Parque Pitágoras, Parque Ecológico “El Aljibe” y Puentes, aumentar a cinco las fotos adjuntas y publicar en Railway antes de continuar la presentación.
+
+**Implementación del agente:** incorporar las tres ubicaciones al catálogo compartido por sugerencias y filtro, conservando búsquedas sin tildes y escape de comillas. Cambiar el máximo por reporte a cinco en servidor y formulario; el detalle permite agregar cuarta/quinta foto y oculta el control al alcanzar cinco. Conservar subida individual desde detalle, límite de 6 MiB/16 MP por imagen, formatos, limpieza de metadatos y permisos. El control de cantidad sigue dentro de la transacción.
+
+**Verificación:** 156 pruebas Python aprobadas con PostgreSQL local aislado (52.464s) y 37 JavaScript. Regresiones verifican cinco aceptadas/sexta rechazada por HTTP y PostgreSQL, dos subidas concurrentes compitiendo por el quinto espacio en SQLite, disponibilidad del control del detalle con 3/4/5 fotos y nuevas sugerencias con comillas/tildes. No se crean fotos ni reportes reales para estas comprobaciones. README, API, arquitectura, backlog y CA-07 actualizados. Seguimiento y publicación: issue #20.

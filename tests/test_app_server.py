@@ -77,6 +77,18 @@ class AppTests(unittest.TestCase):
         self.assertEqual(status,200);self.assertEqual(h['Content-Type'],'image/jpeg')
         self.assertEqual(h['Cache-Control'],'no-store');self.assertTrue(raw.startswith(b'\xff\xd8'))
         self.assertEqual(self.request('/api/me/reports',cookie=cookie)[1]['items'][0]['photos'][0]['id'],photo['id'])
+    def test_five_photos_allowed_and_sixth_rejected_by_http(self):
+        cookie,csrf,_=self.account('five-photos')
+        _,report,_=self.request('/api/reports',{'kind':'found','title':'Objeto ficticio','description':'Cinco vistas',
+            'category':'Otros','location':'Parque Pitágoras','event_date':'2026-01-01'},cookie,csrf)
+        output=io.BytesIO();Image.new('RGB',(40,40),'green').save(output,'PNG')
+        route='/api/reports/'+report['id']+'/photos'
+        for _ in range(5):
+            self.assertEqual(self.request(route,output.getvalue(),cookie,csrf,headers={'Content-Type':'image/png'})[0],201)
+        status,result,_=self.request(route,output.getvalue(),cookie,csrf,headers={'Content-Type':'image/png'})
+        self.assertEqual(status,409);self.assertIn('cinco',result['error'])
+        self.assertEqual(len(self.request('/api/reports/'+report['id'],cookie=cookie)[1]['photos']),5)
+
     def test_register_cannot_create_staff_and_untrusted_hosts_denied(self):
         status,body,_=self.request('/api/auth/register',{'name':'X','email':'staff@example.test','password':'Long password123!','password_confirmation':'Long password123!','profile':'student','role':'custodian'})
         self.assertEqual(status,201)

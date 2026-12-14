@@ -336,3 +336,27 @@ test('matching source selector loads every server page independently from the ca
  assert.equal(new URL(requests[2].url,'https://fixture.test').searchParams.get('page'),'3');
  assert.ok(new URL(requests[2].url,'https://fixture.test').searchParams.get('snapshot'));
 });
+
+
+test('campus locations include parks and bridges with accent-insensitive suggestions and quoted names',async()=>{
+ const s=setup({role:'member'});await s.boot();
+ assert.deepEqual(Array.from(s.ctx.matchCampusLocations('pitagoras')),['Parque Pitágoras']);
+ assert.deepEqual(Array.from(s.ctx.matchCampusLocations('aljibe')),['Parque Ecológico "El Aljibe"']);
+ assert.deepEqual(Array.from(s.ctx.matchCampusLocations('puen')),['Puentes']);
+ assert.match(s.$('#location-filter').innerHTML,/Parque Pitágoras/);
+ assert.match(s.$('#location-filter').innerHTML,/Parque Ecológico &quot;El Aljibe&quot;/);
+ s.ctx.pickLocationSuggestion('Parque Ecológico "El Aljibe"');
+ assert.equal(s.$('#report-location').value,'Parque Ecológico "El Aljibe"');
+});
+
+test('photo form accepts five files, blocks six and keeps add-photo available until the fifth',async()=>{
+ const s=setup({role:'member'});await s.boot();const file={type:'image/jpeg',size:100};
+ assert.doesNotThrow(()=>s.ctx.validateFiles(Array(5).fill(file)));
+ assert.throws(()=>s.ctx.validateFiles(Array(6).fill(file)),/hasta 5/);
+ const report={id:FOUND_ID,title:'Objeto ficticio',kind:'found',status:'open',category:'Otros',location:'Puentes',description:'Detalle',event_date:'2026-01-01',can_manage:true};
+ for(const count of [3,4,5]){
+  s.ctx.api=async()=>({...report,photos:Array.from({length:count},(_,i)=>({id:(i+1).toString(16).padStart(32,'0')}))});
+  await s.ctx.showDetail(FOUND_ID);
+  assert.equal(s.$('#detail-content').innerHTML.includes('id="detail-photo-input"'),count<5);
+ }
+});

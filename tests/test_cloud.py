@@ -127,6 +127,13 @@ class PostgresIntegrationTests(unittest.TestCase):
         exercise_report_pages(self,self.s,self.owner,self.finder)
         exercise_notice_pages(self,self.s,self.owner,self.finder)
 
+    def test_postgres_photo_limit_allows_five_and_rejects_six(self):
+        for _ in range(5):self.media.upload(self.owner,self.lost['id'],image_bytes(),'image/jpeg')
+        with self.assertRaises(DomainError) as error:
+            self.media.upload(self.owner,self.lost['id'],image_bytes(),'image/jpeg')
+        self.assertEqual(error.exception.status,409)
+        self.assertEqual(len(self.media.list_for_report(self.owner,self.lost['id'])),5)
+
     def test_postgres_notification_dismiss_restore_and_legacy_schema(self):
         from campus_recupera.notifications import NotificationStore
         with self.s.connection() as db:

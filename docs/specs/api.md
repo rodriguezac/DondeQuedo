@@ -65,7 +65,7 @@ Reporte: `id`, `kind`, `title`, `description`, `category`, `location`, `event_da
 
 ## Fotografías de reportes
 
-- `POST /api/reports/{id}/photos`: cuerpo binario, no JSON/multipart; `Content-Type` JPEG, PNG o WebP coincidente con contenido. Hasta 6 MiB, 16 megapíxeles y tres fotografías estáticas por reporte. Solo propietario o responsable y solo reporte abierto; 201.
+- `POST /api/reports/{id}/photos`: cuerpo binario, no JSON/multipart; `Content-Type` JPEG, PNG o WebP coincidente con contenido. Hasta 6 MiB, 16 megapíxeles y cinco fotografías estáticas por reporte. Solo propietario o responsable y solo reporte abierto; 201.
 - `GET /api/reports/{id}/photos`: `{ "items": [...] }` con metadatos.
 - `GET /api/photos/{photo_id}`: bytes JPEG, solo sesión autenticada. No existe directorio estático público para estas imágenes.
 

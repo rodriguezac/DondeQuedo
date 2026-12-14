@@ -30,7 +30,7 @@ Una misma cuenta de la comunidad puede reportar pérdidas y hallazgos. El perfil
 ## Funcionalidades
 
 - **Cuentas de usuario:** registro, inicio y cierre de sesión, verificación de correo y recuperación de contraseña mediante enlaces de un solo uso. La portada muestra «Volver a mi cuenta» cuando ya existe sesión activa.
-- **Reportes de objetos:** registro de pérdidas y hallazgos con descripción, categoría, ubicación (con autocompletado en vivo de los 16 edificios del Campus Central UTP), fecha y hasta tres fotografías privadas.
+- **Reportes de objetos:** registro de pérdidas y hallazgos con descripción, categoría, ubicación (con autocompletado en vivo de ubicaciones del Campus Central UTP, incluidos Parque Pitágoras, Parque Ecológico “El Aljibe” y Puentes), fecha y hasta cinco fotografías privadas.
 - **Búsqueda, filtros y Reencuentros:** consulta en el servidor por texto, categoría, edificio del campus y tipo; pestaña dedicada **Reencuentros** para los objetos ya devueltos (sin duplicar pérdida y hallazgo) y paginación real de 9 reportes y 6 avisos por página más allá de 100 registros.
 - **Coincidencias con IA:** comparación multimodal de descripciones y fotografías autorizadas, explicación de similitudes y diferencias, y comprobación determinista de conflictos explícitos (`match_consistency.py`).
 - **Reclamaciones:** envío de evidencia privada que ayude a demostrar la propiedad, seguimiento por etapas con código de caso (`#XXXXXXXX`), consulta de instrucciones de retiro y celebración con confetti al completar el reencuentro.

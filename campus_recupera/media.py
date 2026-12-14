@@ -13,7 +13,7 @@ from .database import ensure_photo_consent
 
 MAX_UPLOAD_BYTES = 6 * 1024 * 1024
 MAX_IMAGE_PIXELS = 16_000_000
-MAX_REPORT_PHOTOS = 3
+MAX_REPORT_PHOTOS = 5
 FORMATS = {'JPEG': 'image/jpeg', 'PNG': 'image/png', 'WEBP': 'image/webp'}
 
 
@@ -126,7 +126,7 @@ class MediaStore:
                 self._report_for_upload(db, actor, report_id)
                 count = db.execute('SELECT count(*) FROM photos WHERE report_id=?', (report_id,)).fetchone()[0]
                 if count >= MAX_REPORT_PHOTOS:
-                    raise DomainError('Cada reporte admite como máximo tres fotografías', 409)
+                    raise DomainError('Cada reporte admite como máximo cinco fotografías', 409)
                 if self.object_store:
                     self.object_store.put(storage_name, encoded)
                     created_file = True
