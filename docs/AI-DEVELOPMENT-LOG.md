@@ -277,3 +277,14 @@ Se añadió al prompt una instrucción más explícita sobre contradicciones dis
 **Persistencia:** se guardaron privadamente los IDs de reportes y el hash de una foto autenticada antes de reiniciar el contenedor mediante Restart. La comparación posterior resultó idéntica; inicio de sesión y /health=200 siguieron disponibles. No se apagó la Mac del usuario. El servidor y la IA de la prueba pública se ejecutaron en Railway/Gemini, con datos en Supabase, sin depender de localhost/Ollama. Evidencia pública resumida sin cuentas, cookies ni secretos en docs/evidence/railway-public-verification-2026-12-14.json.
 
 **Repositorios y límites:** PR #8 y #9 integrados tras CI aprobada; el segundo ejecutó 134 pruebas Python y diez Node. Se actualizaron README, guía de Railway, diagrama editable/SVG/PNG y arquitectura. El servicio se añadió por URL pública; la interfaz indica Auto deploy unavailable: los siguientes cambios se aplican mediante Check for updates → Update y Deploy. El plan Free duerme y se detiene al agotar crédito; no se introdujeron tarjetas ni se activó plan pagado. Brevo aún exige verificar teléfono y configurar API/remitente; correo externo y Google/Microsoft OIDC no se presentan como activos. La demo se dejó abierta en Chrome.
+
+
+## Registro 019 — 14 de diciembre de 2026 — Formulario de acceso bloqueado
+
+**Dirección humana:** Angélica informó que pulsar Entrar a mi cuenta no producía una respuesta visible después de intentar registrarse con una cuenta existente.
+
+**Diagnóstico y apoyo del agente:** reproducir dos casos con el JavaScript real en un arnés DOM: cambiar registro→login con confirmación distinta, y un valor de confirmación autorrellenado inicialmente. Ambos fallaron antes de la corrección: el campo oculto retenía customValidity y la validación nativa impedía emitir submit. Deshabilitar controles exclusivos del registro en login, inicializar siempre el modo y limitar la comprobación de confirmación al registro. Mantener el bloqueo de confirmaciones distintas al crear cuenta. Añadir Entrando…/Creando cuenta… y aria-busy durante la petición; restaurar el control y mostrar el error del servidor cuando falla. No se cambian cuentas ni contraseñas ni políticas del servidor.
+
+**Verificación inicial:** los dos escenarios que fallaban ahora permiten enviar login; el registro inválido permanece bloqueado y una petición pendiente/error conserva feedback. Las cuatro regresiones usan DOM/HTTP simulados explícitos; no equivalen por sí solas a prueba de navegador o publicación. Publicación del arreglo todavía pendiente.
+
+**Corrección del arnés:** la prueba adicional de espera/error utilizó inicialmente el mismo nombre para opciones del fixture y opciones de fetch, por lo que no activaba la respuesta simulada de rechazo. Se corrigió ese sombreado, sin cambiar el comportamiento del producto. Las catorce pruebas Node (cuatro nuevas) y sintaxis/diff quedaron aprobadas antes de integrar o desplegar.
