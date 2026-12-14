@@ -195,3 +195,15 @@ Se añadió al prompt una instrucción más explícita sobre contradicciones dis
 **Entorno:** el servidor anterior trabajaba desde una carpeta en Papelera. Se creó un entorno virtual en la carpeta actual, se detuvieron los dos procesos propios, se conservaron los datos privados mediante copia y quick_check de ambas bases y se reiniciaron app y demo desde el proyecto vigente. No se sobrescribió un directorio de datos local existente ni se incluyó var/ en Git.
 
 **Validación:** cuatro pruebas estructurales, cuatro pruebas HTTP de aplicación y seis pruebas Node aprobadas; sintaxis de scripts y diff verificados. CUA recorrió portada, login/registro, recuperación/reset/verificación, perfiles y vistas internas con datos ficticios. Portada y registro comprobados también a 390px; encabezado restaurado en top=0 al pausar y botón fijo visible tras bajar, con vuelta estabilizada a scrollY=0 en móvil. Evidencia en navigation-shared.json.
+
+## Registro 013 — 13 de diciembre de 2026 — foco, espera y pasos tras una coincidencia
+
+**Dirección humana:** Angélica detectó que el foco azul no cubría el botón de mostrar contraseña, pidió un indicador de espera y consultó el aviso de IA, la reclamación, el contacto y los roles.
+
+**Apoyo del agente:** aplicar el foco al contenedor completo de contraseña, conservando foco propio del botón para teclado; añadir indicador giratorio y texto desde el envío de la solicitud y durante los estados reales queued/running, aria-busy y alternativa sin animación con movimiento reducido; aclarar el siguiente paso según pérdida/hallazgo. Retirar el texto fijo de indisponibilidad del detalle de pérdidas; conservar el aviso condicionado al estado del servicio en coincidencias.
+
+**Flujo comprobado en código:** match.completed avisa internamente al dueño de la búsqueda; no avisa automáticamente al dueño del candidato. Una reclamación avisa al personal responsable; su revisión y devolución avisan al reclamante. No existe chat ni envío de coincidencias por correo. member y custodian son los dos roles de autorización; student/finder son preferencias dentro de member. Estas limitaciones se mantienen explícitas en la interfaz.
+
+**Validación:** cuatro pruebas Python estructurales y seis pruebas Node aprobadas; sintaxis de app.js y git diff --check correctos. CUA verificó el foco completo incluido Mostrar, dos indicadores con animation-name match-spin y aria-busy=true durante una búsqueda real en la demo de datos ficticios; el proceso persistió al salir y volver a la vista. El detalle perdido muestra la instrucción nueva. Estas comprobaciones de interfaz no constituyen una nueva evaluación de precisión de IA.
+
+**Estado completado observado:** una búsqueda previa completada de la demo mostró la guía de próximos pasos, aria-busy=false, cero indicadores y el botón disponible nuevamente. La guía distingue también el panel del personal responsable.

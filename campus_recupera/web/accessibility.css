@@ -26,3 +26,8 @@ input[type=file]:focus-visible,.photo-add:focus-within{outline:3px solid #244cf0
 .hero-bottomline>a[href$="#que-es"]{position:relative;background-color:#fff;font-size:10px}
 .stats>p{background-color:#fff}
 #role,#category{background-image:none;appearance:auto}
+
+/* Focus encompasses the password and its visibility control as one field. */
+.password-wrap:focus-within{outline:3px solid #244cf0;outline-offset:4px}
+.password-wrap input:focus-visible{outline:none}
+.password-wrap .password-toggle:focus-visible{outline:2px solid #244cf0;outline-offset:-4px}
