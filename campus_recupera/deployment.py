@@ -206,6 +206,9 @@ def create_application():
     if os.environ.get('DQ_AI_PROVIDER')=='groq':
         from .cloud_ai import GroqModel
         cloud_model=GroqModel(os.environ.get('DQ_GROQ_API_KEY',''),os.environ.get('DQ_GROQ_MODEL','qwen/qwen3.8-27b'))
+    elif os.environ.get('DQ_AI_PROVIDER')=='gemini-demo':
+        from .cloud_ai import GeminiDemoModel
+        cloud_model=GeminiDemoModel(os.environ.get('DQ_GEMINI_API_KEY',''),os.environ.get('DQ_GEMINI_MODEL','gemini-3.5-flash-lite'))
     elif cloud:
         raise ValueError('Render requiere un proveedor de IA en la nube')
     matching = MatchingService(service, media, cloud_model=cloud_model, model=os.environ.get('DQ_MODEL', 'gemma3:4b'),

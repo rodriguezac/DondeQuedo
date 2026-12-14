@@ -1,0 +1,28 @@
+{
+  "e79332bcc3ce54b89052af87bd7319be": {
+    "report": {
+      "id": "e79332bcc3ce54b89052af87bd7319be",
+      "kind": "lost",
+      "title": "DEMO · Botella azul ABC",
+      "description": "Botella azul, tapa negra, etiqueta blanca con letras ABC y raspón plateado en el lado inferior.",
+      "category": "Botellas",
+      "location": "Campus ficticio · Biblioteca",
+      "event_date": "2026-12-14"
+    },
+    "image": "source.jpg",
+    "jpeg_sha256": "4b2238f473215d234f10f2f23453cc5335dfa92852604f2c8bed6e562bfadec1"
+  },
+  "059fc22855935deeb526167c65174cf1": {
+    "report": {
+      "id": "059fc22855935deeb526167c65174cf1",
+      "kind": "found",
+      "title": "DEMO · Botella azul ABC",
+      "description": "Botella azul, tapa negra, etiqueta blanca con letras ABC y raspón plateado en el lado inferior.",
+      "category": "Botellas",
+      "location": "Campus ficticio · Biblioteca",
+      "event_date": "2026-12-14"
+    },
+    "image": "candidate.jpg",
+    "jpeg_sha256": "c4b508b975be36664521708c40eb6725c92bd5dc79dffb4f4ace07d5f4b514f0"
+  }
+}

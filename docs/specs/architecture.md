@@ -2,7 +2,7 @@
 
 ## Adaptación de nube — 14 de diciembre de 2026
 
-Implementada y probada localmente con PostgreSQL real; activación de cuentas, URL pública e inferencia real en Groq pendientes. La vista de nube representa el diseño preparado, no una publicación observada.
+Implementada y probada localmente con PostgreSQL real; Supabase activo; URL pública e inferencia real de Gemini pendientes. La vista de nube representa el diseño preparado, no una publicación observada.
 
 ```mermaid
 flowchart LR
@@ -12,13 +12,13 @@ flowchart LR
   R --> A[Pipeline: analista y comparador]
   A --> M[MCP stdio: dos herramientas de lectura]
   M -->|Transacción READ ONLY| D
-  A -->|Texto y fotos autorizadas| G[Groq: modelo multimodal]
+  A -->|Texto y fotos autorizadas| G[Gemini: solo ejemplos ficticios]
   R --> N[Cola de correo PostgreSQL]
   N -.->|HTTPS; credenciales pendientes| B[Brevo]
   R -.->|Credenciales pendientes| O[Google y Microsoft OIDC]
 ```
 
-`database.py` mantiene SQLite para local y PostgreSQL para nube, con esquema sin acceso PUBLIC y transacciones de dominio. `cloud_storage.py` exige bucket privado; `cloud_ai.py` fija el endpoint de Groq y valida JSON; `cloud_migrate.py` importa una instantánea sin sobrescribir un destino poblado. `render.yaml` configura una única instancia Free y no provisiona recursos de pago. Render no puede guardar SQLite/fotos en su disco efímero: el arranque comprueba las dependencias de nube. El correo usa API HTTPS de Brevo en lugar de SMTP bloqueado por el plan gratuito. Detalles de secretos, recuperación y pruebas en `../../deploy/RENDER-SUPABASE.md`.
+`database.py` mantiene SQLite para local y PostgreSQL para nube, con esquema sin acceso PUBLIC y transacciones de dominio. `cloud_storage.py` exige bucket privado; `cloud_ai.py` fija los endpoints de Gemini/Groq y valida JSON; Gemini demo permite solo el catálogo sintético exacto; `cloud_migrate.py` importa una instantánea sin sobrescribir un destino poblado. `render.yaml` configura una única instancia Free y no provisiona recursos de pago. Render no puede guardar SQLite/fotos en su disco efímero: el arranque comprueba las dependencias de nube. El correo usa API HTTPS de Brevo en lugar de SMTP bloqueado por el plan gratuito. Detalles de secretos, recuperación y pruebas en `../../deploy/RENDER-SUPABASE.md`.
 
 La fotografía requiere autorización explícita del usuario que la subió para adjuntarla a una petición externa. Las fotos anteriores conservan ai_consent=0. Cada búsqueda externa exige además confirmación; sin autorización fotográfica puede usar solo texto. Las pruebas privadas de reclamación nunca forman parte de MCP/modelo. La IA propone; el responsable verifica y entrega.
 
