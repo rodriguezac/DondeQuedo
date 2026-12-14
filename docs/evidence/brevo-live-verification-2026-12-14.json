@@ -1,0 +1,75 @@
+{
+  "verified_at": "2026-12-14T17:53:49.209854+00:00",
+  "base_url": "https://dondequedo-production.up.railway.app",
+  "transport": "brevo",
+  "sender_domain": "gmail.com",
+  "sent": [
+    {
+      "status": 201,
+      "message_id": "<202612141753.89228840763@smtp-relay.mailin.fr>",
+      "subject": "Confirma tu correo en DóndeQuedó"
+    },
+    {
+      "status": 201,
+      "message_id": "<202612141753.82501188008@smtp-relay.mailin.fr>",
+      "subject": "Recupera tu cuenta de DóndeQuedó"
+    },
+    {
+      "status": 201,
+      "message_id": "<202612141753.66128776149@smtp-relay.mailin.fr>",
+      "subject": "Hay una posible coincidencia para tu objeto perdido"
+    },
+    {
+      "status": 201,
+      "message_id": "<202612141753.83561805459@smtp-relay.mailin.fr>",
+      "subject": "Tu reclamación fue aprobada · DóndeQuedó"
+    },
+    {
+      "status": 201,
+      "message_id": "<202612141753.57087115684@smtp-relay.mailin.fr>",
+      "subject": "¡Qué alegría! Tu objeto volvió contigo · DóndeQuedó"
+    }
+  ],
+  "rejection_and_retry": {
+    "initial_send_succeeded": false,
+    "initial_http_status": 401,
+    "outbox_after_rejection": {
+      "status": "pending",
+      "attempts": 1
+    },
+    "eml_retained_after_rejection": 1,
+    "retry_succeeded": true,
+    "retry_http_status": 201,
+    "retry_message_id": "<202612141753.72075498480@smtp-relay.mailin.fr>",
+    "outbox_after_retry": 0
+  },
+  "public_https_links": {
+    "/verify-email": {
+      "status": 200
+    },
+    "/reset-password": {
+      "status": 200
+    },
+    "/app": {
+      "status": 200
+    },
+    "/api/auth/config": {
+      "status": 200,
+      "body": {
+        "mail": {
+          "transport": "brevo",
+          "external_delivery": true
+        },
+        "providers": {
+          "google": false,
+          "microsoft": false
+        }
+      }
+    }
+  },
+  "inbox_receipt_confirmed_by_owner": true,
+  "freemail_dmarc_caveat": "El remitente verificado usa @gmail.com sin dominio propio autenticado (DKIM/DMARC); Brevo acepta y entrega, pero en producción universitaria se recomienda dominio institucional.",
+  "all_accepted": true,
+  "outbox_remaining_after_success": 0,
+  "eml_remaining_after_success": 0
+}

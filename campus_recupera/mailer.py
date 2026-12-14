@@ -13,6 +13,7 @@ import smtplib
 import ssl
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from email.header import decode_header, make_header
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid, parseaddr
 from pathlib import Path
@@ -147,13 +148,15 @@ class Mailer:
 
     def _brevo_delivery(self, message, queued_path):
         try:
-            sender_name,sender_email=parseaddr(message['From'])
+            sender_name,sender_email=parseaddr(str(message['From']))
+            sender_name=str(make_header(decode_header(sender_name))).strip() if sender_name else ''
+            sender={'email':sender_email,'name':sender_name or 'DóndeQuedó'}
             response=self.http_client.post('https://api.brevo.com/v3/smtp/email',
-                headers={'api-key':self.brevo_api_key},json={'sender':{'name':sender_name,'email':sender_email},
-                'to':[{'email':parseaddr(message['To'])[1]}], 'subject':str(message['Subject']),
+                headers={'api-key':self.brevo_api_key},json={'sender':sender,
+                'to':[{'email':parseaddr(str(message['To']))[1]}], 'subject':str(message['Subject']),
                 'textContent':message.get_payload(decode=True).decode('utf-8'),
                 'headers':{'IdempotencyKey':str(message['Message-ID'])}})
-            if response.status_code!=201:
+            if response.status_code not in (200,201,202):
                 return False
             queued_path.unlink(missing_ok=True)
             return True

@@ -29,7 +29,7 @@ El sistema guarda cuentas, sesiones, reportes, reclamaciones, resultados, avisos
 
 Gemini gratuito solo admite los dos ejemplos ficticios fijados por catálogo y hash. Ya se completó una búsqueda real con MCP, ambos análisis multimodales y una sugerencia persistida en Supabase; no equivale a medir precisión poblacional. Los reportes reales no se envían a Gemini. Ver [evidencia](../docs/evidence/gemini-demo-pipeline-2026-12-14.json).
 
-Brevo sigue pendiente de verificar teléfono, crear/configurar clave API y validar remitente. El modo local no entrega email externo. Google/Microsoft OIDC conservan su implementación, sin credenciales de producción verificadas.
+Brevo HTTPS está activo en Railway (`DQ_MAIL_TRANSPORT=brevo`, `external_delivery: true`) con clave privada transaccional y remitente verificado; se comprobó aceptación HTTP 201, recepción real en buzón, rechazo/reintento en `mail_outbox` y enlaces HTTPS públicos ([evidencia](../docs/evidence/brevo-live-verification-2026-12-14.json)). Al usar remitente `@gmail.com` sin dominio propio autenticado (DKIM/DMARC), algunos correos pueden clasificarse como spam; en producción universitaria se recomienda dominio institucional. Google/Microsoft OIDC conservan su implementación, sin credenciales de producción verificadas.
 
 ## Verificación y siguientes despliegues
 
