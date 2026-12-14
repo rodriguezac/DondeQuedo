@@ -1,0 +1,30 @@
+{
+  "synthetic_data": true,
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "status": "completed",
+  "match_count": 1,
+  "steps": [
+    {
+      "role": "MCP",
+      "status": "completed",
+      "detail": "1 candidatos recuperados mediante dos herramientas de consulta."
+    },
+    {
+      "role": "Analista de atributos",
+      "status": "completed",
+      "detail": "Atributos extraídos de e79332bc con visión y texto."
+    },
+    {
+      "role": "Analista de atributos",
+      "status": "completed",
+      "detail": "Atributos extraídos de 059fc228 con visión y texto."
+    },
+    {
+      "role": "Comparador",
+      "status": "completed",
+      "detail": "1 sugerencias con evidencia suficiente; niveles bajos descartados. Revisión humana requerida."
+    }
+  ],
+  "scope": "Una pareja ficticia. Prueba de integración real MCP/PostgreSQL/Storage/Gemini, no evaluación de precisión poblacional."
+}

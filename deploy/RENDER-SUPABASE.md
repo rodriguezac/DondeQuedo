@@ -1,6 +1,6 @@
 # Publicación gratuita: Render + Supabase + Gemini (demo)
 
-Estado del 14 de diciembre de 2026: PostgreSQL y Storage privados de Supabase ya creados; migración real verificada de tres cuentas, dos reportes, tres fotos y su historial. Se añadieron dos miembros y dos reportes ficticios para Gemini. **Render aún no está publicado y Gemini aún no tiene una clave configurada ni inferencia real verificada.** La aplicación no depende de la Mac una vez publicados servidor, persistencia y modelo.
+Estado del 14 de diciembre de 2026: PostgreSQL y Storage privados de Supabase ya creados; migración real verificada de tres cuentas, dos reportes, tres fotos y su historial. Se añadieron dos miembros y dos reportes ficticios para Gemini. **Render aún no está publicado y Gemini ya tiene clave y una búsqueda multimodal real completada con los ejemplos ficticios.** La aplicación no depende de la Mac una vez publicados servidor, persistencia y modelo.
 
 ## Gemini gratuito: alcance de la demo
 
