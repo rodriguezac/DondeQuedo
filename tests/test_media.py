@@ -153,3 +153,35 @@ class MediaTests(unittest.TestCase):
         folder=Path(module.__file__).parent/'web'/'photos-should-not-exist'
         with self.assertRaises(ValueError):
             MediaStore(self.service,folder)
+
+    def test_delete_photo_removes_file_metadata_and_enforces_permissions(self):
+        photo1=self.upload(OWNER)
+        photo2=self.upload(OWNER)
+        self.assert_status(401,lambda:self.media.delete(None,self.report['id'],photo1['id']))
+        self.assert_status(403,lambda:self.media.delete(OTHER,self.report['id'],photo1['id']))
+        self.assert_status(404,lambda:self.media.delete(OWNER,self.report['id'],'bad-id'))
+        result=self.media.delete(OWNER,self.report['id'],photo1['id'])
+        self.assertTrue(result['ok'])
+        self.assertFalse((self.folder/(photo1['id']+'.jpg')).exists())
+        self.assert_status(404,lambda:self.media.read(OWNER,photo1['id']))
+        self.assertEqual([p['id'] for p in self.media.list_for_report(OWNER,self.report['id'])],[photo2['id']])
+        with self.service.connection() as db:
+            actions=[r['action'] for r in db.execute('SELECT action FROM audit WHERE entity_id=?',(photo1['id'],))]
+            self.assertEqual(actions,['photo.deleted'])
+            db.execute("UPDATE reports SET status='returned' WHERE id=?",(self.report['id'],))
+        self.assert_status(409,lambda:self.media.delete(OWNER,self.report['id'],photo2['id']))
+        self.assert_status(409,lambda:self.media.delete(STAFF,self.report['id'],photo2['id']))
+
+    def test_delete_photo_delegates_to_object_store_when_configured(self):
+        deleted=[]
+        class FakeStore:
+            def __init__(self):self.data={}
+            def put(self,name,content):self.data[name]=content
+            def get(self,name):return self.data[name]
+            def delete(self,name):deleted.append(name);self.data.pop(name,None)
+        store=FakeStore()
+        cloud_media=MediaStore(self.service,Path(self.tmp.name)/'cloud-fallback',object_store=store)
+        photo=cloud_media.upload(OWNER,self.report['id'],image_bytes(),'image/png')
+        cloud_media.delete(STAFF,self.report['id'],photo['id'])
+        self.assertEqual(deleted,[photo['id']+'.jpg'])
+        self.assertEqual(cloud_media.list_for_report(OWNER,self.report['id']),[])

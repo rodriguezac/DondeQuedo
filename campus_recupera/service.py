@@ -101,7 +101,8 @@ class Service:
         if actor.get('role') != 'custodian':
             raise DomainError('Solo el personal responsable puede realizar esta acción', 403)
 
-    def create_report(self, actor, data):
+    @staticmethod
+    def _validate_report(data):
         kind = required(data, 'kind', 5)
         if kind not in ('lost', 'found'):
             raise DomainError('kind debe ser lost o found')
@@ -117,6 +118,10 @@ class Service:
         if event_date > datetime.now(ZoneInfo("America/Panama")).date():
             raise DomainError('La fecha del objeto no puede estar en el futuro')
         fields['event_date'] = event_date.isoformat()
+        return kind, fields
+
+    def create_report(self, actor, data):
+        kind, fields = self._validate_report(data)
         report_id = uuid4().hex
         with self.connection() as db:
             db.execute('''INSERT INTO reports
@@ -125,6 +130,43 @@ class Service:
                 (report_id, actor['id'], kind, fields['title'], fields['description'],
                  fields['category'], fields['location'], fields['event_date'], timestamp()))
             self.audit(db, actor, 'report.created', report_id)
+        return self.get_report(report_id)
+
+    def update_report(self, actor, report_id, data):
+        if not isinstance(data, dict):
+            raise DomainError('Se requiere un objeto JSON')
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute('SELECT * FROM reports WHERE id=?', (report_id,)).fetchone()
+            if row is None:
+                raise DomainError('Reporte no encontrado', 404)
+            if actor.get('role') != 'custodian' and row['reporter_id'] != actor.get('id'):
+                raise DomainError('Solo quien reportó el objeto o el personal responsable puede editar este reporte', 403)
+            if row['status'] != 'open':
+                raise DomainError('Solo se pueden editar reportes abiertos', 409)
+            merged = {
+                'kind': data.get('kind', row['kind']),
+                'title': data.get('title', row['title']),
+                'description': data.get('description', row['description']),
+                'category': data.get('category', row['category']),
+                'location': data.get('location', row['location']),
+                'event_date': data.get('event_date', row['event_date']),
+            }
+            kind, fields = self._validate_report(merged)
+            if kind != row['kind']:
+                has_claim = db.execute('SELECT 1 FROM claims WHERE report_id=? LIMIT 1', (report_id,)).fetchone()
+                has_link = db.execute(
+                    'SELECT 1 FROM report_links WHERE lost_report_id=? OR found_report_id=? LIMIT 1',
+                    (report_id, report_id),
+                ).fetchone()
+                if has_claim or has_link:
+                    raise DomainError('No puedes cambiar el tipo de un reporte que ya tiene reclamaciones o vínculos', 409)
+            db.execute('''UPDATE reports
+                SET kind=?,title=?,description=?,category=?,location=?,event_date=?
+                WHERE id=?''',
+                (kind, fields['title'], fields['description'], fields['category'],
+                 fields['location'], fields['event_date'], report_id))
+            self.audit(db, actor, 'report.updated', report_id)
         return self.get_report(report_id)
 
     def get_report(self, report_id):

@@ -171,3 +171,31 @@ class MediaStore:
             return (self.object_store.get(row['storage_name']) if self.object_store else self._path(row['storage_name']).read_bytes()), 'image/jpeg'
         except FileNotFoundError:
             raise DomainError('Fotografía no disponible', 404)
+
+    def delete(self, actor, report_id, photo_id):
+        self._authenticated(actor)
+        if not isinstance(photo_id, str) or not re.fullmatch(r'[0-9a-f]{32}', photo_id):
+            raise DomainError('Fotografía no encontrada', 404)
+        with self.service.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            report = db.execute('SELECT * FROM reports WHERE id=?', (report_id,)).fetchone()
+            if report is None:
+                raise DomainError('Reporte no encontrado', 404)
+            if actor['role'] != 'custodian' and report['reporter_id'] != actor['id']:
+                raise DomainError('Solo quien reportó el objeto o el personal responsable puede eliminar fotografías', 403)
+            if report['status'] != 'open':
+                raise DomainError('Solo se pueden eliminar fotografías de reportes abiertos', 409)
+            row = db.execute('SELECT * FROM photos WHERE id=? AND report_id=?', (photo_id, report_id)).fetchone()
+            if row is None:
+                raise DomainError('Fotografía no encontrada', 404)
+            storage_name = row['storage_name']
+            db.execute('DELETE FROM photos WHERE id=? AND report_id=?', (photo_id, report_id))
+            self.service.audit(db, actor, 'photo.deleted', photo_id)
+        try:
+            if self.object_store:
+                self.object_store.delete(storage_name)
+            else:
+                self._path(storage_name).unlink(missing_ok=True)
+        except (DomainError, OSError):
+            pass  # Unreferenced private object can be cleaned by administration.
+        return {'ok': True, 'id': photo_id, 'report_id': report_id}

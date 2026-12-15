@@ -1,9 +1,10 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
-const state = {user:null,csrf:'',view:'reports',kind:'all',reportPage:1,reportMeta:null,reportSnapshot:null,reportRequest:0,matchReports:[],matchReady:false,claimFilter:'pending',claimFilterChosen:false,reports:[],mine:[],claims:[],selected:null,returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,matchStarting:false,pollTimer:null};
+const state = {user:null,csrf:'',view:'reports',kind:'all',reportPage:1,reportMeta:null,reportSnapshot:null,reportRequest:0,matchReports:[],matchReady:false,claimFilter:'pending',claimFilterChosen:false,reports:[],mine:[],claims:[],selected:null,editingReportId:null,editingPhotos:[],pendingPhotoDeletes:new Set(),returnId:null,generation:0,ai:{available:false},matchSource:'',matchRun:null,matchStarting:false,pollTimer:null};
 const REPORTS_PER_PAGE = 9;
 const MAX_REPORT_PHOTOS = 5;
+const DEFAULT_PHOTO_HELP = 'Hasta 5 fotografías JPEG, PNG o WebP. Máximo 6 MiB por archivo. Optimizamos las fotos JPEG antes de subirlas; PNG y WebP admiten hasta 16 megapíxeles. No incluyas datos personales ni pruebas privadas de propiedad.';
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusNames = {pending:'Pendiente de revisión',approved:'Aprobada · lista para entrega',rejected:'No aprobada',returned:'Devuelto',open:'Abierto'};
 const isStaff = () => state.user?.role === 'custodian';
@@ -275,9 +276,9 @@ function renderReports(){
   const query=$('#search').value.trim(),category=$('#category').value,loc=$('#location-filter')?.value||'';
   const reports=state.reports,visible=reports;
   const meta=state.reportMeta||{page:1,total:0,total_pages:1,summary:{open:0,found:0,returned:0}};
-  const totalPages=meta.total_pages,returnedCount=meta.summary.returned;
-  $('#stat-open').textContent=meta.summary.open;
-  $('#stat-found').textContent=meta.summary.found;
+  const totalPages=meta.total_pages||1,returnedCount=meta.summary?.returned||0;
+  $('#stat-open').textContent=meta.summary?.open||0;
+  $('#stat-found').textContent=meta.summary?.found||0;
   $('#stat-returned').textContent=returnedCount;
   const returnedBadge=$('#tab-count-returned');
   if(returnedBadge)returnedBadge.textContent=String(returnedCount);
@@ -346,7 +347,7 @@ function renderClaims(){
   if(!state.claimFilterChosen){
     state.claimFilter=pending.length?'pending':approved.length?'approved':'all';
   }
-  const openFound=state.reportMeta?.summary.found||0;
+  const openFound=state.reportMeta?.summary?.found||0;
   const returnedCount=state.claims.filter(c=>c.status==='returned').length;
   $('#staff-summary').innerHTML=`<button type="button" class="summary-tile ${pending.length?'is-urgent':''} ${state.claimFilter==='pending'?'is-selected':''}" data-staff-jump="pending"><span>Por revisar</span><strong>${pending.length}</strong><small>Solicitudes esperando verificación</small></button><button type="button" class="summary-tile ${state.claimFilter==='approved'?'is-selected':''}" data-staff-jump="approved"><span>Listas para entrega</span><strong>${approved.length}</strong><small>Aprobadas pendientes de retiro</small></button><button type="button" class="summary-tile" data-staff-jump="found-reports"><span>Hallazgos abiertos</span><strong>${openFound}</strong><small>Ver en el catálogo del campus</small></button><button type="button" class="summary-tile" data-staff-jump="metrics"><span>Devoluciones</span><strong>${returnedCount}</strong><small>Consultar indicadores completos</small></button>`;
   $('#tab-count-pending').textContent=String(pending.length);
@@ -445,12 +446,70 @@ async function showDetail(id){
       :canClaim?'<button class="button primary" id="begin-claim" type="button">Creo que es mío</button>'
       :alreadyClaimed?'<button class="button primary" id="see-my-claim" type="button">Ver mi reclamación</button>':'';
     const detailEyebrow=report.status==='returned'?'REENCUENTRO COMPLETADO':report.kind==='found'?'OBJETO ENCONTRADO':'OBJETO PERDIDO';
-    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${detailEyebrow}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${state.ai.provider==='groq'?'<label class="form-note"><input type="checkbox" id="detail-ai-consent"> Permito analizar la nueva foto con Groq para buscar similitudes.</label>':''}${photos.length<MAX_REPORT_PHOTOS?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<p id="detail-upload-error" class="form-error" role="alert"></p><button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${note}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${primaryAction}</div>`;
+    $('#detail-content').innerHTML=`<div class="dialog-heading"><div><span class="eyebrow">${detailEyebrow}</span><h2>${escapeHTML(report.title)}</h2></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>${gallery}<span class="status ${report.status}">${statusNames[report.status]}</span><p class="detail-description">${escapeHTML(report.description)}</p><div class="detail-meta"><div><strong>LUGAR</strong>${escapeHTML(report.location)}</div><div><strong>FECHA APROXIMADA</strong>${dateLabel(report.event_date)}</div><div><strong>CATEGORÍA</strong>${escapeHTML(report.category)}</div></div>${report.can_manage&&report.status==='open'?`<div class="detail-tools">${state.ai.provider==='groq'?'<label class="form-note"><input type="checkbox" id="detail-ai-consent"> Permito analizar la nueva foto con Groq para buscar similitudes.</label>':''}<button class="button secondary" id="detail-edit" type="button">Editar reporte</button>${photos.length<MAX_REPORT_PHOTOS?'<label class="photo-add">Añadir fotografía<input id="detail-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>':''}<button class="button secondary" id="detail-matches" type="button">Ver coincidencias con IA</button><p id="detail-upload-error" class="form-error" role="alert"></p><p class="form-note">Las fotografías son visibles a la comunidad autenticada. No subas pruebas privadas de propiedad aquí.</p></div>`:''}<p class="form-note">${note}</p><div class="dialog-actions"><button class="button secondary close-dialog" type="button">Cerrar</button>${primaryAction}</div>`;
     if(!$('#detail-dialog').open)DQA11y.openDialog($('#detail-dialog'));else DQA11y.focus($('#detail-content h2'));
   }catch(error){toast(error.message);}
 }
 function setKind(kind){clearTimeout(reportSearchTimer);state.kind=kind;state.reportPage=1;all('.filter-tab[data-kind]').forEach(button=>{button.classList.toggle('active',button.dataset.kind===kind);button.setAttribute('aria-pressed',String(button.dataset.kind===kind));});return loadReportPage(1,{reset:true});}
-function openReport(kind='lost'){$('#report-form').reset();closeLocationSuggestions();all('.cloud-photo-consent').forEach(el=>el.hidden=state.ai.provider!=='groq');$('#report-form').elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();DQA11y.openDialog($('#report-dialog'));}
+function renderEditPhotos(){
+  const section=$('#edit-photos-section'),grid=$('#edit-photos-grid');
+  if(!section||!grid)return;
+  const photos=state.editingPhotos||[];
+  if(!state.editingReportId||!photos.length){
+    section.hidden=true;grid.innerHTML='';
+  }else{
+    section.hidden=false;
+    grid.innerHTML=photos.map((photo,i)=>{
+      const marked=state.pendingPhotoDeletes.has(photo.id);
+      const src=photoURL(photo);
+      return `<div class="edit-photo-card ${marked?'is-marked':''}">${src?`<img src="${src}" alt="Fotografía actual ${i+1}">`:''}${marked?'<span class="edit-photo-badge">Se eliminará al guardar</span>':''}<button type="button" class="button secondary edit-photo-toggle" data-toggle-delete-photo="${escapeHTML(photo.id)}" aria-pressed="${String(marked)}" aria-label="${marked?'Conservar':'Quitar'} fotografía ${i+1}">${marked?'Deshacer':'Quitar'}</button></div>`;
+    }).join('');
+  }
+  if(state.editingReportId){
+    const kept=photos.filter(p=>!state.pendingPhotoDeletes.has(p.id)).length;
+    const remaining=Math.max(0,MAX_REPORT_PHOTOS-kept);
+    $('#report-photo-field').hidden=remaining===0;
+    $('#report-photo-help').textContent=remaining>0?`Opcional: puedes añadir hasta ${remaining} ${remaining===1?'fotografía adicional':'fotografías adicionales'} (${kept} ${kept===1?'actual':'actuales'}).`:'';
+    all('.cloud-photo-consent').forEach(el=>el.hidden=remaining===0||state.ai.provider!=='groq');
+  }
+}
+function openReport(kind='lost'){
+  state.editingReportId=null;state.editingPhotos=[];state.pendingPhotoDeletes=new Set();
+  const form=$('#report-form');form.reset();closeLocationSuggestions();
+  $('#report-dialog-eyebrow').textContent='UN PASO PARA REENCONTRARSE';
+  $('#report-dialog-title').textContent='Registrar un objeto';
+  $('#report-submit').textContent='Publicar reporte';
+  renderEditPhotos();
+  $('#report-photo-field').hidden=false;
+  $('#report-photo-help').textContent=DEFAULT_PHOTO_HELP;
+  all('.cloud-photo-consent').forEach(el=>el.hidden=state.ai.provider!=='groq');
+  form.elements.kind.value=kind;$('#report-error').textContent='';$('#event-date').value=localDate();$('#event-date').max=localDate();
+  DQA11y.openDialog($('#report-dialog'));
+}
+function openEditReport(report){
+  if(!report||report.status!=='open'||!report.can_manage)return;
+  state.editingReportId=report.id;
+  state.editingPhotos=[...(report.photos||[])];
+  state.pendingPhotoDeletes=new Set();
+  const form=$('#report-form');form.reset();closeLocationSuggestions();
+  $('#report-dialog-eyebrow').textContent='ACTUALIZAR DETALLES DEL REPORTE';
+  $('#report-dialog-title').textContent='Editar reporte';
+  $('#report-submit').textContent='Guardar cambios';
+  form.elements.kind.value=report.kind||'lost';
+  const catSelect=form.elements.category;
+  if(report.category&&![...catSelect.options].some(opt=>opt.value===report.category)){
+    const extra=document.createElement('option');extra.value=report.category;extra.textContent=report.category;catSelect.appendChild(extra);
+  }
+  catSelect.value=report.category||'Otros';
+  form.elements.title.value=report.title||'';
+  form.elements.description.value=report.description||'';
+  form.elements.location.value=report.location||'';
+  $('#event-date').max=localDate();
+  form.elements.event_date.value=report.event_date||localDate();
+  renderEditPhotos();
+  $('#report-error').textContent='';
+  DQA11y.openDialog($('#report-dialog'));
+}
 function validateFiles(files,limit=MAX_REPORT_PHOTOS){
   if(files.length>limit)throw new Error(`Puedes añadir hasta ${limit} ${limit===1?'fotografía':'fotografías'} en esta carga.`);
   for(const file of files){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Elige fotografías JPEG, PNG o WebP.');if(file.size>6*1024*1024)throw new Error('Cada fotografía debe ocupar como máximo 6 MiB.');}
@@ -641,14 +700,48 @@ document.addEventListener('click',async event=>{
   if(event.target.closest('#begin-claim')){$('#detail-dialog').close();$('#claim-form').reset();$('#claim-error').textContent='';$('#claim-object-title').textContent=state.selected.title;DQA11y.openDialog($('#claim-dialog'));return;}
   if(event.target.closest('#see-my-claim')){$('#detail-dialog').close();setView('claims');return;}
   const goClaims=event.target.closest('#detail-go-claims');if(goClaims){$('#detail-dialog').close();setClaimFilter(goClaims.dataset.targetFilter||'pending');setView('claims');return;}
+  const togglePhoto=event.target.closest('[data-toggle-delete-photo]');
+  if(togglePhoto){
+    const pid=togglePhoto.dataset.toggleDeletePhoto;
+    if(state.pendingPhotoDeletes.has(pid))state.pendingPhotoDeletes.delete(pid);
+    else state.pendingPhotoDeletes.add(pid);
+    renderEditPhotos();
+    return;
+  }
+  if(event.target.closest('#detail-edit')){const current=state.selected;$('#detail-dialog').close();if(current)openEditReport(current);return;}
   if(event.target.closest('#detail-matches')){const id=state.selected.id;$('#detail-dialog').close();state.matchSource=id;setView('matches');return;}
   const approve=event.target.closest('[data-open-approve]');if(approve){await openApproveDialog(approve.dataset.openApprove);return;}
   const reject=event.target.closest('[data-open-reject]');if(reject){openRejectDialog(reject.dataset.openReject);return;}
   const returned=event.target.closest('[data-return]');if(returned){openReturnDialog(returned.dataset.return);return;}
 });
+$('#report-dialog')?.addEventListener('close',()=>{state.editingReportId=null;state.editingPhotos=[];state.pendingPhotoDeletes=new Set();});
 function submit(form,errorSelector,operation){form.addEventListener('submit',async event=>{event.preventDefault();const button=form.querySelector('[type="submit"]');button.disabled=true;$(errorSelector).textContent='';try{await operation(new FormData(form));}catch(error){DQA11y.error($(errorSelector),error.message);}finally{button.disabled=false;}});}
 submit($('#report-form'),'#report-error',async data=>{
-  const files=await preparePhotos([...$('#report-photos').files]);const payload=Object.fromEntries(data);delete payload.photos;
+  const editId=state.editingReportId;
+  const payload=Object.fromEntries(data);delete payload.photos;
+  if(editId){
+    const deletes=[...state.pendingPhotoDeletes];
+    const kept=(state.editingPhotos||[]).filter(p=>!state.pendingPhotoDeletes.has(p.id)).length;
+    const remaining=Math.max(0,MAX_REPORT_PHOTOS-kept);
+    const rawFiles=[...$('#report-photos').files];
+    const files=rawFiles.length?await preparePhotos(rawFiles,remaining):[];
+    const report=await api(`/api/reports/${editId}/edit`,{method:'POST',body:JSON.stringify(payload)});
+    let photoError='';
+    for(const photoId of deletes){
+      try{await api(`/api/reports/${report.id}/photos/${photoId}/delete`,{method:'POST'});}
+      catch(error){photoError=error.message;}
+    }
+    if(files.length){
+      try{await uploadPhotos(report.id,files,$('#report-ai-consent').checked);}
+      catch(error){photoError=photoError?photoError+' · '+error.message:error.message;}
+    }
+    state.editingReportId=null;state.editingPhotos=[];state.pendingPhotoDeletes=new Set();$('#report-dialog').close();
+    await load();await showDetail(report.id);
+    if(photoError)$('#detail-upload-error').textContent='Los cambios de texto se guardaron, pero hubo un problema con las fotos: '+photoError;
+    toast(photoError?'Reporte actualizado con avisos en fotografías: '+photoError:'Reporte actualizado.');
+    return;
+  }
+  const files=await preparePhotos([...$('#report-photos').files]);
   const report=await api('/api/reports',{method:'POST',body:JSON.stringify(payload)});$('#report-dialog').close();
   let photoError='';try{await uploadPhotos(report.id,files,$('#report-ai-consent').checked);}catch(error){photoError=error.message;}
   $('#search').value='';$('#category').value='';$('#location-filter').value='';setKind(isStaff()&&report.kind==='found'?'found':'mine');setView('reports');await load();await showDetail(report.id);

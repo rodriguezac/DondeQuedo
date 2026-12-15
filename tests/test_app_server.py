@@ -119,3 +119,31 @@ class AppTests(unittest.TestCase):
         self.assertNotIn('claimant_email',member_claims[0])
         self.assertEqual(self.request('/api/claims/'+claim['id']+'/return',{},staff,session['csrf_token'])[0],200)
         self.assertEqual(self.request('/api/reports/'+report['id'],cookie=claimant)[1]['status'],'returned')
+
+    def test_edit_report_http_requires_owner_or_staff_and_csrf(self):
+        owner,owner_csrf,_=self.account('editor')
+        other,other_csrf,_=self.account('stranger')
+        payload={'kind':'lost','title':'Botella negra','description':'Con stickers','category':'Botellas','location':'Edificio No. 1','event_date':'2026-01-01'}
+        _,report,_=self.request('/api/reports',payload,owner,owner_csrf)
+        route='/api/reports/'+report['id']+'/edit'
+        self.assertEqual(self.request(route,{'title':'Sin CSRF'},owner)[0],403)
+        self.assertEqual(self.request(route,{'title':'Otro usuario'},other,other_csrf)[0],403)
+        status,updated,_=self.request(route,{
+            'kind':'found','title':'Botella Bubba negra','description':'Con calcomanías y asa verde',
+            'category':'Botellas','location':'Edificio de Facilidades Estudiantiles','event_date':'2026-01-02'
+        },owner,owner_csrf)
+        self.assertEqual(status,200)
+        self.assertEqual(updated['kind'],'found')
+        self.assertEqual(updated['title'],'Botella Bubba negra')
+        self.assertEqual(updated['location'],'Edificio de Facilidades Estudiantiles')
+        self.assertTrue(updated['can_manage'])
+        self.assertEqual(self.request('/api/reports/'+report['id'],cookie=other)[1]['title'],'Botella Bubba negra')
+        output=io.BytesIO();Image.new('RGB',(40,40),'green').save(output,'PNG')
+        status,photo,_=self.request('/api/reports/'+report['id']+'/photos',output.getvalue(),owner,owner_csrf,headers={'Content-Type':'image/png'})
+        self.assertEqual(status,201)
+        del_route='/api/reports/'+report['id']+'/photos/'+photo['id']+'/delete'
+        self.assertEqual(self.request(del_route,{},owner)[0],403)
+        self.assertEqual(self.request(del_route,{},other,other_csrf)[0],403)
+        self.assertEqual(self.request(del_route,{},owner,owner_csrf)[0],200)
+        self.assertEqual(self.request(photo['url'],cookie=owner)[0],404)
+        self.assertEqual(self.request('/api/reports/'+report['id'],cookie=owner)[1]['photos'],[])

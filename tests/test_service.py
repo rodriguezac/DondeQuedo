@@ -165,3 +165,48 @@ class DomainTests(unittest.TestCase):
             after = {table: [tuple(row) for row in db.execute(f'SELECT * FROM {table} ORDER BY id')]
                      for table in ['reports', 'claims', 'audit']}
         self.assertEqual(after, before)
+
+    def test_update_report_allows_owner_and_custodian_and_audits(self):
+        updated = self.service.update_report(FINDER, self.report['id'], {
+            'kind': 'lost',
+            'title': 'Botella Bubba negra',
+            'description': 'Botella negra con calcomanías y asa verde.',
+            'category': 'Botellas',
+            'location': 'Edificio de Facilidades Estudiantiles',
+            'event_date': '2026-01-02',
+        })
+        self.assertEqual(updated['kind'], 'lost')
+        self.assertEqual(updated['title'], 'Botella Bubba negra')
+        self.assertEqual(updated['location'], 'Edificio de Facilidades Estudiantiles')
+        self.assertEqual(updated['event_date'], '2026-01-02')
+        staff_updated = self.service.update_report(STAFF, self.report['id'], {
+            'location': 'Edificio No. 1',
+        })
+        self.assertEqual(staff_updated['location'], 'Edificio No. 1')
+        self.assertEqual(staff_updated['title'], 'Botella Bubba negra')
+        with self.service.connection() as db:
+            actions = [row['action'] for row in db.execute(
+                'SELECT action FROM audit WHERE entity_id=? ORDER BY id', (self.report['id'],))]
+        self.assertEqual(actions, ['report.created', 'report.updated', 'report.updated'])
+
+    def test_update_report_enforces_ownership_open_status_and_kind_invariants(self):
+        with self.assertRaises(DomainError) as err:
+            self.service.update_report(OTHER, self.report['id'], {'title': 'Intruso'})
+        self.assertEqual(err.exception.status, 403)
+        with self.assertRaises(DomainError) as err:
+            self.service.update_report(FINDER, self.report['id'], {'event_date': '2099-01-01'})
+        self.assertEqual(err.exception.status, 400)
+        claim = self.claim()
+        with self.assertRaises(DomainError) as err:
+            self.service.update_report(FINDER, self.report['id'], {'kind': 'lost'})
+        self.assertEqual(err.exception.status, 409)
+        still_found = self.service.update_report(FINDER, self.report['id'], {'title': 'Botella azul actualizada'})
+        self.assertEqual(still_found['title'], 'Botella azul actualizada')
+        self.service.review_claim(STAFF, claim['id'], 'approved')
+        self.service.return_object(STAFF, claim['id'])
+        with self.assertRaises(DomainError) as err:
+            self.service.update_report(FINDER, self.report['id'], {'title': 'Cerrado'})
+        self.assertEqual(err.exception.status, 409)
+        with self.assertRaises(DomainError) as err:
+            self.service.update_report(STAFF, self.report['id'], {'title': 'Cerrado por staff'})
+        self.assertEqual(err.exception.status, 409)

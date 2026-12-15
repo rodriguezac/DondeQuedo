@@ -55,6 +55,7 @@ Todas las rutas siguientes requieren sesión. Los POST requieren Origin y CSRF.
 - `GET /api/notifications` admite los parámetros comunes y devuelve únicamente avisos activos del destinatario, incluso para personal. `unread_count` cuenta todos sus avisos sin leer, no solo la página. Borrar/restaurar ajusta el total y conserva lectura/idempotencia.
 - El snapshot fija el límite de altas; no es una transacción duradera que congele cambios de estado o eliminaciones entre peticiones. Recargar/filtros inicia una vista nueva. El cliente descarta respuestas antiguas ante búsquedas o navegación concurrentes.
 - `GET /api/reports/{id}`: detalle individual autenticado, independiente de la página del catálogo.
+- `POST /api/reports/{id}/edit`: solo propietario del reporte o personal responsable y solo sobre reportes abiertos; actualiza `kind`, `title`, `description`, `category`, `location` y `event_date` con las mismas validaciones de alta y auditoría `report.updated` (`200`). Impide cambiar `kind` si el reporte ya tiene reclamaciones o vínculos (`409`).
 - `POST /api/reports/{id}/claims`: `evidence` privada. Crea reclamación pendiente; 201.
 - `GET /api/claims`: hasta cien reclamaciones propias; el responsable ve todas. Incluye datos públicos y fotografías del hallazgo (`report_photos`), título de pérdida vinculada si existe, `pickup_instructions` y, solo para personal responsable, `claimant_name`/`claimant_email`.
 - `GET /api/claims/{id}`: reclamante o responsable.
@@ -66,6 +67,7 @@ Reporte: `id`, `kind`, `title`, `description`, `category`, `location`, `event_da
 ## Fotografías de reportes
 
 - `POST /api/reports/{id}/photos`: cuerpo binario, no JSON/multipart; `Content-Type` JPEG, PNG o WebP coincidente con contenido. Hasta 6 MiB, 16 megapíxeles y cinco fotografías estáticas por reporte. Solo propietario o responsable y solo reporte abierto; 201.
+- `POST /api/reports/{id}/photos/{photo_id}/delete`: solo propietario o responsable y solo reporte abierto; elimina la fotografía de la base y del almacenamiento privado (local o Supabase Storage) con auditoría `photo.deleted` (`200`).
 - `GET /api/reports/{id}/photos`: `{ "items": [...] }` con metadatos.
 - `GET /api/photos/{photo_id}`: bytes JPEG, solo sesión autenticada. No existe directorio estático público para estas imágenes.
 

@@ -79,6 +79,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .location-empty{padding:11px 14px;font-size:13px;color:var(--muted);line-height:1.5}
 .pagination{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
 .pagination-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.detail-tools .form-error{flex-basis:100%;margin:0}
+.edit-photos-section{margin:14px 0 18px;padding:14px;border:1px solid var(--line);border-radius:3px;background:#fafaf7}
+.edit-photos-label{display:block;font-size:14px;font-weight:500;color:var(--ink);margin-bottom:10px}
+.edit-photos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.edit-photo-card{display:flex;flex-direction:column;gap:8px;padding:8px;border:1px solid var(--line);border-radius:3px;background:#fff}
+.edit-photo-card img{width:100%;height:88px;object-fit:cover;border-radius:2px;display:block}
+.edit-photo-card.is-marked{border-color:#d46b4b;background:#fff4f0}
+.edit-photo-card.is-marked img{opacity:.38;filter:grayscale(1)}
+.edit-photo-badge{font-size:11px;font-weight:600;color:#993a1d;text-align:center}
+.edit-photo-toggle{width:100%;min-height:44px;padding:6px 10px;font-size:13px}
 .page-numbers{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .page-btn{min-height:44px;padding:8px 14px;font-size:14px}
 .page-num{min-width:44px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);font-weight:500}

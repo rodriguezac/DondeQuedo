@@ -227,11 +227,16 @@ def make_app_handler(service, auth, media, matching, mailer=None, oauth=None, *,
                 m = re.fullmatch(r'/api/match-runs/([a-f0-9]{32})',path)
                 if m and self.command == 'GET':
                     return self.send(200,matching.get_run(actor,m[1]))
-                m = re.fullmatch(r'/api/reports/([a-f0-9]{32})(?:/(claims|photos|match-runs|matches))?',path)
+                m = re.fullmatch(r'/api/reports/([a-f0-9]{32})/photos/([a-f0-9]{32})/delete',path)
+                if m and self.command == 'POST':
+                    return self.send(200,media.delete(actor,m[1],m[2]))
+                m = re.fullmatch(r'/api/reports/([a-f0-9]{32})(?:/(claims|photos|match-runs|matches|edit))?',path)
                 if m:
                     report_id,action = m.groups()
                     if self.command == 'GET' and action is None:
                         return self.send(200,self.report(actor,service.get_report(report_id)))
+                    if self.command == 'POST' and action == 'edit':
+                        return self.send(200,self.report(actor,service.update_report(actor,report_id,self.body())))
                     if self.command == 'GET' and action == 'photos':
                         return self.send(200,{'items':media.list_for_report(actor,report_id)})
                     if self.command == 'POST' and action == 'photos':

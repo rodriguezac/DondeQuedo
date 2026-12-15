@@ -11,14 +11,19 @@ function makeNode(selector=''){
   const classes=new Set();
   const attrs={};
   const listeners={};
+  const catOptions=['Botellas','Tecnología','Libros y útiles','Llaves','Bolsos','Otros'].map(v=>({value:v,textContent:v}));
+  const categorySelect={value:'Botellas',options:catOptions,appendChild(opt){catOptions.push(opt);}};
   return {
-    selector,hidden:false,disabled:false,checked:false,open:false,value:'',textContent:'',innerHTML:'',dataset:{},elements:{kind:{value:''}},files:[],
+    selector,hidden:false,disabled:false,checked:false,open:false,value:'',textContent:'',innerHTML:'',dataset:{},
+    elements:{kind:{value:''},category:categorySelect,title:{value:''},description:{value:''},location:{value:''},event_date:{value:''}},
+    files:[],
+    reset(){this.elements.title.value='';this.elements.description.value='';this.elements.location.value='';this.elements.event_date.value='';},
     classList:{add(c){classes.add(c);},remove(c){classes.delete(c);},toggle(c,force){if(force===undefined)force=!classes.has(c);if(force)classes.add(c);else classes.delete(c);return force;},contains(c){return classes.has(c);}},
     setAttribute(k,v){attrs[k]=String(v);},getAttribute(k){return attrs[k];},removeAttribute(k){delete attrs[k];},
     addEventListener(type,fn){(listeners[type]=listeners[type]||[]).push(fn);},
     dispatch(type,event={}){return Promise.all((listeners[type]||[]).map(fn=>fn(event)));},
     querySelector(){return makeNode();},
-    close(){this.open=false;},
+    close(){this.open=false;return this.dispatch('close');},
     showModal(){this.open=true;},
     scrollIntoView(){}
   };
@@ -386,4 +391,58 @@ test('PNG and WebP keep server validation and six photos fail before decoding',a
  const files=[{type:'image/png',size:100},{type:'image/webp',size:100}];
  const result=await s.ctx.preparePhotos(files);assert.equal(result[0],files[0]);assert.equal(result[1],files[1]);
  await assert.rejects(s.ctx.preparePhotos(Array(6).fill({type:'image/jpeg',size:100})),/hasta 5/);assert.equal(decoded,0);
+});
+
+test('open report owner can open Edit dialog prefilled, stage photo deletion, undo and submit changes',async()=>{
+ const PHOTO1='1'.repeat(32),PHOTO2='2'.repeat(32);
+ const report={id:LOST_ID,kind:'lost',title:'Botella Bubba negra',description:'Con calcomanías',category:'Botellas',location:'Edificio de Facilidades Estudiantiles',event_date:'2026-12-14',status:'open',photos:[{id:PHOTO1},{id:PHOTO2}],can_manage:true};
+ const s=setup({role:'member',reports:[report]});
+ await s.boot();
+ s.ctx.api=async(url,opts)=>{
+  s.calls.push({url,method:opts?.method||'GET',body:opts?.body?JSON.parse(opts.body):null});
+  if(url===`/api/reports/${LOST_ID}`)return report;
+  if(url===`/api/reports/${LOST_ID}/edit`)return {...report,...JSON.parse(opts.body)};
+  if(url.endsWith('/delete'))return {ok:true};
+  return {items:[report],page:1,page_size:9,total:1,total_pages:1,snapshot:'2026-12-14T12:00:00+00:00',summary:{open:1,found:0,returned:0}};
+ };
+ await s.ctx.showDetail(LOST_ID);
+ assert.match(s.$('#detail-content').innerHTML,/id="detail-edit"/);
+ assert.match(s.$('#detail-content').innerHTML,/Editar reporte/);
+
+ s.ctx.openEditReport(report);
+ assert.equal(s.readState().editingReportId,LOST_ID);
+ assert.equal(s.$('#report-dialog-title').textContent,'Editar reporte');
+ assert.equal(s.$('#report-submit').textContent,'Guardar cambios');
+ assert.equal(s.$('#report-form').elements.title.value,'Botella Bubba negra');
+ assert.equal(s.$('#report-form').elements.location.value,'Edificio de Facilidades Estudiantiles');
+ assert.equal(s.$('#edit-photos-section').hidden,false);
+ assert.match(s.$('#edit-photos-grid').innerHTML,new RegExp(`data-toggle-delete-photo="${PHOTO1}"`));
+ assert.match(s.$('#report-photo-help').textContent,/hasta 3 fotografías adicionales/);
+
+ s.readState().pendingPhotoDeletes.add(PHOTO1);
+ s.ctx.renderEditPhotos();
+ assert.match(s.$('#edit-photos-grid').innerHTML,/Se eliminará al guardar/);
+ assert.match(s.$('#edit-photos-grid').innerHTML,/Deshacer/);
+ assert.match(s.$('#report-photo-help').textContent,/hasta 4 fotografías adicionales/);
+
+ s.ctx.FormData=class{constructor(){return {entries(){return Object.entries({kind:'lost',category:'Botellas',title:'Botella Bubba corregida',description:'Con asa verde',location:'Edificio No. 1',event_date:'2026-12-14'});},[Symbol.iterator](){return this.entries()[Symbol.iterator]();}};}};
+ await s.$('#report-form').dispatch('submit',{preventDefault(){}});
+ const editCall=s.calls.find(c=>c.url===`/api/reports/${LOST_ID}/edit`&&c.method==='POST');
+ const deleteCall=s.calls.find(c=>c.url===`/api/reports/${LOST_ID}/photos/${PHOTO1}/delete`&&c.method==='POST');
+ assert.ok(editCall);
+ assert.ok(deleteCall);
+ assert.equal(editCall.body.title,'Botella Bubba corregida');
+ assert.equal(s.readState().editingReportId,null);
+ assert.equal(s.readState().pendingPhotoDeletes.size,0);
+
+ s.ctx.openReport('found');
+ assert.equal(s.readState().editingReportId,null);
+ assert.equal(s.$('#edit-photos-section').hidden,true);
+ assert.equal(s.$('#report-dialog-title').textContent,'Registrar un objeto');
+ assert.equal(s.$('#report-submit').textContent,'Publicar reporte');
+
+ const closed={...report,status:'returned'};
+ s.ctx.api=async()=>closed;
+ await s.ctx.showDetail(LOST_ID);
+ assert.doesNotMatch(s.$('#detail-content').innerHTML,/id="detail-edit"/);
 });
